@@ -8,7 +8,7 @@ It reads Automobilista 2 directly and any game SimHub supports through a small S
 drive stays on your own PC: no account, no cloud, no network beyond your own machine (and, if you
 want one, a tablet on your home Wi-Fi as a second screen).
 
-**Version 0.3.36** (2026-12-12). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
+**Version 0.4.2** (2026-12-14). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
 the Nordschleife 24h layout, Monza, Imola, Sebring and Laguna Seca.
 
 ---
@@ -99,6 +99,15 @@ QR code on the app's page; it answers only devices on your own home network that
 token, over https, and asks the tablet to keep its screen on. From your first timed lap the delta is measured
 against the ideal lap of your stored history for that car and track.
 
+### In-game overlay
+
+Through SimHub, three overlays drawn over the game while you drive: a corner card with the corner ahead
+and its name, the gap to a reference lap, the metres to that lap's braking point, the gear to select
+and the pit lane; a strip with your pedals and your speed against the reference lap's; and a map of
+the track whose dots light up like a wheel's shift lights, with your car and a ghost of the reference
+lap. You choose the reference — this drive's best valid lap, your previous valid lap or your all-time best —
+on the app's page, and you place and size each overlay in SimHub yourself.
+
 ---
 
 ## How it fits together
@@ -116,8 +125,9 @@ game running, and it goes through exactly the same path as a live one.
 - **Python 3.12** from python.org — tick *Add python.exe to PATH*. (The Microsoft Store "python" is a
   placeholder, not Python; `start.bat` refuses it.)
 - **AMS2:** Options → System → Shared Memory → **Project CARS 2**.
-- **SimHub** (optional, for other games and the second copy): build and enable the plugin as
-  [`simhub/README.md`](simhub/README.md) describes (`simhub\build.bat`).
+- **SimHub** (optional, for other games, the second copy and the in-game overlay): build and enable
+  the two plugins as [`simhub/README.md`](simhub/README.md) describes (`simhub\build.bat`), and install
+  the overlays with `simhub\install-overlays.bat`.
 
 ```
 simcoach.bat            # creates .venv on first run, then serves http://127.0.0.1:8765
@@ -145,7 +155,7 @@ replay.bat <folder>      # replay a session at 4x
 dump.bat [out.bin]       # capture 5 s of raw AMS2 shared memory
 ```
 
-**Tests** — no game needed; about 2,550 tests:
+**Tests** — no game needed; about 13,500 tests:
 
 ```
 .venv\Scripts\python.exe -m pytest -n 6 --dist loadfile -m "not load"
@@ -161,7 +171,7 @@ dump.bat [out.bin]       # capture 5 s of raw AMS2 shared memory
 | `ingest/` | source adapters (AMS2 native, SimHub receiver, replay, synthetic), the recorder, recovery, checks |
 | `laps/` | lap splitting and typing, pause accounting, stored facts, personal bests |
 | `analysis/` | corners, time lost per corner, mistakes, track limits, the ideal lap |
-| `simhub/` | the SimHub bridge plugin (C#, .NET Framework 4.8) |
+| `simhub/` | the two SimHub plugins, the bridge and the overlay (C#, .NET Framework 4.8), and the overlay dashboards |
 | `tests/` | the pytest suite |
 | `fixtures/` | synthetic sessions and one raw AMS2 capture |
 | `docs/reference/` | the research behind the readers: shared-memory layout, units, timing, corner tables, store formats |
@@ -184,5 +194,5 @@ read-only and needs its pairing token. Installs use exact package versions with 
 
 ## Still to come
 
-From the plan: coaching tips (top three priorities per session), an in-game SimHub overlay, optional
-voice cues, and Assetto Corsa EVO and Le Mans Ultimate.
+From the plan: coaching tips (top three priorities per session), optional voice cues, and Assetto
+Corsa EVO and Le Mans Ultimate.
