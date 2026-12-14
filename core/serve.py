@@ -94,8 +94,7 @@ async def _lifespan(_app: FastAPI):
                      if adopted.get("waited_s") else ""), flush=True)
             for line in adopted["left"][:5]:
                 print(f"[Sim Coach]   {line}", flush=True)
-        from core import warm
-        warm.start_warm()
+        _start_cleanup_then_warm()
         #: The overlay's numbers, worked out by one thread at a fixed rate into a snapshot that
         #: `/api/overlay/state` only copies. It is started here, next to the sweep, because it reads
         #: the recorder's state and there is nothing to read before the port is bound; a test client
@@ -112,6 +111,35 @@ async def _lifespan(_app: FastAPI):
         overlay_feed.stop()
         if _service is not None:
             _service.stop()
+
+
+def _start_cleanup_then_warm() -> None:
+    """The driver's automatic clean-up (`core.thinning`), then the warm-up sweep — in one background
+    thread, so a window's recording and its pages never wait for either.
+
+    The clean-up goes first so the sweep works out each thinned drive once, from what is left. It
+    usually finds nothing to do (on the rig, 2026-12-14, the sweep started one second after the
+    clean-up began). Whatever it does is one line in the console; if it fails, the line says why, and
+    the sweep starts all the same.
+    """
+    import threading
+
+    def work() -> None:
+        try:
+            from core import thinning
+
+            def forget(name: str) -> None:
+                _forget_session(name)
+                _forget_twins(name)
+
+            result = thinning.run(SESSIONS_DIR, forget=forget)
+            print(f"[Sim Coach] {result['sentence']}", flush=True)
+        except Exception as exc:
+            print(f"[Sim Coach] clean-up did not run: {type(exc).__name__}: {exc}", flush=True)
+        from core import warm
+        warm.start_warm()
+
+    threading.Thread(target=work, name="sim-coach-cleanup", daemon=True).start()
 
 
 app = FastAPI(title="Sim Coach", docs_url=None, redoc_url=None, lifespan=_lifespan)
@@ -5080,10 +5108,69 @@ def _history() -> str:
     body = _import_control() + cards + _redo_line(updating_rows) + blocks
     if not entries:
         body += '<p class="empty">Nothing here yet: every session on disk belongs to this run.</p>'
+    body += _storage_line()
     body += '\n<p class="muted"><a href="/">← back to this run</a></p>'
     body += _new_best_glow()
     body += f"<script>{_manage_js()}</script>"
     return _page(body, _script("", 0, main=False), hidden=invalid_rows)
+
+
+def storage_answer() -> dict[str, Any]:
+    """The disk the app uses — its drives, its store and its exports — and what is still free.
+
+    The driver's choice (2026-12-14): one line at the bottom of History, the numbers only, with no
+    button and nothing deleted. Every byte is counted from the files themselves, so the line and the
+    Delete confirmation (`manage.folder_bytes`) can never disagree about a drive's size. Adding up the
+    store takes about 60 ms on the rig, so the page asks for this after it is drawn, never while it
+    builds: History's own time is unchanged.
+    """
+    from core import manage
+    from core.state import state_root
+
+    folders = list_session_folders(SESSIONS_DIR)
+    drives = sum(manage.folder_bytes(folder) for folder in folders)
+    store_dir = state_root() / ".cache"
+    store = manage.folder_bytes(store_dir) if store_dir.is_dir() else 0
+    exports = manage.folder_bytes(EXPORTS_DIR) if EXPORTS_DIR.is_dir() else 0
+    usage = shutil.disk_usage(SESSIONS_DIR if SESSIONS_DIR.is_dir() else ROOT)
+    disk = (SESSIONS_DIR.anchor or str(SESSIONS_DIR)).rstrip("\\/") or str(SESSIONS_DIR)
+    human = manage.human_bytes
+    sentence = (f"Disk: drives {human(drives)} ({len(folders)}) · store {human(store)} · "
+                f"exports {human(exports)} · {human(usage.free)} free on {disk}")
+    return {"drives": {"bytes": drives, "count": len(folders)}, "store": store, "exports": exports,
+            "free": usage.free, "disk": disk, "sentence": sentence}
+
+
+@app.get("/api/storage")
+def storage() -> JSONResponse:
+    """`storage_answer`, read-only. A disk that cannot be read is a 500 with the reason in words."""
+    try:
+        return JSONResponse(storage_answer(), headers={"Cache-Control": "no-store"})
+    except OSError as exc:
+        return JSONResponse({"detail": f"disk use could not be read: {exc}"}, status_code=500)
+
+
+def _storage_line() -> str:
+    """History's last line: what the app's files take on the disk, filled in after the page is drawn.
+
+    Without the page's script the line says so instead of showing a number it does not have.
+    """
+    script = r"""
+(function () {
+  const line = document.getElementById('storageline');
+  if (!line) return;
+  fetch('/api/storage', {cache: 'no-store'})
+    .then((answer) => answer.json().then((body) => ({ok: answer.ok, body: body})))
+    .then((result) => {
+      line.textContent = result.ok ? result.body.sentence
+        : 'Disk use could not be read: ' + (result.body.detail || 'no answer');
+    })
+    .catch((error) => { line.textContent = 'Disk use could not be read: ' + error; });
+})();
+"""
+    return ('\n<p class="muted" id="storageline">Disk: working out what the drives, the store and the '
+            'exports take…</p><noscript><p class="muted">Disk use is shown when the page\'s scripts '
+            'run.</p></noscript>' + "<script>" + script + "</script>")
 
 
 #: G21 item 8: the badge's own look and its one glow. It is here, in the History body, and not in

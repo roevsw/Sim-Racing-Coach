@@ -32,6 +32,7 @@ letter that changes. Two conditions:
 | `sessions\` | Your drives, one folder each. This is the folder to back up. |
 | `exports\` | The zip files that Export makes, one per drive, named after the drive's folder. Made the first time you export. |
 | `.cache\` | The store: answers the app has already worked out. Safe to delete; see below. |
+| `thinning.json` | The record of the automatic clean-up of old drives' invalid laps: one entry per run (chapter 13). Written at every start. |
 | `overlay-settings.json` | Which lap the in-game overlay measures its gap against (chapter 12). Written the first time you press Save under **Overlay: which lap the gap is measured against**; without it the overlay uses this drive's best valid lap. |
 | `.venv\` | Sim Coach's own Python environment: the packages it needs, on top of the Python 3.12 you installed. Leave it alone. |
 | `requirements.lock` | The exact package versions, each with its checksum. `start.bat` looks for it at every start and does not start Sim Coach without it: `[Sim Coach] requirements.lock is missing from this folder, so nothing was installed.` |
@@ -40,8 +41,10 @@ letter that changes. Two conditions:
 | `simhub\` | The two SimHub plugins' source with `build.bat` (chapter 03), and `install-overlays.bat` with the three overlay dashboards in `simhub\overlay\` (chapter 12). |
 
 Once `.venv\` is built, the app needs only the Python 3.12 you installed and this folder to run, and
-what it writes stays inside the folder. The one exception is the drive-conversion tool
-(`python -m ingest.convert`), which keeps dated backups in `%LOCALAPPDATA%\sim-coach-backups`. Back up
+what it writes stays inside the folder. Two exceptions: the drive-conversion tool
+(`python -m ingest.convert`), which keeps dated backups in `%LOCALAPPDATA%\sim-coach-backups`, and the
+first run of the automatic clean-up that removes anything, which keeps a copy of what it removes in
+`sim-coach-backups` beside the app folder (chapter 13). Back up
 `sessions\` and you have backed up everything you drove.
 
 ## A drive's folder
@@ -117,6 +120,10 @@ and one row per lap with its own size, in the same units (`2.5 MB`, `799.4 kB`).
 
 The store in `.cache\` is on top of that, and it is the part you can delete (next section).
 
+The last line of History adds it all up — `Disk: drives … · store … · exports … · … free on D:` — from
+the files themselves, so you can see at a glance what the drives, the store and the exports take and
+how much room is left (chapter 06).
+
 ## The store: `.cache\`
 
 `.cache\` is the app's own folder of answers it has already worked out: per lap, per drive, per track
@@ -165,6 +172,7 @@ restarts; deleting the folder is what removes them.
 | `.cache\` | No need | No | Yes, it is rebuilt — but deleting `second_screen\` in it unpairs every tablet and removes the certificate |
 | `.venv\` | With the app folder | No | Yes, `start.bat` builds it again |
 | `overlay-settings.json` | With the app folder | Yes | Yes — the overlay goes back to this drive's best valid lap |
+| `thinning.json` | With the app folder | No need | Yes, but the next clean-up that removes anything then keeps a backup copy again, as its first run did |
 | `requirements.lock` | With the app folder | Yes | No — Sim Coach does not start without it |
 | Files inside a drive's folder | No | — | No |
 

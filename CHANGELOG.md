@@ -54,6 +54,22 @@ drive in the pool, which recording window it is, how many native recordings of i
 beside it, and the sentence the sweep gives for it — the answer to "why did it redo six old drives when
 two new ones arrived", from the code rather than from a guess.
 
+**What the drives take on the disk, at the bottom of History.** One line — `Disk: drives 668.8 MB (144)
+· store 67.3 MB · exports 49.9 MB · 264.0 GB free on D:` — counted from the files themselves with the
+same function the Delete confirmation uses. The page asks for it after it is drawn (`GET /api/storage`,
+read-only, about 0.22 s on the rig), so History never waits for it (the line adds 0.5 µs to its build);
+a disk that cannot be read is said in words. The numbers only: no button, nothing deleted from the line.
+
+**Old drives lose their invalid laps by themselves** (`core/thinning.py`, the driver's rule). A drive
+older than six months loses every lap History prints as invalid; once the drives together take 5 GB or
+more, the limit is drives older than 7 days. It runs once at each start of a window, in a background
+thread before the warm-up, so recording and the pages never wait for it, and two windows take turns.
+It removes laps with the same delete as "delete single laps", leaves a drive being recorded and a drive
+whose laps are all invalid untouched, keeps a copy of what its first removing run takes in
+`sim-coach-backups` beside the app folder, and writes every run to `thinning.json`. Measured on the rig's
+144 drives: invalid laps are 299 MB of 669 MB (45 %); compressing the lap files instead would save 6 %,
+because they are already compressed, so that was not built.
+
 ## 0.4.1 — the overlay the driver asked for: no plates, the pits, a map and a ghost
 
 *Version note: 0.4.1 follows 0.4.0 and carries the six fixes the rig made to it. The recording is

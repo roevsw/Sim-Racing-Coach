@@ -180,6 +180,40 @@ Each refusal is printed under the lap list. All but the first start with `not de
 - A damaged `raw.csv.gz`: `raw.csv.gz is damaged, so a lap cannot be removed from it safely: ` and the reader's sentence about the damage. Rewriting the readable part of a damaged stream would throw the unreadable end away, so the app refuses rather than guess.
 - A `session.json` that cannot be read: `session.json cannot be read (<reason>), so nothing was deleted`.
 
+## The automatic clean-up of old drives
+
+Sim Coach removes the **invalid laps** of old drives by itself, so the drives do not keep growing with
+laps you would never compare against: out-laps, in-laps, crashed laps, laps cut by track limits and
+every other lap History prints as invalid.
+
+- **Which drives:** a drive **older than six months**. Once all your drives together take **5 GB or
+  more**, the limit drops to drives **older than 7 days**. A drive's age is the date and time in its
+  folder's name.
+- **Which laps:** exactly the laps History prints as invalid. The valid laps, the drive itself and its
+  best lap stay.
+- **When:** once at every start of a window, in the background, before the warm-up. The window records
+  and serves its pages as usual meanwhile. When two windows start together they take turns: the
+  second waits for the first to finish before it looks.
+- **How:** with the same delete as `delete single laps`, so the drive stays readable, `session.json`
+  keeps the numbers under `deleted_laps`, and the drive's analysis is made again without the laps.
+
+It leaves three kinds of drive alone, and says so in its log:
+
+- a drive whose laps are **all** invalid — removing them would mean deleting the drive, which only you
+  do, with `Delete session`;
+- a drive that is **being recorded**;
+- a folder whose name carries **no date**.
+
+**The first time** it removes anything, it first copies what it removes — the laps' files,
+`session.json` and the drive's stream if it has one — into a folder named
+`thinning-first-run-<date>` inside `sim-coach-backups`, beside the Sim Coach folder (for example
+`D:\sim-coach-backups` when the app is in `D:\sim-coach`). Look through it if you like, and delete it
+yourself when you are satisfied. Later runs delete directly.
+
+Every start prints one line about it in the console (chapter 04), and every run is written to
+`thinning.json` in the Sim Coach folder: when it ran, the rule in force, how many drives and laps it
+cleaned, the space freed, and any drive it left with the reason.
+
 ## Getting a deleted drive back
 
 A drive you deleted can only come back from a zip of it made before the delete. Export the drives you might want again, and keep the zips somewhere else — another disk, a cloud folder, a memory stick.

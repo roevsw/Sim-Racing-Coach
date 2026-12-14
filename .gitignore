@@ -25,3 +25,8 @@ exports/
 simhub/bin/
 simhub/obj/
 
+# the app's own small files about this PC: the overlay's reference-lap choice, and the clean-up's log
+overlay-settings.json
+thinning.json
+thinning.lock
+

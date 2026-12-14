@@ -105,6 +105,16 @@ itself. The other is
 which takes the place of the usual `store:` line when a second window is starting and the first
 one is already looking after `.cache\`. It is not an error and nothing has to be done.
 
+A moment after the `store:` line, every start prints one line about the automatic clean-up of old
+drives (chapter 13):
+
+```
+[Sim Coach] clean-up: nothing to remove (drives take 668.8 MB, under 5 GB: drives older than 6 months)
+```
+
+When it does remove something, the line says how many invalid laps went from how many drives and how
+much space that freed.
+
 Lines that start `[Sim Coach] repaired`, `[Sim Coach] rebuilt`, `[Sim Coach] could not repair`
 or `[Sim Coach] skipped` belong to a drive that was interrupted; they are explained under
 *Stopping*, below.

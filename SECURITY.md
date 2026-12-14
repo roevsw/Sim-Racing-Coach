@@ -14,8 +14,10 @@ older versions are not maintained.
 ## What Sim Coach does and does not do
 
 - **Your drives stay on your PC.** Drives, analysis and stored results are files in the app's own
-  folder, and the app sends nothing to the internet while it runs. Only these go further, and each
-  is something you start yourself:
+  folder, and the app sends nothing to the internet while it runs. The one thing the app writes
+  outside its folder by itself: the first automatic clean-up of old drives that removes anything
+  keeps a copy of what it removes in `sim-coach-backups`, beside the app folder, on the same PC.
+  Only these go further, and each is something you start yourself:
   - **installing:** `start.bat` downloads the packages listed in `requirements.lock` from PyPI when
     they are not installed yet;
   - **the drive-conversion tool** (`python -m ingest.convert`) keeps dated backups outside the app

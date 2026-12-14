@@ -104,6 +104,21 @@ While a drive is being recorded its `Delete session` button is greyed, and resti
 
 Deleting a drive cannot be undone, and it takes the drive's stored answers with it. Chapter 13 says exactly which files at which moment.
 
+## The space Sim Coach takes
+
+The last line of History, just above `← back to this run`, says how much of the disk Sim Coach's files take, and how much is still free:
+
+> Disk: drives 668.8 MB (144) · store 67.3 MB · exports 49.9 MB · 264.0 GB free on D:
+
+* **drives** — every drive folder in `sessions\`, with the number of drives in brackets;
+* **store** — the `.cache\` folder of answers the app has already worked out (chapter 15);
+* **exports** — the zips written by `Export`;
+* **free** — what is left on the disk that holds `sessions\`.
+
+Every number is counted from the files themselves, the same way as the space beside `Delete session`. The line fills in a moment after the page appears: adding the files up takes a fraction of a second, and the page does not wait for it. If the disk cannot be read, the line says `Disk use could not be read:` and the reason. The line only shows the numbers; nothing is deleted from it.
+
+The `drives` number is the one the automatic clean-up watches: once it reaches 5 GB, the invalid laps of drives older than 7 days are removed at the next start, instead of only those of drives older than six months. Chapter 13 explains the clean-up.
+
 ## delete single laps
 
 Under the two buttons every block carries a closed line, `delete single laps (3 laps)` (or `(1 lap)` for a one-lap drive). Click it to open the lap list of that drive. The list stays closed until you open it, so a page with many drives stays short.

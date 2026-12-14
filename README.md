@@ -83,7 +83,9 @@ shifted at in each gear, and tyre temperatures per lap.
 
 **History** — every drive, newest first, with its all-time best per track and car; export a drive as a
 zip, import one back, delete a drive or single laps (it asks on the page, says how much space is freed,
-and refuses while a drive is recording).
+and refuses while a drive is recording). Its last line says what the drives, the stored answers and the
+exports take on the disk, and how much is free. Old drives lose their invalid laps by themselves: those
+older than six months, or older than 7 days once the drives take 5 GB.
 
 <p align="center"><img src="docs/media/history.png" width="760" alt="History page"></p>
 

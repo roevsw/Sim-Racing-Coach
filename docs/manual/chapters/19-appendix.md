@@ -107,6 +107,7 @@ The app's own page is at the address the console prints. The addresses below the
 | `/api/live/state` | The recorder's state as a short document, including the sentence that goes with an error code |
 | `/api/health` | `ok`, `app_version`, `contract_version`, `format_version`, `uptime_s` |
 | `/api/session/end` | The answer to **End session** (POST only) |
+| `/api/storage` | What the drives, the store and the exports take on the disk, and what is free: the last line of History. Read-only |
 | `/api/overlay/state` | The overlay's values, read by the overlay plugin in SimHub. Read-only (chapter 12) |
 | `/api/overlay/settings` | Which lap the overlay's gap is measured against: read with GET, saved by the page's **Save** with POST |
 
@@ -130,6 +131,8 @@ The second screen answers only these: the pairing page `/` and `/pair`, the live
 | `README.md`, `CHANGELOG.md`, `CONTRACT.md`, `SECURITY.md` | The app's own notes about itself |
 | `docs\` | The notes behind the app's readers, and the pictures used in them |
 | `overlay-settings.json` | The overlay's reference-lap choice, written by its **Save** (chapter 12) |
+| `thinning.json` | The automatic clean-up's record: one entry per run (chapter 13) |
+| `thinning.lock` | Present only while a window's clean-up runs, so two windows take turns |
 | `simhub\` | The two SimHub plugins' source, `build.bat`, `install-overlays.bat`, and the dashboards in `simhub\overlay\` |
 
 ### In a drive's folder
@@ -169,6 +172,7 @@ Nothing in `.cache\` is a drive. Deleting the stored answers costs time, not dat
 | `shm_dump_ams2.bin` | After `dump.bat` with no file name given |
 | `.scratch\incoming\upload-<random>\` | While an import is being checked, so a refused zip never lands in `sessions\` |
 | `exports\<drive>.zip.tmp` | While **Export** writes a zip. The finished zip then replaces `exports\<drive>.zip` |
+| `..\sim-coach-backups\thinning-first-run-<date>\` | Beside the app folder, after the first automatic clean-up that removed anything: a copy of what it removed (chapter 13) |
 
 
 ## Where the version is written

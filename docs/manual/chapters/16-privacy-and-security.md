@@ -24,7 +24,9 @@ Three details are worth knowing, because they are the only times anything goes o
   OpenStreetMap services once per track and keeps the answer. The app never calls it, and it
   never runs on its own.
 
-The app itself writes only inside its own folder. Two helper commands write outside it:
+The app itself writes only inside its own folder, with one exception: the first run of the automatic
+clean-up of old drives that removes anything keeps a copy of what it removes in `sim-coach-backups`,
+beside the app folder (chapter 13). Two helper commands write outside it:
 `python -m ingest.convert` keeps a dated backup of each drive it converts in
 `%LOCALAPPDATA%\sim-coach-backups`, deliberately outside the app folder so a backup of the app does
 not copy the backups; `simhub\build.bat`, after it has built the two SimHub plugins, offers to copy
