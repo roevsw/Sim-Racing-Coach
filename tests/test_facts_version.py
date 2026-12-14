@@ -9,7 +9,7 @@ the first History waited **114.69 s** and the warm-up then rewrote **952** facts
 
 What this file pins, in the rig's order:
 
-1. **the key is a version, not a date** — a stored record's `code` is an integer, the checkout's file
+1. **the key is a version, not a date** — a stored record's `code` is an integer, the app folder's file
    dates appear nowhere in it, and moving a rule file's mtime expires nothing;
 2. **a forgotten bump cannot pass** — a checked-in fixture of answers (facts, a drive record, the
    reader's rows, a sector grid) is compared with a fresh computation from the same synthetic drive;
@@ -58,7 +58,7 @@ HOW = ("\n\nTo accept the change: bump the version of the store it belongs to "
 
 @pytest.fixture(autouse=True)
 def store(tmp_path):
-    """Every store in this test's own folder — never the checkout's `.cache` (the isolation rule)."""
+    """Every store in this test's own folder — never the app folder's `.cache` (the isolation rule)."""
     previous = serve.SESSIONS_DIR
     theory.set_store_directory(tmp_path / "theory")      # also points `laps.facts` at tmp_path
     verdicts.set_directory(tmp_path / "verdicts")

@@ -469,7 +469,7 @@ def test_a_scan_lives_beside_the_facts_it_belongs_to(store) -> None:
 def test_a_record_that_cannot_be_written_is_still_answered(store) -> None:
     """A read-only install answers correctly and slowly, exactly as `laps.facts` promises."""
     if not (_laps(SIMHUB) if SIMHUB else {}):
-        pytest.skip("the 14:37 SimHub drive is not in this checkout")
+        pytest.skip("the 14:37 SimHub drive is not on this PC")
     path = next(iter(_laps(SIMHUB).values()))
     container = facts.container_path(path)
     container.parent.mkdir(parents=True, exist_ok=True)

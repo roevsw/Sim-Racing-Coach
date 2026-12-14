@@ -419,7 +419,7 @@ def test_the_real_nordschleife_ideal_is_not_built_on_the_jump() -> None:
     assert [sector.sector for sector in ideal.sectors] == list(range(1, ideal.sectors_total + 1))
     assert all(sector.from_m < sector.to_m for sector in ideal.sectors)
     assert len({(sector.from_m, sector.to_m) for sector in ideal.sectors}) == ideal.sectors_total
-    # and the jumped cell itself. On the drives the development checkout carries it is the quickest raw
+    # and the jumped cell itself. On the drives the development PC carries it is the quickest raw
     # measurement of its sector, so the guard has to name it. A machine that also holds the rig's
     # other Nordschleife drives fills that sector from a legal lap instead (rig 2026-12-02:
     # `suspect` () not (1,)) — then this corpus cannot exercise the naming, and the sum it *can*

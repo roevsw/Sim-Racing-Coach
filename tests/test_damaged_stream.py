@@ -1,7 +1,7 @@
 """rig F1 — `raw.csv.gz` is read member by member, and a stream that stops early says so.
 
 The 16:03 drive's stream is the fixture that matters: 144,194 rows, then bytes nobody can
-decompress — 22,139,763 of them in the development checkout's copy of the drive, 32,695,158 in the rig's, which
+decompress — 22,139,763 of them in the development PC's copy of the drive, 32,695,158 in the rig's, which
 is the same recording with a longer run of garbage after the readable member (G19). The old reader returned the rows and said nothing, which is how the app came to treat
 three laps of a thirteen-lap drive as the whole drive. Every test here is one sentence of that fix.
 """
@@ -150,9 +150,9 @@ def test_the_1603_stream_stops_at_byte_21878293() -> None:
     """The drive the release is about: one member, then bytes nothing can decompress.
 
     v0.4.0 (G19): every number here is the drive's own, because the rig's 16:03 drive is not the
-    copy the development checkout carries. What the two copies share is the readable part — the recorder wrote
+    copy the development PC carries. What the two copies share is the readable part — the recorder wrote
     those bytes once — and what they do not share is how much garbage follows it: 22,139,763 bytes
-    on the development checkout's 44,018,056-byte file, 32,695,158 on the rig's 54,573,451-byte one. So the
+    on the development PC's 44,018,056-byte file, 32,695,158 on the rig's 54,573,451-byte one. So the
     stop is checked against `gzip` itself (the prefix inflates to exactly the rows the reader
     reports, the bytes after it inflate to nothing) and the sizes are measured from the file. The
     drive on the rig is *longer*, not different, and a test must not fail for that.
@@ -167,7 +167,7 @@ def test_the_1603_stream_stops_at_byte_21878293() -> None:
     assert stream.decoded_bytes + stream.unreadable_bytes == stream.total_bytes
     assert 0 < stream.decoded_bytes < stream.total_bytes, "this drive is damaged on every copy"
     # ... and it stopped at the same byte on both copies: 21,878,293 is where the recorder's own
-    # member ends (the header of the drive it recorded, not a number chosen for one checkout)
+    # member ends (the header of the drive it recorded, not a number chosen for one PC)
     assert stream.decoded_bytes == 21_878_293
     # that prefix really is one whole member, and it holds exactly the rows the reader counted
     decoded = gzip.decompress(raw[:stream.decoded_bytes]).decode()

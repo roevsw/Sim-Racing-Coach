@@ -270,7 +270,7 @@ def _real_map_or_none() -> Path | None:
 def _real_map() -> Path:
     found = _real_map_or_none()
     if found is None:
-        pytest.skip("the rig's map file is not in this checkout: set SIMCOACH_SIMHUB_MAPS to its folder")
+        pytest.skip("the rig's map file is not on this PC: set SIMCOACH_SIMHUB_MAPS to its folder")
     return found
 
 
@@ -496,7 +496,7 @@ def test_the_tree_ships_one_named_dashboard_per_map_file_it_has() -> None:
             assert map_view.MAP_BOX.top - 2.0 <= top + led.LED_PX / 2.0
             assert top + led.LED_PX / 2.0 <= map_view.MAP_BOX.top + map_view.MAP_BOX.height
     if _real_map_or_none() is None:
-        assert len(shipped) == 1, ("this checkout has no map file, so the only map dashboard it can "
+        assert len(shipped) == 1, ("this PC has no map file, so the only map dashboard it can "
                                    "have built is the one it ships")
 
 
@@ -505,7 +505,7 @@ def test_the_shipped_map_dashboard_is_the_generators_own_file_for_that_track(tmp
     file, byte for byte — name, ids, 174 dots, metadata and all."""
     real = _real_map_or_none()
     if real is None:
-        pytest.skip("the rig's map file is not in this checkout: set SIMCOACH_SIMHUB_MAPS")
+        pytest.skip("the rig's map file is not on this PC: set SIMCOACH_SIMHUB_MAPS")
     track = map_view.read_shtl(real)
     made = _generator()
     file, beside = made.write(track, tmp_path)
@@ -574,7 +574,7 @@ def test_the_page_outline_is_thinned_for_the_page_and_stays_within_a_pixel_of_th
     drawn line can be from the real one — the number that says 2.5 px is enough."""
     real = _real_map_or_none()
     if real is None:
-        pytest.skip("the rig's map file is not in this checkout: set SIMCOACH_SIMHUB_MAPS")
+        pytest.skip("the rig's map file is not on this PC: set SIMCOACH_SIMHUB_MAPS")
     track = map_view.read_shtl(real)
     projection = map_view.project(track, map_view.PAGE_BOX, pad_px=map_view.PAGE_PAD_PX)
     outline = map_view.outline_for(REAL_LENGTH_M, roots=(real.parent,))

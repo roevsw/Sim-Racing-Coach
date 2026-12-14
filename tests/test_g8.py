@@ -525,7 +525,7 @@ def test_the_whole_identity_keeps_one_folder_for_the_whole_drive(tmp_path: Path)
 def clean_verdicts(shared_verdicts):
     """The 11:34 drive's lap verdicts, from the session's pool — `test_lap_typing.py` asks too."""
     if not (CLEAN / "raw.csv.gz").is_file():
-        pytest.skip("the 2026-11-29 11:34 recording is not in this checkout")
+        pytest.skip("the 2026-11-29 11:34 recording is not on this PC")
     return shared_verdicts(CLEAN)
 
 
@@ -533,7 +533,7 @@ def clean_verdicts(shared_verdicts):
 def crash_verdicts(shared_verdicts):
     """The 16:03 drive's lap verdicts, from the session's pool — `test_lap_typing.py` asks too."""
     if not (CRASH / "raw.csv.gz").is_file():
-        pytest.skip("the 2026-11-29 16:03 recording is not in this checkout")
+        pytest.skip("the 2026-11-29 16:03 recording is not on this PC")
     return shared_verdicts(CRASH)
 
 
@@ -541,7 +541,7 @@ def crash_verdicts(shared_verdicts):
 def crash_report(shared_report):
     """The 16:03 drive's report, from the session's pool: one build however many modules ask."""
     if not (CRASH / "raw.csv.gz").is_file():
-        pytest.skip("the 2026-11-29 16:03 recording is not in this checkout")
+        pytest.skip("the 2026-11-29 16:03 recording is not on this PC")
     return shared_report(CRASH)
 
 

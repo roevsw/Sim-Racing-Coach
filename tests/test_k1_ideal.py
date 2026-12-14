@@ -345,7 +345,7 @@ def test_a_page_after_a_restart_does_not_recompute_the_ideal(pool, monkeypatch) 
 
 
 # ---------------------------------------------------------------------------- it does not grow
-@pytest.mark.skipif(not BIG.is_dir(), reason="the 200-lap synthetic drive is not in this checkout")
+@pytest.mark.skipif(not BIG.is_dir(), reason="the 200-lap synthetic drive is not on this PC")
 def test_the_ideal_does_not_grow_with_the_lap_count(monkeypatch) -> None:
     """200 laps of one drive: one record, and a second ask reads no lap at all."""
     folders = sessions.list_session_folders(BIG)

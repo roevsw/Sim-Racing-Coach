@@ -536,7 +536,7 @@ def test_a_simhub_pb_without_xz_is_measured_and_says_which_channels_are_missing(
     True for exactly this reason, and the test said False while the copy was answered from its own
     window alone.
 
-    Where no native window is beside the copy nothing states its weather: the development checkout keeps the
+    Where no native window is beside the copy nothing states its weather: the development PC keeps the
     16:04 folder alone in `.scratch/old/sessions`, there the rows stay `unknown`, `same_conditions`
     is False and the cell says "conditions unknown". The branch is `laps.pb.record_copy`'s — the
     question the merge itself asks — so the test pins the rule in both places instead of one
@@ -672,7 +672,7 @@ def test_the_copy_answers_the_same_about_its_record_in_both_places(tmp_path: Pat
     that does not hold "over the run" — instead of stating the offset where it starts, which is what
     the per-lap mapping is for.
 
-    The rig's shape is built here (its 16:03 window has 17 laps, the development checkout's copy 13;
+    The rig's shape is built here (its 16:03 window has 17 laps, the development PC's copy 13;
     `_rig_evening` adds the rig's four), so the case is the one the rig read.
     """
     from test_g45_k2_k3_k4 import _rig_evening

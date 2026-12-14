@@ -248,7 +248,7 @@ def test_the_mark_is_on_the_page_of_a_real_drive(tmp_path) -> None:
     """The rig's own Imola folder, rendered through the app: the header is the header on every page,
     so the mark must be there too — and the page must still carry nothing from the internet.
 
-    The folder is the drive the development checkout carries under `.scratch/` and the rig keeps in `sessions/`
+    The folder is the drive the development PC carries under `.scratch/` and the rig keeps in `sessions/`
     (`tests/real_drives.py` looks in both), so a machine with neither skips this one test and nothing
     else.
     """

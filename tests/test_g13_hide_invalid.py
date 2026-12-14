@@ -17,7 +17,7 @@ What is true now, and what these tests pin:
 
 * `core.serve.hidden_lap_numbers(report)` is the one authority: a lap is hidden when it is **not
   valid**, or when its file could not be read (the Report prints those rows as `unreadable`). Measured
-  on the development checkout: Imola native and SimHub 1, 2, 6, 7 (4), the 28-lap Monza session 17, the old 1604
+  on the development PC: Imola native and SimHub 1, 2, 6, 7 (4), the 28-lap Monza session 17, the old 1604
   SimHub folder the three unreadable files 11, 13, 14 (3). Out- and in-laps of a clean drive are valid
   and stay — the filter is about mistakes, not about incomplete laps.
 * the server renders that number into the button (`data-hidden`) and into the "… hidden" line, and the

@@ -97,7 +97,7 @@ def _clear() -> None:
 
 @pytest.fixture(autouse=True)
 def store(tmp_path):
-    """Every store in this test's own folder — never the checkout's `.cache` (the isolation rule)."""
+    """Every store in this test's own folder — never the app folder's `.cache` (the isolation rule)."""
     previous = serve.SESSIONS_DIR
     theory.set_store_directory(tmp_path / "store" / "theory")     # also points `laps.facts` at tmp
     verdicts.set_directory(tmp_path / "store" / "verdicts")

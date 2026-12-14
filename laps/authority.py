@@ -11,7 +11,7 @@ eight laps in five sessions still read `out` on History and `timed`/`in` on the 
 read History asks (`laps.read.classify_folder(lean=True)`) carried no inertia, terrain or damage and
 could not tell a pit box from a barrier, so it typed every standstill inside the pit-lane window
 `out`/`in`. Both reads now carry the same channels and run the same inference (`LEAN_COLUMNS`), and
-`test_g16a_lean_and_full.py` compares them lap by lap on every recording in the checkout.
+`test_g16a_lean_and_full.py` compares them lap by lap on every recording in the app folder.
 
 This module is the one place that answer is computed. It reads the laps `session.json` records and
 asks `classify.stated_lap` for each — the same rule for the best lap, the reference, History and the

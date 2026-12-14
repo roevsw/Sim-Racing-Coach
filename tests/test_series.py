@@ -60,7 +60,7 @@ SECOND = 2
 @pytest.fixture(scope="module")
 def built() -> list[dict]:
     if not CLEAN.is_dir():
-        pytest.skip("the 2026-11-29 11:34 rig recording is not in this checkout")
+        pytest.skip("the 2026-11-29 11:34 rig recording is not on this PC")
     return series.build_all(CLEAN)
 
 

@@ -61,7 +61,7 @@ sys.path.insert(0, str(REPO / "tools"))
 
 import rig_set  # noqa: E402  (the subject: the tool's own selection, collection and comparison)
 
-#: `pytest-xdist` is a *test* requirement (`requirements-dev.txt`), so a checkout that has not
+#: `pytest-xdist` is a *test* requirement (`requirements-dev.txt`), so an app folder that has not
 #: installed it still runs the suite: the three proofs that need two worker processes skip, with the
 #: command that installs it, and the two that read the lists run everywhere.
 HAS_XDIST = importlib.util.find_spec("xdist") is not None
@@ -156,13 +156,13 @@ def test_the_covering_list_is_shipped_and_is_what_the_diff_names() -> None:
     if not found or not (REPO / ".git").exists():
         pytest.skip("this copy cannot re-run the diff the list was written from (no .git, no header)")
     revs, recorded = found.group(1), int(found.group(2))
-    #: both ends of `A..B` have to be in this checkout, or `git diff` answers "unknown revision" and
+    #: both ends of `A..B` have to be in this repository, or `git diff` answers "unknown revision" and
     #: the comparison would be against a list built from nothing
     for rev in filter(None, revs.split("..")):
         known = subprocess.run(["git", "rev-parse", "--verify", f"{rev}^{{commit}}"], cwd=str(REPO),
                                capture_output=True, text=True, encoding="utf-8")
         if known.returncode != 0:
-            pytest.skip(f"{rev} is not in this checkout's history (a shallow clone or a zip install)")
+            pytest.skip(f"{rev} is not in this repository's history (a shallow clone or a zip install)")
     changed = rig_set.changed_diff(revs) or []
     if len(changed) != recorded:
         pytest.skip(

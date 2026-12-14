@@ -187,7 +187,7 @@ def proved_snapshot(folder: Path) -> dict[str, tuple[int, int, bytes]]:
     """"Exactly as it was" taken **after** the pages have been rendered once.
 
     Asking an old drive for its pages builds its column stores beside the text (`laps.columns`: a
-    fingerprint-keyed cache, 2.2 MB for a 6.7 MB lap), so the first render of a drive the development checkout has
+    fingerprint-keyed cache, 2.2 MB for a 6.7 MB lap), so the first render of a drive the development PC has
     never visited leaves `lap_NNN.colz` beside its `lap_NNN.csv`. That is what a page visit does and it
     is how the rig's own drives look; the conversion's promise is that everything it *can* change —
     the text laps, the stream, `session.json` — is exactly where it was, with its save time.
@@ -497,7 +497,7 @@ def test_a_drive_whose_clock_would_move_is_refused_with_that_sentence(tmp_path, 
 def test_a_real_drive_without_its_stream_keeps_its_pages(tmp_path):
     """The driver's own 11:34 drive, with its stream removed (what v0.3.24 records), converts.
 
-    Skipped when the checkout carries no copy of the drive (`tests/real_drives.py` says where they
+    Skipped when the app folder carries no copy of the drive (`tests/real_drives.py` says where they
     are). The stream is removed from the *copy*, never from the fixture.
     """
     import shutil

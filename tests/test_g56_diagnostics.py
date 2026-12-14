@@ -833,7 +833,7 @@ SIMHUB_DRIVE = drive("2026-11-29_1901_ams2_nurburgring-2020_formula-hitech-gen1-
 #: 2026-11-29 16:04 — a SimHub window with no `raw.csv.gz`: the converted shape.
 SIMHUB_CONVERTED_DRIVE = drive("2026-11-29_1604_ams2_nurburgring-2020_formula-hitech-gen1-model3")
 
-#: The folders as *this machine* has them — a text drive on a developer's checkout, a converted drive
+#: The folders as *this machine* has them — a text drive on a development PC, a converted drive
 #: on the rig — resolved once, because a skip marker is decided at import; and the names a sentence
 #: uses, taken from the folders themselves.
 CRASH = CRASH_DRIVE.name

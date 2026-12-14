@@ -500,7 +500,7 @@ def test_the_nurburgring_pb_from_another_drive_shows_the_real_gap() -> None:
     matched, while a lap it did not match keeps the copy's own `unknown`. So with the native beside
     the copy, the PB (dry/cold) is in the drive's own weather, `same_conditions` is True and the
     header has nothing to add: the test said False while the copy answered from its own window alone.
-    The development checkout's 16:03 copy came through a zip — its save times are not a clock and its laps are
+    The development PC's 16:03 copy came through a zip — its save times are not a clock and its laps are
     not the rig's — so the pairing is refused here, nothing states the copy's weather, and
     `same_conditions` is False with "conditions unknown" beside it. Both branches are the one rule,
     and the branch is `laps.pb.record_copy`'s: the question the merge itself asks.

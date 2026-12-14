@@ -195,7 +195,7 @@ def test_every_real_lap_on_this_machine_reads_back_the_same(tmp_path):
     drives = [folder for folder in (NORDSCHLEIFE, DRIVE_1901, IMOLA_NATIVE, MONZA, DRIVE_1604)
               if folder.is_dir()]
     if not drives:
-        pytest.skip("no real drive in this checkout")
+        pytest.skip("no real drive on this PC")
     mirrored = 0
     for folder in drives:
         names = _lap_names(folder)

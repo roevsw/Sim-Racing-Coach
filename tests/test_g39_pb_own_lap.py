@@ -13,7 +13,7 @@ window of the same recording) with `laps.pb`'s own number — used in exactly tw
 label (`lap_checkboxes`) and the replay's sentences (`_replay_panel`). Nothing else on either page
 changes, and a PB that is *another* drive's lap is still a box of its own reading `PB 7:21.171`.
 
-The rig's 19:55 drive is not in the development checkout, so the synthetic half builds its shape (one drive whose
+The rig's 19:55 drive is not on the development PC, so the synthetic half builds its shape (one drive whose
 own ★ lap is the PB, and a slower drive beside it whose PB is that other drive's lap 4). The real half
 runs on the driver's own recordings through `tests/real_drives.py::drive()` and takes its answer from
 whatever drive holds the PB on this machine — the 16:03 Nordschleife drive here, the 19:55 drive on the
@@ -49,7 +49,7 @@ CANDIDATES = (
 SEBRING_NATIVE = drive("2026-12-01_1245_ams2_sebring_formula-hitech-gen1-model3-3")
 SEBRING_SIMHUB = drive("2026-12-01_1245_ams2_sebring_formula-hitech-gen1-model3-2")
 
-#: The Imola pair in the development checkout: the native window holds the PB of the two.
+#: The Imola pair on the development PC: the native window holds the PB of the two.
 IMOLA_NATIVE = drive("2026-11-30_0014_ams2_imolaams2_formula-hitech-gen1-model3-3")
 IMOLA_SIMHUB = drive("2026-11-30_0014_ams2_imolaams2_formula-hitech-gen1-model3-2")
 
@@ -262,7 +262,7 @@ def _pb_owner_here() -> Path:
             return Path(folder)
     pb = _pb(present[0])
     pytest.skip(f"the PB here is {None if pb is None else pb.folder.name}, not one of "
-                f"{[folder.name for folder in present]} — this checkout's drives do not hold it")
+                f"{[folder.name for folder in present]} — this PC's drives do not hold it")
     raise AssertionError("unreachable")
 
 
@@ -301,7 +301,7 @@ def test_the_real_other_window_of_the_pb_drive_labels_it_pb_too(monkeypatch) -> 
     """`laps.pb` calls the native and SimHub windows of one recording one drive, so both say it.
 
     The rig's Sebring pair is that shape (the PB is native `…-3` lap 8, and SimHub `…-2` timed the
-    same lap at 130.880) — G40(a) is about the Report of that copy. Here the pair in the checkout is
+    same lap at 130.880) — G40(a) is about the Report of that copy. Here the pair in the app folder is
     Imola: the native window holds the PB and the SimHub window is the copy of the same drive. The
     copy's Graphs tab must call its own lap 3 the PB, not offer it a PB box beside it.
     """
@@ -333,4 +333,4 @@ def test_the_real_other_window_of_the_pb_drive_labels_it_pb_too(monkeypatch) -> 
     if not checked:
         pb = _pb(others[0][0])
         pytest.skip(f"the PB here is {None if pb is None else pb.folder.name}, whose other window "
-                    "this checkout does not carry")
+                    "this PC does not carry")

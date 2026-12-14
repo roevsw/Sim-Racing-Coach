@@ -147,7 +147,7 @@ def test_a_renamed_test_is_dropped_before_the_set_can_name_it(profile: dict) -> 
     a change renamed `test_the_listener_adds_one_thread_and_no_process` to `..._three_threads_...`.
 
     The world here is the profile in memory, so the assertion is about the arithmetic and not about
-    which names this checkout happens to carry.
+    which names this app folder happens to carry.
     """
     phantom = "tests/test_synth_phantom.py::test_renamed_away"
     #: a copy: the fixture is module-scoped, and a phantom left in it would change every test after
@@ -262,7 +262,7 @@ def test_the_changed_command_names_the_tests_a_diff_can_break() -> None:
 
     The command is what the rig runs between releases - *"run what the change touched"* - and it is
     `git diff <last-release>..HEAD --name-only` piped into a mapping from a source file to the tests
-    whose text names it. Run here against this checkout's own last commit, on the file list it
+    whose text names it. Run here against this repository's own last commit, on the file list it
     touched, so the mapping is measured and not described: `core/` must reach `tests/`, and the
     standing set must be named at the end of the answer because the answer is always both.
     """
@@ -272,7 +272,7 @@ def test_the_changed_command_names_the_tests_a_diff_can_break() -> None:
     diff = subprocess.run(["git", "rev-parse", "--verify", "HEAD~1"], cwd=str(REPO),
                           capture_output=True, text=True, encoding="utf-8")
     if diff.returncode != 0:
-        pytest.skip("this checkout has one commit, so there is no previous release to diff against")
+        pytest.skip("this repository has one commit, so there is no previous release to diff against")
     answer = rig_set.changed_tests("HEAD~1..HEAD")
     assert answer == 0, f"`--changed HEAD~1..HEAD` answered {answer}"
     # and the one property that matters: a core module is covered by at least one test file

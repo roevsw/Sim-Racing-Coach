@@ -138,7 +138,7 @@ def test_a_process_that_has_already_ended_is_not_a_survivor(tmp_path) -> None:
 
 
 #: A conftest for the nested session: the *same* two calls `tests/conftest.py` makes, loaded from
-#: this checkout so a change to the mechanism is a change this test sees.
+#: this app folder so a change to the mechanism is a change this test sees.
 _NESTED_CONFTEST = '''\
 import sys
 

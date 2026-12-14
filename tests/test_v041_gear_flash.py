@@ -46,7 +46,7 @@ from analysis import shifts                                    # noqa: E402
 #: The drive the rules were written on, in the two copies the repository carries: AMS2's shared
 #: memory at 43.79 Hz and SimHub at 52.9 Hz — one drive, two samplings. A copy beside the app sits
 #: under `.scratch/<something>/drives` or `.scratch/<something>/src/drives`; both are searched, and
-#: a checkout with neither simply skips (which is what `needs` says in a sentence).
+#: an app folder with neither simply skips (which is what `needs` says in a sentence).
 COPIES = tuple(sorted((REPO / ".scratch").glob("*/drives"))) + tuple(
     sorted((REPO / ".scratch").glob("*/src/drives")))
 NATIVE = drive("2026-12-12_0335_ams2_nurburgring-2020_formula-hitech-gen1-model3-2", *COPIES)

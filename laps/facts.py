@@ -308,7 +308,7 @@ def set_directory(path: str | Path | None) -> None:
 
     `analysis.theory.set_store_directory` calls this, so a test that points the measured grids at a
     temporary folder points every record this module reads there too — a test never writes into the
-    checkout's cache. The ideal laps follow the same rule (`analysis.theory.ideal_directory`).
+    app folder's cache. The ideal laps follow the same rule (`analysis.theory.ideal_directory`).
 
     **The records at the new path are left alone** (found in v0.3.33, verified here). This used to
     call `forget()`, which unlinks every `*.json` and `*.scb` under `directory()` — and `directory()` is
@@ -930,7 +930,7 @@ def facts_path(lap_path: str | Path, folder: str | Path | None = None) -> Path:
     """`laps/lap_003.csv` -> `<cache>/facts/<drive>-<hash>/lap_003.json` — one record for one lap.
 
     The drive's own folder name is kept, because that is what the driver and the pages call the
-    drive; the hash of its full path separates two installs (or two checkouts) that carry a drive of
+    drive; the hash of its full path separates two installs (or two app folders) that carry a drive of
     the same name. The lap's file name is the record's name, so an orphaned record is visible as one.
     """
     path = Path(lap_path)

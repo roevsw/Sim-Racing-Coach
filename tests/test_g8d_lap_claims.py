@@ -287,7 +287,7 @@ def test_the_native_imola_best_lap_did_not_move() -> None:
 def test_the_history_best_lap_did_not_move_on_any_real_recording(folder: Path) -> None:
     """The one number History already showed: the same value, now chosen through the reader."""
     if not (folder / "session.json").is_file():
-        pytest.skip(f"{folder.name} is not in this checkout")
+        pytest.skip(f"{folder.name} is not on this PC")
     entry = summary(folder)
     assert entry["best_lap_s"] == pytest.approx(_best_by_the_old_rule(_meta(folder)), abs=1e-6)
 
@@ -302,7 +302,7 @@ def test_the_lean_read_agrees_with_the_full_one(folder: Path) -> None:
     every real folder here, damaged 16:03 stream included.
     """
     if not (folder / "session.json").is_file():
-        pytest.skip(f"{folder.name} is not in this checkout")
+        pytest.skip(f"{folder.name} is not on this PC")
     full = classify_folder(folder, lean=False, use_cache=False)
     lean = classify_folder(folder, lean=True, use_cache=False)
     full_types, lean_types = full.types(), lean.types()

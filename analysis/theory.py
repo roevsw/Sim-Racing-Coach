@@ -495,7 +495,7 @@ def set_store_directory(path: Path | None) -> None:
 
     The per-lap facts (`laps.facts`) follow: `<store>/../facts` is their place, so a test that points
     the measured grids at a temporary folder points every record this module reads there too — a test
-    never writes into the checkout's `.cache`.
+    never writes into the app folder's `.cache`.
     """
     global _STORE_DIRECTORY
     _STORE_DIRECTORY = None if path is None else Path(path)

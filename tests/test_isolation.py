@@ -10,7 +10,7 @@ sees a change at all.
 
 Six claims:
 
-  A. nothing under the checkout moved during this run (the snapshot `tests/conftest.py` took);
+  A. nothing under the app folder moved during this run (the snapshot `tests/conftest.py` took);
   B. the writers the suite uses — the page mark, the claim a sweep takes, a page render, a summary,
      the store built beside a text lap — write under this run's root and nowhere else;
   C. the comparison behind A sees an added, a removed and a changed path, and reports a **new drive
@@ -78,7 +78,7 @@ def test_the_run_has_not_written_into_the_apps_own_files() -> None:
     list of what moved, which is what a person needs; the session hook is what cannot be skipped.
 
     **On `-n auto` the failure is this worker's, and a rule file's date is not.** Every store this
-    process writes is under its own root (`…-gw3`), so a difference under the checkout is a leak
+    process writes is under its own root (`…-gw3`), so a difference under the app folder is a leak
     whatever produced it; but two tests in other workers move a rule file's mtime to prove a
     fingerprint and put it back (`conftest.source_change`), and a worker that failed a run in that
     window would be reporting a difference the run itself disproves. Those are printed here and
@@ -102,7 +102,7 @@ def test_the_writers_this_suite_uses_land_under_this_runs_root() -> None:
     the verdict store and the facts), a **summary** (`core.session.summary`, the verdict store), and
     the **store beside a text lap** (`laps.columns.load` of a drive recorded before G55 — the write
     that moved five drive folders' change time). Each is asserted twice: the file it wrote exists
-    under this run's root, and the checkout did not move.
+    under this run's root, and the app folder did not move.
     """
     from analysis import theory
     from core import serve, warm
@@ -271,7 +271,7 @@ def test_a_store_for_a_lap_beside_the_app_goes_back_to_the_lap_when_no_root_is_n
     monkeypatch.setenv("SIMCOACH_STATE_ROOT", str(conftest.STATE_ROOT))
     assert columns.store_path(lap.with_suffix(".colz")) == lap.with_suffix(".colz")
     # and with the setting, a store built from text goes to the run's own folder — the same answer
-    # in the development checkout (whose TMPDIR is inside it) and on the rig (whose is not)
+    # on the development PC (whose TMPDIR is inside the app folder) and on the rig (whose is not)
     assert columns.store_path(lap).is_relative_to(conftest.STATE_ROOT), columns.store_path(lap)
 
 
@@ -344,7 +344,7 @@ def _named_path(line: str) -> Path:
     never as a string prefix (v0.3.32, the same defect one place over).
 
     `\\` in a line `differences` wrote is always a separator: it comes from `str(Path)` of a path under
-    the checkout, and no name in the checkout holds one. So reading the line back is a `Path` with the
+    the app folder, and no name in the app folder holds one. So reading the line back is a `Path` with the
     separators normalised, and the comparison is one rule on both platforms.
     """
     return Path(conftest.changed_path(line).replace("\\", "/"))
@@ -352,7 +352,7 @@ def _named_path(line: str) -> Path:
 
 def test_a_rule_files_date_is_the_one_difference_a_worker_reports_and_does_not_fail(
         tmp_path, monkeypatch) -> None:
-    """A moved-and-put-back date is not a leak; a store written into the checkout is.
+    """A moved-and-put-back date is not a leak; a store written into the app folder is.
 
     Proved on a tree of this test's own, because the real window is a moment long. `conftest.verdict`
     splits a difference into what a worker fails on and what it only reports, and the two tests that
@@ -365,7 +365,7 @@ def test_a_rule_files_date_is_the_one_difference_a_worker_reports_and_does_not_f
     identity, every lap's records in one `facts.scb`, the drive's own `_drive.json` beside it. The two
     writes the rig found are staged in that shape — the container rewritten in place (the rig's "a
     `facts.scb` changed") and a file appearing in the folder — because those are what a test leaking
-    into the checkout looks like now, and both must fail and never be reported as a date.
+    into the app folder looks like now, and both must fail and never be reported as a date.
     """
     from laps import facts
 
@@ -396,7 +396,7 @@ def test_a_rule_files_date_is_the_one_difference_a_worker_reports_and_does_not_f
     os.utime(rule, ns=(stamp, stamp))
     assert conftest.differences(before, conftest.snapshot(roots, dirs))[0] == []
 
-    # a store written into the checkout is a failure, never a report
+    # a store written into the app folder is a failure, never a report
     (store / "another.json").write_text("{}", encoding="utf-8")
     written, _new = conftest.differences(before, conftest.snapshot(roots, dirs))
     fails, dates = conftest.verdict(written, [], dirs)
@@ -443,7 +443,7 @@ def test_a_windows_differences_line_names_the_same_store_as_a_posix_one(monkeypa
     """
     from laps import facts
 
-    #: the rig's own checkout, from the log's tmp_path
+    #: the rig's own folder, from the log's tmp_path
     checkout = Path("C:/Users/driver/AppData/Local/Temp/pytest-of-driver/pytest-103/"
                     "test_a_rule_files_date_is_the_0/checkout")
     store = (checkout / ".cache" / "facts"
@@ -463,7 +463,7 @@ def test_a_windows_differences_line_names_the_same_store_as_a_posix_one(monkeypa
     #: reader, so what the policy says about the rig's own line is asserted rather than assumed
     monkeypatch.setattr(conftest, "WORKER", "gw2", raising=True)   # the policy is the worker's
     assert conftest.verdict(changed, new_drives, ()) == (changed, []), (
-        "a store the rig wrote into the checkout is a failure of the run, never a reported date")
+        "a store the rig wrote into the app folder is a failure of the run, never a reported date")
 
 
 # --------------------------------------------- F. two workers cannot see each other's stores
@@ -659,7 +659,7 @@ def test_a_rule_files_date_held_by_another_worker_is_reported_and_never_fails_ru
     `tests/test_facts_version.py` moves every rule file's mtime and restores it in a `finally`, and
     `tests/conftest.py`'s guard reads those mtimes in **every** process — so on `-n auto` one worker's
     window is another worker's snapshot, and a session-level failure there would be a run that is red
-    with every test green. Per-worker state roots do not touch this: the files are the checkout's.
+    with every test green. Per-worker state roots do not touch this: the files are the app folder's.
 
     What is asserted: the nested `-n 2` run of the two inner tests **exits 0**; the checker's worker
     *did* see the date (`dates` non-empty, the rule file named in it) and failed nothing; the holder

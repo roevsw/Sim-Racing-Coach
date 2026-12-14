@@ -170,8 +170,8 @@ def store_path(path: str | Path) -> Path:
     So, plainly: with `core.state.STATE_ROOT_SETTING` set — and `tests/conftest.py` sets it for the
     whole session — a store built from the **text** of a lap goes to
     `<that root>/.cache/lap-store/<drive>-<hash>/lap_NNN.colz`, keyed per drive so two drives'
-    `lap_001` never meet. Every text lap, not only one inside the checkout: in development `TMPDIR` *is* inside
-    the checkout (the specification's own rule), on the rig it is not, and one rule that answers the same on
+    `lap_001` never meet. Every text lap, not only one inside the app folder: in development `TMPDIR` *is* inside
+    the app folder (the specification's own rule), on the rig it is not, and one rule that answers the same on
     both machines is worth more than a shorter path. A test that copies a drive into its own folder
     and asks `store_path` gets the same answer the reader uses, which is what its assertions are
     about.

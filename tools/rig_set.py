@@ -1143,7 +1143,7 @@ def covering_plan(revs: str | None = None, *, budget_min: float = 10.0,
         shipped = latest_changed_file()
         print(f"[rig-set] this install cannot answer `git diff {revs}` - run the release's shipped "
               f"list instead: `--from-file {_shown(shipped) if shipped else 'tests/changed-vX.Y.Z.txt'}`"
-              f", or `python tools/rig_set.py --changed REVS` in a checkout that has the history")
+              f", or `python tools/rig_set.py --changed REVS` in a clone that has the history")
         return None
     plan = changed_plan(changed, budget_min=budget_min)
     for name, hits in plan["covering"].items():
@@ -1556,10 +1556,10 @@ def verify_parallel(selection: str = "smoke", *, run: bool = False, jobs: str = 
 # --------------------------------------------------------------------------------------------------
 
 def _shown(path: "Path") -> "Path":
-    """A path as a message prints it: inside the checkout by its place there, otherwise whole.
+    """A path as a message prints it: inside the app folder by its place there, otherwise whole.
 
     LOCAL FIX L34 (rig 2026-12-10): `relative_to(REPO)` raised `ValueError` for a file outside the
-    checkout — on the rig a list in the temp folder on `C:` while the app is on `D:`, which is what
+    app folder — on the rig a list in the temp folder on `C:` while the app is on `D:`, which is what
     `tests/test_parallel_selection.py` hands the command.
     """
     try:

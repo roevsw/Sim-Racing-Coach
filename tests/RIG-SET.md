@@ -453,7 +453,7 @@ during the run, `tests/changed-v0.3.34.txt`, 75 files):
 | ran | 1,096 of 1,096; answers that differed: **0** |
 
 The one red is `test_history_cost.py::test_history_cost_grows_with_the_pool_not_with_its_square`,
-which fails **both ways** and at the base commit in a pristine checkout — it is this machine's syscall
+which fails **both ways** and at the base commit in a clean copy — it is this machine's syscall
 counts, not the workers, and it is the reason a `-m rig` run will be red here until it is either fixed
 or marked `load`. A green `-n auto` run of a selection is not a claim that the selection was green
 before it.
@@ -542,7 +542,7 @@ section, not in §6: the fault is invisible until the process runs the file in a
   that window and fail the run at session level with every test green. Per-worker state roots do not
   fix it (the sources belong to the install, not to a worker); the fix is elsewhere — in a worker, compare
   this worker's root and the install's `.cache`/`sessions`, and leave the sources to the controller.
-* **`test_history_cost`** is red at the base commit in a pristine checkout, both ways. Either it is
+* **`test_history_cost`** is red at the base commit in a clean copy, both ways. Either it is
   fixed or it is marked `load`; until then no `-n auto` run is clean, which matters for §10.
 * **The whole suite under `-n auto`** is not claimed here: this section proves the *selections*. The
   three consecutive whole-suite runs are the other half, and they are the only thing that can say yes
@@ -742,7 +742,7 @@ sys.path.insert(0, str(REPO / "tools"))
 
 import rig_set  # noqa: E402  (the subject: the tool's own selection, collection and comparison)
 
-#: `pytest-xdist` is a *test* requirement (`requirements-dev.txt`), so a checkout that has not
+#: `pytest-xdist` is a *test* requirement (`requirements-dev.txt`), so an app folder that has not
 #: installed it still runs the suite: the three proofs that need two worker processes skip, with the
 #: command that installs it, and the two that read the lists run everywhere.
 HAS_XDIST = importlib.util.find_spec("xdist") is not None
@@ -809,13 +809,13 @@ def test_the_covering_list_is_shipped_and_is_what_the_diff_names() -> None:
     if not found or not (REPO / ".git").exists():
         pytest.skip("this copy cannot re-run the diff the list was written from (no .git, no header)")
     revs = found.group(1)
-    #: both ends of `A..B` have to be in this checkout, or `git diff` answers "unknown revision" and
+    #: both ends of `A..B` have to be in this repository, or `git diff` answers "unknown revision" and
     #: the comparison would be against a list built from nothing
     for rev in filter(None, revs.split("..")):
         known = subprocess.run(["git", "rev-parse", "--verify", f"{rev}^{{commit}}"], cwd=str(REPO),
                                capture_output=True, text=True, encoding="utf-8")
         if known.returncode != 0:
-            pytest.skip(f"{rev} is not in this checkout's history (a shallow clone or a zip install)")
+            pytest.skip(f"{rev} is not in this repository's history (a shallow clone or a zip install)")
     plan = rig_set.changed_plan(rig_set.changed_diff(revs) or [],
                                 budget_min=float(budget.group(1)) if budget else 10.0)
     assert sorted(plan["kept"]) == sorted(kept), (
@@ -1285,7 +1285,7 @@ def changed_tests(revs: str | None = None, *, budget_min: float = 10.0, write: b
             shipped = latest_changed_file()
             print(f"[rig-set] this install cannot answer `git diff {revs}` - run the release's shipped "
                   f"list instead: `--from-file {shipped.relative_to(REPO) if shipped else 'tests/changed-vX.Y.Z.txt'}`"
-                  f", or `python tools/rig_set.py --changed REVS` in a checkout that has the history")
+                  f", or `python tools/rig_set.py --changed REVS` in a clone that has the history")
             return 2
         plan = changed_plan(changed, budget_min=budget_min)
         for name, hits in plan["covering"].items():
@@ -1628,7 +1628,7 @@ jobs were finishing their own runs on the same machine, so "quiet" here means *n
 other suite competing for memory* — which is the resource that killed workers in runs 1-3 — not a
 machine at load 0. The three wall times differ by 2.3 minutes for that reason.
 
-Same checkout for all six, nothing changed between any two of them, `TMPDIR` inside the checkout's own
+Same folder for all six, nothing changed between any two of them, `TMPDIR` inside the app folder's own
 `.scratch/tmp` (never `/tmp`), the whole suite each time (`python -m pytest -n 4`, no filter, no
 deselect). The tree is f2d9f61 plus this release's test-only changes: the port fix above,
 `requirements-dev.txt`, this section, the `LOAD` sweep below, the `test_history_cost.py` arm fix below,

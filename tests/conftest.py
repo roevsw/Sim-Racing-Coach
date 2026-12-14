@@ -5,7 +5,7 @@
 and *"five old drive folders' change time became 03:53 though no file inside them changed"*.
 
 **Measured here** with a `sys.addaudithook` recorder over the 31 test modules that use a real drive
-*and* call a writer (the checkout's own copies under `.scratch/`, the same bytes the rig keeps in
+*and* call a writer (the app folder's own copies under `.scratch/`, the same bytes the rig keeps in
 `sessions/`): 4,578 writes into `<repo>/.cache/facts`, 603 into `.cache/verdicts`, 450 into
 `.cache/warm`, 132 into `.cache/ideal`, 12 into `.cache/ideal-chunk`, and — the drive folders' change
 times — a `.colz` store **rebuilt beside a real drive's text lap** by ten tests, three audit events a
@@ -36,7 +36,7 @@ builds the store on the first read.
   worker wrote what. The **verdict is the controller's**: it snapshots before the first worker starts
   and compares after the last one is gone, so a leak is reported once instead of once per worker, and
   a rule file's date that another worker moved and put back is not a failure. A worker still fails at
-  once on a store it finds under the checkout.
+  once on a store it finds under the app folder.
 
 Run the suite with Sim Coach closed and the car not driving (`RIG-STEPS.md` step 9 says so too): the
 app writes these trees itself when it records, and no snapshot can tell its writes from a test's.
@@ -59,7 +59,7 @@ from pathlib import Path
 
 import pytest
 
-#: The checkout this run is reading: `sessions/` and `.cache/` below it are the driver's own files.
+#: The app folder this run is reading: `sessions/` and `.cache/` below it are the driver's own files.
 REPO = Path(__file__).resolve().parent.parent
 
 #: The xdist worker this process is — `""` when it is not one (a serial run, or the controller of an
@@ -113,7 +113,7 @@ SOURCE_DIRS = tuple(REPO / name for name in ("core", "laps", "analysis", "ingest
 
 
 def drive_roots() -> "tuple[Path, ...]":
-    """The drive folders this checkout reads — `tests/real_drives.py`'s six `.scratch` roots.
+    """The drive folders this app folder reads — `tests/real_drives.py`'s six `.scratch` roots.
 
     They are the same rule as `sessions/` seen from the other side. On the rig the driver's drives
     live in `sessions/` and the guard below catches a test that writes into one; here the copies live
@@ -121,7 +121,7 @@ def drive_roots() -> "tuple[Path, ...]":
     date was invisible to the guard **and** visible to every other worker — which is how this release
     found it (v0.3.35): `tests/test_page_store.py` moved a Nordschleife lap's mtime across a
     page render and a different worker's second visit then rebuilt a record, once in three runs.
-    A checkout with no copies guards nothing extra; the module is the list, so a seventh root is
+    An app folder with no copies guards nothing extra; the module is the list, so a seventh root is
     guarded the day it is added.
     """
     try:
@@ -191,7 +191,7 @@ def pytest_configure(config) -> None:
     #: FastAPI's test client addresses its requests to `testserver` — the one extra name a test run adds
     os.environ["SIMCOACH_TEST_HOSTS"] = "testserver"
     #: **The app must be quiet before the guard can mean anything** (v0.3.34, the driver's rule). The
-    #: guard's whole claim is "nothing under the checkout moved during this run", and the app's own
+    #: guard's whole claim is "nothing under the app folder moved during this run", and the app's own
     #: warm-up and a drive being recorded both move `.cache/` and `sessions/` — the driver's real store.
     #: Excusing those writes would turn the guard off exactly where it matters, so instead the suite
     #: **waits** for a warm-up to finish and **refuses** to start while a session is being recorded.
@@ -216,9 +216,9 @@ def snapshot(roots: "tuple[Path, ...] | None" = None,
     A folder's own mtime is the rig's fingerprint: adding, renaming or removing a child moves it, and
     a store rebuilt with the bytes it already had moves nothing else. `roots` and `source_dirs` are
     arguments so `tests/test_isolation.py` can prove the comparison on a folder of its own without
-    touching the checkout, and `differences` is where a drive folder that simply *appeared* is told
+    touching the app folder, and `differences` is where a drive folder that simply *appeared* is told
     apart from one that changed. `None` means the run's own list: `GUARDED` plus the drive folders
-    this checkout reads (`drive_roots`).
+    this app folder reads (`drive_roots`).
     """
     if roots is None:
         roots = GUARDED + drive_roots()
@@ -411,7 +411,7 @@ def settled(before: dict[str, tuple[int, int, str]], tries: int = 4, delay: floa
     run, and a rule file's date is moved and put back mid-run by the two tests `source_change` names.
     Snapshotting once in that window reports a difference the run itself disproves. A difference that
     a *third* party undoes is not a leak — nothing in this suite removes a store it wrote into the
-    checkout — so a difference is reported only after it survives `tries` snapshots `delay` apart, and
+    app folder — so a difference is reported only after it survives `tries` snapshots `delay` apart, and
     a store written into the driver's files survives all of them. The cost is paid only when there is
     something to explain: a clean check takes one snapshot, exactly as before.
     """
@@ -434,7 +434,7 @@ def verdict(changed: list[str], new_drives: list[str],
     test, so a difference is that run's and it fails (`tests/test_isolation.py` keeps failing on the
     same rule, so the two agreeing is a property and not a coincidence).
 
-    **A worker of an `-n` run** fails at once on a store it finds under the checkout — anything added,
+    **A worker of an `-n` run** fails at once on a store it finds under the app folder — anything added,
     removed or changed under `sessions/` or `.cache/`, and any file added or removed under a source
     folder — because no other process does that and the rig's finding is exactly that write. A rule
     file's **date** it only reports: `tests/test_g54_warm_claim.py` and `tests/test_facts_version.py`
@@ -483,7 +483,7 @@ def report(changed: list[str], new_drives: list[str]) -> str:
              "THE TEST RUN WROTE INTO THE APP'S OWN FILES — this run fails on purpose (v0.3.31).",
              "=" * 96,
              "The rig's finding (v0.3.30 step 9): during pytest `.cache\\warm\\page.json` held pytest's",
-             "own pid and five old drive folders' change time moved. Something under the checkout",
+             "own pid and five old drive folders' change time moved. Something under the app folder",
              "changed during this run:", ""]
     lines += ["  " + line for line in changed[:40]]
     if len(changed) > 40:

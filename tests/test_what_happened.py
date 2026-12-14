@@ -66,7 +66,7 @@ def test_confidence_breaks_a_dead_heat_and_the_limit_is_honoured() -> None:
 def crash_report(shared_report):
     """The 16:03 drive's report, from the session's pool: one build however many modules ask."""
     if not CRASH.is_dir():
-        pytest.skip("the 2026-11-29 1603 crash drive is not in this checkout")
+        pytest.skip("the 2026-11-29 1603 crash drive is not on this PC")
     return shared_report(CRASH)
 
 
@@ -120,7 +120,7 @@ def test_a_report_without_the_ranking_is_ranked_by_the_page(crash_report) -> Non
 
 def test_the_clean_drive_keeps_a_quiet_lap_quiet() -> None:
     if not CLEAN.is_dir():
-        pytest.skip("the 2026-11-29 1134 drive is not in this checkout")
+        pytest.skip("the 2026-11-29 1134 drive is not on this PC")
     report = build_report(CLEAN)
     for entry in report["per_lap"]:
         for page in entry.get("what_happened") or []:

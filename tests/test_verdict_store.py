@@ -30,7 +30,7 @@ from laps import facts, read as laps_read
 
 @pytest.fixture()
 def store(tmp_path, monkeypatch):
-    """The facts store pointed at this test's own folder — never the checkout's cache."""
+    """The facts store pointed at this test's own folder — never the app folder's cache."""
     facts.set_directory(tmp_path / "facts")
     yield tmp_path / "facts"
     facts.set_directory(None)

@@ -426,7 +426,7 @@ def test_the_rigs_nordschleife_drive_now_offers_a_line_with_its_holes_marked(mon
     assert entry is not None, "the line the page offers cannot be built"
     assert entry["time_s"] == ideal.time_s, "the line's time is not the Report's"
     if not entry["gaps"]:
-        pytest.skip("this checkout's four windows draw every sector: the release's pairing work closed "
+        pytest.skip("this PC's four windows draw every sector: the release's pairing work closed "
                     "the holes this test was written for")
     assert entry["sectors_drawn"] + entry["sectors_missing"] == len(ideal.sectors) == 127
     assert len(entry["runs"]) > 1, "a line with holes is drawn in one piece"

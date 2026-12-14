@@ -1097,9 +1097,9 @@ def test_every_join_states_the_angle_the_drawn_line_turns_through() -> None:
     folder = drive("2026-11-29_1603_ams2_nurburgring-2020_formula-hitech-gen1-model3-2")
     if not Path(folder).is_dir():
         # `real_drives.drive` answers the path a drive *would* have when this machine has none of the
-        # copies, so the skip has to ask the folder, not `None` (this test errored in every checkout
+        # copies, so the skip has to ask the folder, not `None` (this test errored on every PC
         # without the 16:03 drive — the specification's "a fixture that raises is worse than a skip")
-        pytest.skip(f"the 16:03 Nordschleife drive is not in this checkout ({folder} is absent)")
+        pytest.skip(f"the 16:03 Nordschleife drive is not on this PC ({folder} is absent)")
     folders = same_track(folder)
     ideal = theory.theoretical_best(folder, folders=folders)
     entry = overlay.build_line(ideal, folder, folders=folders).entry

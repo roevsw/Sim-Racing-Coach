@@ -953,7 +953,7 @@ def test_a_paired_device_survives_a_restart_because_the_token_is_on_disk(tmp_pat
 
 def test_starting_a_listener_without_persist_token_writes_no_token_at_all(tmp_path, monkeypatch):
     """The rig found pytest's own pid in the real `.cache`: a listener a test starts must not be able to
-    write the checkout's state. `persist_token` is False by default and only `main()` passes True."""
+    write the app folder's state. `persist_token` is False by default and only `main()` passes True."""
     monkeypatch.setattr(second_screen, "TOKEN_DIRECTORY", tmp_path / "never")
     screen = second_screen.start_in_process(port=0)
     try:

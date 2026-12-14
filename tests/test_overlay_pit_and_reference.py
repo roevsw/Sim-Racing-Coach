@@ -157,7 +157,7 @@ def test_the_rigs_own_paused_in_pit_capture_reads_the_box_and_the_limiter() -> N
     """
     dump = REPO / "fixtures" / "shm_dump_ams2_paused_in_pit.bin"
     if not dump.is_file():
-        pytest.skip("the rig's shared-memory dump is not in this checkout")
+        pytest.skip("the rig's shared-memory dump is not on this PC")
     raw = dump.read_bytes()
     frames = [shm.parse(raw[i:i + shm.SIZE]) for i in range(0, len(raw) - shm.SIZE + 1, shm.SIZE)]
     assert len(frames) == 196

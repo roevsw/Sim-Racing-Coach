@@ -30,11 +30,11 @@ read was right):
   380 s and never reaches the line. It ends inside the lap, so it is an in-lap.
 * **1437 lap 3** — `in`. 1.0 m -> 6,095.7 m (24 % of the track) and stops at 816.6 m for 285 s: the
   last lap of that drive, ended before the line.
-* **1604 laps 6, 8** (the old SimHub folder in the development checkout) — `outed` by the pit box, not by a
+* **1604 laps 6, 8** (the old SimHub folder on the development PC) — `outed` by the pit box, not by a
   crash: 550.565 s and 511.958 s with stands of 52.7 s (at 292.8 m) and 3,940.7 s (at 292.9 m, the
   box), which is the lap *out* of the pits. The lean read's `out` was right there and the full
   read's `timed` was wrong; after this release both say `out`.
-* **Monza `2140 -2` laps 13, 24** — not in the development checkout; the same signature as 1901 lap 2 (a
+* **Monza `2140 -2` laps 13, 24** — not on the development PC; the same signature as 1901 lap 2 (a
   standstill inside the pit window after a hard speed loss) is what the rule below now decides.
 
 So `History` may not simply be given the Report's answer: on 1604 the lean read was right and the
@@ -72,14 +72,14 @@ NEW_1437 = drive("2026-11-29_1437_automobi_nurburgring-2020_formula-hitech-gen1-
 #: the crash-and-restart drive: its pit box is the case that says "the full read is not always right"
 CRASH = drive("2026-11-29_1603_ams2_nurburgring-2020_formula-hitech-gen1-model3-2").name
 
-reason_missing = "no recording of this session is in the checkout"
+reason_missing = "no recording of this session is in the app folder"
 
 
 def recordings() -> list[Path]:
     """Every real session folder the machine holds — `.scratch/` here, `sessions/` on the rig.
 
     A test that needs a real recording must not care where the drive is kept: on the rig the
-    seventeen folders sit in `D:\\sim-coach\\sessions\\`, in the development checkout the same folders sit under
+    seventeen folders sit in `D:\\sim-coach\\sessions\\`, on the development PC the same folders sit under
     `.scratch/…`. A folder is only skipped when neither place holds it.
     """
     found: list[Path] = []
@@ -152,7 +152,7 @@ def _comparable(answer) -> tuple:
 # ------------------------------------------------------------------ one answer, every recording
 @pytest.mark.parametrize("folder", RECORDINGS or [None], ids=lambda p: p.name if p else "none")
 def test_the_two_reads_and_both_pages_state_one_answer_per_lap(folder: Path | None) -> None:
-    """The rig's own comparison, on every recording in the checkout, and the pages on top of it.
+    """The rig's own comparison, on every recording in the app folder, and the pages on top of it.
 
     * `laps.authority.lap_answers(folder, lean=True)` is what History asks,
       `lean=False` is what the Report asks — they must be the same answer, lap by lap;
@@ -312,7 +312,7 @@ def _one_lap_from(source: Path, target: Path, number: int, time_s: float, *, dro
     meta["laps"] = [{"number": 1, "time_s": time_s, "type": "timed", "valid": True, "reason": None}]
     (target / SESSION_JSON).write_text(json.dumps(meta, indent=1), encoding="utf-8")
     # the lap's rows through the app's reader, then written back by the app's own writer: on this
-    # checkout the lap is text, on the rig's converted drives it is `lap_NNN.colz` (rig check
+    # PC the lap is text, on the rig's converted drives it is `lap_NNN.colz` (rig check
     # 2026-12-05 §10) and `read_text` on that met a compressed block. The single-lap folder this
     # builds is the same folder either way, and `csvio.write_csv` is the formatting it was written in.
     names, rows = lap(source, number)
@@ -418,7 +418,7 @@ BASE_NUMBERS = {
 #: The same answer **when the drive's native recording is beside the copy** (G45 H1, G53). The 19:01
 #: window's lap 5 is the native lap 15, and the native recording is the one that sees the game accepted
 #: it: the drive's best lap is lap 5 at 460.563 s and the reference goes with it. The pin above was
-#: measured on a copy that had no record next to it (the development checkout's `.scratch` copy sits in a folder
+#: measured on a copy that had no record next to it (the development PC's `.scratch` copy sits in a folder
 #: of its own), and on the rig — `sessions/` holds every folder — the record is there. This is the
 #: same thing `real_drives.pinned` does for a drive the driver has deleted laps from: the answer
 #: depends on which recordings are on the machine, so the test states both and reads which it has.

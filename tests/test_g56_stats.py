@@ -382,7 +382,7 @@ def test_the_rebuild_reproduces_a_real_records_own_numbers(tmp_path: Path) -> No
 
     folder = Path(".scratch/v0329/out/2026-12-06_1904_ams2_test-ring_f-hit")
     if not folder.is_dir():
-        pytest.skip("the 2026-12-06 19:04 record drive is not in this checkout")
+        pytest.skip("the 2026-12-06 19:04 record drive is not on this PC")
     recorded = read_json(folder / "session.json").get("recorder_stats") or {}
     if not recorded.get("rows"):
         pytest.skip("this copy of the drive has no recorder_stats to compare against")

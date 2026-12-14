@@ -77,7 +77,7 @@ def shape(folder: Path) -> str:
     called the second kind a record would name the wrong shape.
     """
     if not folder.is_dir():
-        return "not in this checkout"
+        return "not on this PC"
     from laps import columns as lap_columns
 
     laps_dir = folder / "laps"
@@ -301,7 +301,7 @@ def test_the_report_page_is_identical_with_the_shared_parse_and_without(folder):
     crash-and-restart drive are covered by the same code path.
     """
     if not folder.is_dir():
-        pytest.skip(f"the real folder {folder.name} is not in this checkout")
+        pytest.skip(f"the real folder {folder.name} is not on this PC")
     shared = _render(folder)
     twice = _render(folder, shared_parse=False)
     assert len(shared.encode()) == len(twice.encode())

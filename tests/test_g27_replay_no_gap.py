@@ -137,7 +137,7 @@ def test_a_full_lap_sentence_is_byte_for_byte_v0313() -> None:
 def test_the_drivers_sebring_sentence_names_the_in_lap_and_gives_it_no_gap() -> None:
     """Their sentence, to the letter: the in-lap is named where it used to read `-37.450 s`.
 
-    The Sebring copy is not in the development checkout, so the clocks are theirs: ★ lap 8 reached the line at
+    The Sebring copy is not on the development PC, so the clocks are theirs: ★ lap 8 reached the line at
     135.400 s, lap 6 at 97.950 s (their in-lap, which the sentence used to print as `-37.450 s`),
     lap 7 at 143.635 s and lap 9 at 136.432 s.
     """
@@ -251,7 +251,7 @@ def test_a_real_imola_drive_numbers_the_full_laps_and_names_the_others() -> None
     numbered = ", ".join(f"lap {number} {at_line[number] - at_line[star]:+.3f} s"
                          for number in (4, 8))
     # G39: the ★ is named by its own lap's name — `lap 3`, or `PB lap 3` where this drive holds the
-    # all-time best (it does in the development checkout: the Imola native window's lap 3 is the PB)
+    # all-time best (it does on the development PC: the Imola native window's lap 3 is the PB)
     names = {lap["number"]: lap["name"] for lap in replay["laps"]}
     assert replay["end_text"] == (
         f"finished — {numbered}, ★ {names[star]}; lap 1 is an out-lap and lap 9 is an in-lap, "
@@ -292,7 +292,7 @@ def test_a_real_drive_the_recording_jumped_inside_gets_no_number_an_invalid_one_
         "; lap 5 is an in-lap and lap 7 is not a full lap, so neither gets a gap" + TAIL), \
         replay["end_text"]
     # G39: the ★ keeps its own lap's name (`lap 10` here and on the rig; `PB lap 10` where this
-    # drive holds the all-time best, which the 16:03 drive does in the development checkout)
+    # drive holds the all-time best, which the 16:03 drive does on the development PC)
     names = {lap["number"]: lap["name"] for lap in replay["laps"]}
     assert f"lap {star}" in replay["end_text"] and f"★ {names[star]}" in replay["end_text"]
 

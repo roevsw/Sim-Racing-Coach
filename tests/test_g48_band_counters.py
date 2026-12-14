@@ -71,7 +71,7 @@ def _clear() -> None:
 
 @pytest.fixture(scope="module", autouse=True)
 def fresh(tmp_path_factory):
-    """The whole file answers from its own grid store — never the checkout's `.cache`."""
+    """The whole file answers from its own grid store — never the app folder's `.cache`."""
     theory.set_store_directory(tmp_path_factory.mktemp("grids"))
     _clear()
     yield
@@ -190,7 +190,7 @@ def test_the_1134_line_s_band_counters_are_the_moves_it_shows() -> None:
 #: 17 (v0.3.28 check, step 5), so the numbers below are this copy's and the test above still runs.
 @rd.unless_pinned(NORDSCHLEIFE, "the 16:03 crash/restart Nordschleife drive", laps=13)
 @rd.needs(NORDSCHLEIFE, "the 16:03 crash/restart Nordschleife drive")
-def test_this_checkout_reads_0_16_and_no_wide_point_on_the_1603_drive() -> None:
+def test_this_pc_reads_0_16_and_no_wide_point_on_the_1603_drive() -> None:
     """What the repository measures, so a change here is a change of the line and not of the rule.
 
     Six pools of these same recordings were measured for the note (`.scratch/…`, §3): `band_fixed`
@@ -206,7 +206,7 @@ def test_this_checkout_reads_0_16_and_no_wide_point_on_the_1603_drive() -> None:
 
 @rd.unless_pinned(NORDSCHLEIFE_1134, "the 11:34 clean Nordschleife drive", laps=4)
 @rd.needs(NORDSCHLEIFE_1134, "the 11:34 clean Nordschleife drive")
-def test_this_checkout_reads_0_16_and_no_wide_point_on_the_1134_drive() -> None:
+def test_this_pc_reads_0_16_and_no_wide_point_on_the_1134_drive() -> None:
     """The same two numbers on the other drive: the ideal is the pool's line, not the screen's."""
     folder = rd.require(NORDSCHLEIFE_1134, "the 11:34 clean Nordschleife drive")
     entry = _check(folder, _pinned_pool(folder))                       # LOCAL FIX L84

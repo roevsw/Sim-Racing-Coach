@@ -297,7 +297,7 @@ def test_the_install_list_gives_a_fresh_install_quickjs_inside_major_1() -> None
     assert len(quick) == 1, f"the test extras name quickjs {len(quick)} times: {named}"
     specifier = quick[0].specifier
     assert specifier.contains("1.19.4"), (
-        f"{specifier} refuses 1.19.4, the version the development checkout's script tests ran against")
+        f"{specifier} refuses 1.19.4, the version the development PC's script tests ran against")
     assert not specifier.contains("2.0"), f"{specifier} lets an install jump to a new major"
     for module in ("installer/script_check.py", "tests/script_audit.py"):
         assert (REPO / module).is_file(), f"{module} is the gate for a machine with no engine"

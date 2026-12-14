@@ -922,7 +922,7 @@ def _twin_used(folder: str | Path) -> Path | None:
 
 
 def _facts_mod():
-    """`laps.facts`, imported where it is used: the report must build in a checkout without it."""
+    """`laps.facts`, imported where it is used: the report must build in an app folder without it."""
     from laps import facts as facts_mod
 
     return facts_mod

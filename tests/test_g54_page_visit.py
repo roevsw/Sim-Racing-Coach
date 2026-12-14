@@ -8,7 +8,7 @@ The rig's v0.3.24 check, step 1 and 3:
 * **Lines with the ideal is 2.0 s every time, warm**, the ideal chunk being about 1.7 s of it;
 * a stored page still **read other folders**: `test_page_store.py:111` counted 12
   `classify_folder` calls for four stored tabs on the rig, where the pool holds sibling and PB
-  folders the development checkout did not;
+  folders the development PC did not;
 * private bytes 1.30–1.55 GB against a 256 MB cache budget.
 
 What this file pins:
@@ -55,7 +55,7 @@ from laps import pb as laps_pb
 # ------------------------------------------------------------------------------------------------ fixtures
 @pytest.fixture(autouse=True)
 def store(tmp_path):
-    """Every store in a folder of this test's own — never the checkout's `.cache`."""
+    """Every store in a folder of this test's own — never the app folder's `.cache`."""
     previous = serve.SESSIONS_DIR
     theory.set_store_directory(tmp_path / "theory")      # also points `laps.facts` at tmp_path
     verdicts.set_directory(tmp_path / "verdicts")

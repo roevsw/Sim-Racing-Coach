@@ -47,7 +47,7 @@ STATE_ROOT_SETTING = "SIMCOACH_STATE_ROOT"
 
 
 def project_root() -> Path:
-    """The folder `core/` lives in — the install, or the checkout a test run is reading."""
+    """The folder `core/` lives in — the install, or the app folder a test run is reading."""
     return Path(__file__).resolve().parent.parent
 
 

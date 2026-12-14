@@ -65,7 +65,7 @@ RING = SyntheticTrack("G54 Warm Ring", "GP", 1_400.0, 5, corners=8, corner_radiu
 # ------------------------------------------------------------------------------------------------ fixtures
 @pytest.fixture(autouse=True)
 def store(tmp_path):
-    """Every store in a folder of this test's own — never the checkout's `.cache`."""
+    """Every store in a folder of this test's own — never the app folder's `.cache`."""
     previous_sessions = serve.SESSIONS_DIR
     previous_claims = warm.claim_directory()
     theory.set_store_directory(tmp_path / "theory")       # also points `laps.facts` at tmp_path

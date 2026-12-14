@@ -62,7 +62,7 @@ def budget():
 
 @pytest.fixture(autouse=True)
 def store(tmp_path):
-    """The caches on disk in a folder of this test's own, never the checkout's `.cache`."""
+    """The caches on disk in a folder of this test's own, never the app folder's `.cache`."""
     previous_serve = serve.SESSIONS_DIR
     theory.set_store_directory(tmp_path / "theory")          # also points `laps.facts` at tmp
     yield tmp_path
@@ -182,7 +182,7 @@ def test_the_warm_sweep_fills_every_folder_facts_and_ideal(store, tmp_path):
     #: (the rig: 1–15 s, median 2.5). One `_drive.json` a folder beside the laps' own records.
     assert report["reports"] == 3, report
     #: `theory.set_store_directory` puts the facts next to the grids, so this test's records are in
-    #: the temporary folder and never in the checkout's `.cache`
+    #: the temporary folder and never in the app folder's `.cache`
     assert facts_mod.directory() == store / "facts", facts_mod.directory()
     #: v0.3.32: a drive's per-lap records live in **one container** for the drive
     #: (`laps/factstore.py`, `facts.scb`), not in one JSON a lap. Asking for `lap_*.json` after that
@@ -248,7 +248,7 @@ def test_a_real_drives_facts_are_built_once_and_read_after(store, tmp_path):
 
     source = drive("2026-11-29_1134_ams2_nurburgring-2020_formula-hitech-gen1-model3")
     if not source.is_dir():
-        pytest.skip("the 11:34 Nordschleife drive is not in this checkout")
+        pytest.skip("the 11:34 Nordschleife drive is not on this PC")
     pool = tmp_path / "pool"
     target = pool / source.name
     (target / "laps").mkdir(parents=True)
@@ -322,7 +322,7 @@ def test_the_page_reads_the_facts_the_recorder_stored_not_the_csv():
     from real_drives import drive
     folder = drive("2026-11-29_1134_ams2_nurburgring-2020_formula-hitech-gen1-model3")
     if not folder.is_dir():
-        pytest.skip("the 11:34 Nordschleife drive is not in this checkout")
+        pytest.skip("the 11:34 Nordschleife drive is not on this PC")
     from laps import columns as lap_columns
 
     lap = lap_columns.lap_files(folder)[0]

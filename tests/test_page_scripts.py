@@ -14,7 +14,7 @@ javascript`, and it is `pytest.importorskip("quickjs")` — on the rig that is a
 This module is the gate applied to the pages the app really serves, plus the proof that it can fail.
 
 The fixtures are one synthetic session (always there) and the real recordings in `.scratch/`
-(skipped one by one when a checkout does not carry them). What is checked is the **rendered** page,
+(skipped one by one when an app folder does not carry them). What is checked is the **rendered** page,
 not the Python: the bug was in a string that only exists after the f-string is evaluated.
 """
 
@@ -34,7 +34,7 @@ from installer import script_check as scripts
 REPO = Path(__file__).resolve().parents[1]
 TABS = ("report", "graphs", "lines", "session")
 
-#: The rig's own recordings. Every one of them is a real session folder; a checkout without it skips.
+#: The rig's own recordings. Every one of them is a real session folder; an app folder without it skips.
 #: (`2026-11-29_1604_…` from FIX-LIST G8d is deliberately not here: the copy in the repository has no
 #: `raw.csv.gz`, so `core.session.list_session_folders` does not list it and it never reaches a page.)
 REAL = {

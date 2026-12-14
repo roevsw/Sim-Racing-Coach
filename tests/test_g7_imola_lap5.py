@@ -473,7 +473,7 @@ def test_a_real_recording_keeps_its_lap_table(folder: Path) -> None:
     own lap is gone.
     """
     if not (folder / "laps").is_dir():
-        pytest.skip(f"{folder.name} is not in this checkout")
+        pytest.skip(f"{folder.name} is not on this PC")
     reference, expected = LAP_TABLES[folder]
     report = build_report(folder)
     by_number = {lap["number"]: lap for lap in report["laps"]}

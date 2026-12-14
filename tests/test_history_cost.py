@@ -101,7 +101,7 @@ def recorded(tmp_path_factory) -> Path:
 
     The recorder itself writes (`laps.facts` keeps what it measured), so the stores are pointed at this
     fixture's own folder **before** it records: a fixture that leaves an empty `.cache/facts/<drive>` in
-    the checkout is the same defect the rig found in v0.3.30, one folder smaller.
+    the app folder is the same defect the rig found in v0.3.30, one folder smaller.
     """
     from analysis import theory
 
@@ -130,12 +130,12 @@ def pool(recorded, tmp_path_factory) -> Path:
 
 @pytest.fixture()
 def store(tmp_path):
-    """Every store in a folder of this test's own — never the checkout's `.cache`.
+    """Every store in a folder of this test's own — never the app folder's `.cache`.
 
     The same five the page-first deck points at its own folder: the verdict store, the theory store
     (which is also `laps.facts`'s), the kept ideal chunks, the sweep's claims and its page mark. A
     **page** writes two of those by itself (`core.serve_tabs._page_work` raises the mark, the ideal is
-    kept in a chunk), so a test that renders one without this would leave `page.json` in the checkout —
+    kept in a chunk), so a test that renders one without this would leave `page.json` in the app folder —
     which is exactly what the rig found the suite doing in v0.3.30.
     """
     from analysis import theory

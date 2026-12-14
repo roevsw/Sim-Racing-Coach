@@ -1170,7 +1170,7 @@ def provisional_anchor(ring: Ring, lap_length_m: float, *, why: str = "") -> dic
         "ring_length_m": round(float(ring.length_m), 1),
         "lap_length_m": round(float(lap_length_m), 1),
         "residual_m": None,
-        "why": why or ("no recording of this track exists in this checkout, so the anchor cannot be "
+        "why": why or ("no recording of this track exists on this PC, so the anchor cannot be "
                        "measured; names stay T<n> until one lap is passed to anchor_from_lap"),
     }
 

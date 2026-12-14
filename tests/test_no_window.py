@@ -259,7 +259,7 @@ def test_here_the_answer_is_posix_and_the_venv_question_does_not_arise() -> None
         assert decision["launcher"] is None
         assert no_window.launch("ingest.facts_worker")["creationflags"] == 0
         assert sys.executable == sys._base_executable, (
-            "this checkout is a venv after all: the fake-sys test below is then the Windows half")
+            "this app folder's Python is a venv after all: the fake-sys test below is then the Windows half")
 
 
 def test_the_decision_reads_this_process_s_own_sys(monkeypatch, tmp_path) -> None:

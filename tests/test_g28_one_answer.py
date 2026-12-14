@@ -32,7 +32,7 @@ What is pinned below:
   laps as the Report's table, with the same validity and the same ★, and no chip calls a lap the
   Report calls valid "crashed";
 * the same answer in the Graphs/Lines legend and on the Session tab (its strip and its lap table);
-* the driver's own sentence, `8 ★ crashed`, on the three drives in the development checkout where the ★ best lap
+* the driver's own sentence, `8 ★ crashed`, on the three drives on the development PC where the ★ best lap
   itself hit something and the game accepted it — the base commit reads `10 ★ crashed` (the 1604
   folder), `2 ★ crashed` (the 1437 drive) and `6 ★ crashed` (the 1901 drive) — plus the measured case
   the report is about: the Imola SimHub drive's lap 4 is `timed, valid` in the Report and used to
@@ -41,7 +41,7 @@ What is pinned below:
 The rig check of v0.3.14 (2026-12-01) found the last of those failing on the rig's own copy of the
 Imola SimHub drive with `KeyError: 2`: the driver deleted that drive's laps 1 and 2 (FIX-LIST G9,
 `deleted_laps [1, 2]`), and the test looped `for number in (2, 6, 7)` over laps it had counted in
-**one** checkout. A lap named by number is a lap the driver can delete, so the rule here is the one
+**one** PC's copy. A lap named by number is a lap the driver can delete, so the rule here is the one
 `tests/real_drives.py` states: **the one lap the defect is about stays pinned by number** (lap 4),
 and every other lap a real test looks at is read from the Report the drive itself builds — the
 invalid laps, the laps the analysis believes hit something, the ★. A pinned lap that is gone skips
@@ -195,7 +195,7 @@ def _report_page(folder: Path) -> str:
 
 # --------------------------------------------------------------- the laps the drive actually has
 #: The one lap this file pins by number: Imola SimHub lap 4 is what the driver's report is about
-#: (Report `timed, valid`, three pages `crashed`). It is the defect, not a number one checkout
+#: (Report `timed, valid`, three pages `crashed`). It is the defect, not a number one PC
 #: happened to count — and it exists on both copies of that drive (the driver deleted laps 1 and 2).
 MEASURED_LAP = 4
 
@@ -556,7 +556,7 @@ def test_the_best_lap_itself_never_reads_crashed(monkeypatch) -> None:
 
     The old SimHub folder's lap 10 is the best lap of the session, the game accepted it, and the
     analysis believes it hit something — on the base commit its tick box reads `10 ★ crashed` while
-    the Report's row says `valid`. This is `8 ★ crashed` from the Sebring report, in the development checkout.
+    the Report's row says `valid`. This is `8 ★ crashed` from the Sebring report, on the development PC.
     """
     report = build_report(OLD)
     best = report.get("best_lap")

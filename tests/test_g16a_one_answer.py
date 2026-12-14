@@ -49,7 +49,7 @@ CLEAN = drive("2026-11-29_1134_ams2_nurburgring-2020_formula-hitech-gen1-model3"
 CRASH = drive("2026-11-29_1603_ams2_nurburgring-2020_formula-hitech-gen1-model3-2")
 MONZA = drive("2026-11-29_2140_ams2_monza_formula-hitech-gen1-model3-low-d")
 
-#: every real recording in the development checkout — the acceptance list of the release
+#: every real recording on the development PC — the acceptance list of the release
 REAL_FOLDERS = [OLD, IMOLA_SIMHUB, IMOLA, CLEAN, CRASH, MONZA]
 
 reason_missing = "the recording is in neither sessions/ nor .scratch/"
@@ -339,7 +339,7 @@ def test_the_1604_two_row_laps_read_invalid_with_the_physical_sentence(
         assert "EmptyLap" not in shown[number]["why"] and ".csv" not in shown[number]["why"]
     # the lap that IS a lap keeps its ★ and its gap. Its validity is the **game's** where the drive's
     # native recording is on disk beside it (the rig's `sessions/` holds every folder) and
-    # `validity not known` where it is not (the development checkout's `.scratch/old/` holds the 16:04 window
+    # `validity not known` where it is not (the development PC's `.scratch/old/` holds the 16:04 window
     # alone): a SimHub window cannot state whether the game accepted a lap, so "valid" there was the
     # window's default and not evidence (G45). Either way the cell never carries the ★.
     assert shown[10]["validity"] in ("valid", "validity not known"), shown[10]["validity"]

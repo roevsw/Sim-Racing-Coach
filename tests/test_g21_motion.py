@@ -676,7 +676,7 @@ def test_three_ticked_laps_draw_three_dots_in_their_own_colours(ticked: str) -> 
     starred = [dot for dot in started if dot[2].startswith("★ ")]
     assert [dot[0] for dot in starred] == ["3"], f"the ★ is not alone on the reference: {starred}"
     # G39: the dot is titled with its own lap's name — `lap 3`, or `PB lap 3` where this drive holds
-    # the all-time best (it does in the development checkout: Imola native's lap 3 is the PB)
+    # the all-time best (it does on the development PC: Imola native's lap 3 is the PB)
     names = {lap["number"]: lap["name"] for lap in replay["laps"]}
     assert starred[0][2] == f"★ {names[3]}", starred[0][2]
     context.eval("pump(250, 120)")                      # 30 s into the laps

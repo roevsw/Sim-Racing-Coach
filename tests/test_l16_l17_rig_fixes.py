@@ -19,7 +19,7 @@ deterministic: the stored answers are process-global, so rendering one drive use
 tests had warmed the store before it (the rig saw the L17 crash when it ran that module on its own).
 
 The L16 half needs a drive with nine laps and x/z; it used to read `.scratch/rig_monza/sessions`, a
-copy only the development checkout carries, so on the rig it raised `FileNotFoundError` instead of
+copy only the development PC carries, so on the rig it raised `FileNotFoundError` instead of
 testing anything (rig report 2026-12-01, this release's two other failures). It builds that drive with
 `ingest.synthetic` instead — no machine needs a real recording to run it — and
 `test_the_built_drive_is_the_one_l16_asks_for` pins the ground truth it was built to.
@@ -83,7 +83,7 @@ def test_the_built_drive_is_the_one_l16_asks_for(client, drive) -> None:
     """
     session = _session_id(drive)
     meta = json.loads((drive / session / "session.json").read_text(encoding="utf-8"))
-    assert meta["source"] == "synthetic", "the drive is built here, not read out of a checkout"
+    assert meta["source"] == "synthetic", "the drive is built here, not read out of an app folder"
     assert [lap["number"] for lap in meta["laps"]] == list(range(1, LAPS + 1))
     assert [lap["number"] for lap in meta["laps"] if not lap["valid"]] == [SPIN_LAP], \
         "the drive has no lap the game threw away, or more than the one it was built with"

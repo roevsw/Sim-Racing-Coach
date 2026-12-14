@@ -10,7 +10,7 @@ the disk for the whole session:
 * `charts.tyre_temperatures` called `timeloss.load_session` → *and* `core.csvio.read_csv` on every lap
   file for four columns, which is 2.8 s of a 168 MB drive on its own.
 
-Measured on the development checkout on the 13-lap 16:03 drive, one cold pass over the tab:
+Measured on the development PC on the 13-lap 16:03 drive, one cold pass over the tab:
 
 | step | before | after |
 | --- | --- | --- |
@@ -278,7 +278,7 @@ def test_all_five_panels_parse_each_lap_once(session_folder, monkeypatch) -> Non
 def test_all_five_panels_parse_each_lap_once_on_the_1603_drive(monkeypatch) -> None:
     """The real cost: one parse per lap of the drive, not two, and not one per lap per panel.
 
-    v0.4.0 (G19): the count is the drive's own. The development checkout's copy of the 16:03 drive has 13 lap
+    v0.4.0 (G19): the count is the drive's own. The development PC's copy of the 16:03 drive has 13 lap
     files and the rig's has 17 — the driver kept driving after the crash — so "13 parses for the
     whole tab" is a statement about a copy, while "one parse per lap file, no lap read twice" is a
     statement about the reader and is the one this test makes. It holds at 13 laps and at 17.

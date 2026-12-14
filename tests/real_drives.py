@@ -1,10 +1,10 @@
-"""Where the real drives are: `sessions/` on the rig, `.scratch/` in the development checkout — one rule.
+"""Where the real drives are: `sessions/` on the rig, `.scratch/` on the development PC — one rule.
 
 The rig check of v0.3.8 found the same folder in two places and the tests only knew one of them: the
 driver's 17 drives sit in `D:\\sim-coach\\sessions\\` (the folder the app itself records into,
-`core.session.sessions_dir()`), while the development checkout carries copies of eight of them under
+`core.session.sessions_dir()`), while the development PC carries copies of eight of them under
 `.scratch/` (2.0 GB, none of them shipped). Every test that needed a recording looked under
-`.scratch/` only, so on the rig it skipped ("the … recording is not in this checkout") although the
+`.scratch/` only, so on the rig it skipped ("the … recording is not on this PC") although the
 drive was there — 78 skips, and the G16b and report-memory tests had therefore **never** run against
 the driver's own drives.
 
@@ -18,8 +18,8 @@ So a test names the drive, never the place:
     def test_...(): ...
 
 `drive(name)` returns `<repo>/sessions/<name>` when that folder exists — on the rig, the drive the
-driver drove — and otherwise the copy under `.scratch/`, so the development checkout tests the same bytes it
-always did. The second argument on is only needed when a checkout carries a copy somewhere unusual;
+driver drove — and otherwise the copy under `.scratch/`, so the development PC tests the same bytes it
+always did. The second argument on is only needed when an app folder carries a copy somewhere unusual;
 `ROOTS` below is searched by default. A folder that is in neither place is a skip, and the marker
 says so in one sentence naming both folders.
 
@@ -71,7 +71,7 @@ REPO = Path(__file__).resolve().parent.parent
 #: drives — `sessions\\<YYYY-MM-DD_HHMM>_<game>_<track>_<car>\\` (CONTRACT.md §2).
 SESSIONS = REPO / "sessions"
 
-#: The copies the development checkout carries instead. None of them is shipped with the app.
+#: The copies the development PC carries instead. None of them is shipped with the app.
 SCRATCH = REPO / ".scratch"
 RIG = SCRATCH / "rig"                      # 2026-11-29 11:34 (clean) and 16:03 (crash, restart, pit)
 IMOLA = SCRATCH / "rig_imola" / "sessions"  # 2026-11-30 native and SimHub
@@ -80,7 +80,7 @@ OLD = SCRATCH / "old" / "sessions"          # the 16:04 SimHub folder, two-row l
 NEW_1901 = SCRATCH / "new_1901_ams2" / "sessions"     # sent with the 2026-11-30 rig report
 NEW_1437 = SCRATCH / "new_1437_automobi" / "sessions"  # ditto, SimHub
 
-#: Every place a copy of a drive is known to sit in the development checkout; `drive` searches them in order.
+#: Every place a copy of a drive is known to sit on the development PC; `drive` searches them in order.
 ROOTS = (RIG, IMOLA, MONZA, OLD, NEW_1901, NEW_1437)
 
 
@@ -269,7 +269,7 @@ def require(folder: Path | str, what: str) -> Path:
 def all_drives(*roots: Path | str) -> list[Path]:
     """Every real drive this machine has, one folder per name, `sessions/` first.
 
-    The union of `sessions/` and the `.scratch` roots: a checkout with both (the development one) sees
+    The union of `sessions/` and the `.scratch` roots: an app folder with both (the development one) sees
     each drive once, and a test over "every recording here" tests it once.
     """
     seen: dict[str, Path] = {}

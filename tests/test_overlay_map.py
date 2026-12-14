@@ -263,7 +263,7 @@ def test_the_ghost_of_a_real_lap_is_ahead_where_the_real_lap_was_quicker(tmp_pat
     length = 25389.482421875
     projection = map_view.projection_for(length)
     if projection is None:
-        pytest.skip("the rig's map file is not in this checkout: set SIMCOACH_SIMHUB_MAPS")
+        pytest.skip("the rig's map file is not on this PC: set SIMCOACH_SIMHUB_MAPS")
     car = feed_module.Curve.from_store(feed_module._lap_path(folder, 1), 1)
     reference = feed_module.Curve.from_store(feed_module._lap_path(folder, 2), 2)
     assert car is not None and reference is not None

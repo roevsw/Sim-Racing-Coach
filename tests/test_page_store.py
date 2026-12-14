@@ -259,7 +259,7 @@ def test_the_trace_from_the_column_store_is_the_trace_from_the_rows():
     """One lap read both ways: every field identical, and no `dict_rows` on the way."""
     laps = sorted((NORDS / "laps").glob("lap_*.csv"))
     if not laps:
-        pytest.skip("the 11:34 recording has no lap file in this checkout")
+        pytest.skip("the 11:34 recording has no lap file on this PC")
     path = max(laps, key=lambda item: item.stat().st_size)
     number = int("".join(char for char in path.stem if char.isdigit()))
     columns, rows = timeloss.read_trace_csv(path)
@@ -303,7 +303,7 @@ def test_the_stored_scan_is_the_scan_the_file_gives(store):
     """`scan_facts` and its stored answer: the same lap numbers, before and after the store."""
     laps = sorted((NORDS / "laps").glob("lap_*.csv"))[:3]
     if not laps:
-        pytest.skip("the 11:34 recording has no lap file in this checkout")
+        pytest.skip("the 11:34 recording has no lap file on this PC")
     for path in laps:
         number = int("".join(char for char in path.stem if char.isdigit()))
         measured = timeloss.scan_facts(path, number, track_length_m=0.0)
@@ -318,7 +318,7 @@ def test_a_page_does_not_scan_a_lap_the_store_has(store, monkeypatch):
     """The second process asks the store, not the file: `scan_facts` is not called again."""
     laps = sorted((NORDS / "laps").glob("lap_*.csv"))
     if not laps:
-        pytest.skip("the 11:34 recording has no lap file in this checkout")
+        pytest.skip("the 11:34 recording has no lap file on this PC")
     previous = serve.SESSIONS_DIR
     serve.SESSIONS_DIR = NORDS.parent
     try:

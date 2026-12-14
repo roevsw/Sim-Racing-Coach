@@ -48,7 +48,7 @@ from test_l14_page_scripts import _context
 NORD_1603 = drive("2026-11-29_1603_ams2_nurburgring-2020_formula-hitech-gen1-model3-2")
 #: `real_drives.drive` answers the path a drive *would* have when this machine has none of the copies,
 #: so "is it here" is a question about the folder and never about `None` — the two tests below skipped
-#: on `is None` and therefore failed in every checkout without the 16:03 drive (G48, v0.3.28: a test
+#: on `is None` and therefore failed on every PC without the 16:03 drive (G48, v0.3.28: a test
 #: that raises is worse than a skip, and a skip has to name the drive and its shape).
 NORD_1603_HERE = Path(NORD_1603).is_dir()
 
@@ -269,7 +269,7 @@ def _apart(before, after, low: float, high: float, step_m: float = 0.7) -> tuple
 
 
 @pytest.mark.skipif(not NORD_1603_HERE,
-                    reason="the 16:03 Nordschleife drive is not in this checkout: it is a native "
+                    reason="the 16:03 Nordschleife drive is not on this PC: it is a native "
                            "Nordschleife drive with x/z, and no copy is on this machine")
 def test_the_real_drive_carries_the_gap_and_the_angle_the_hover_quotes() -> None:
     """The payload's two numbers, re-derived from the drive's own laps (G48).
@@ -344,7 +344,7 @@ def _the_drawn_and_the_timed(join: dict) -> tuple[int, int]:
 
 
 @pytest.mark.skipif(not NORD_1603_HERE,
-                    reason="the 16:03 Nordschleife drive is not in this checkout: it is a native "
+                    reason="the 16:03 Nordschleife drive is not on this PC: it is a native "
                            "Nordschleife drive with x/z, and no copy is on this machine")
 def test_the_real_drive_s_page_says_the_angle_and_the_distance(monkeypatch) -> None:
     """The strongest form of the claim: the driver's own payload, the shipped `idealName()` (G48).
@@ -408,7 +408,7 @@ def test_the_real_drive_s_page_says_the_angle_and_the_distance(monkeypatch) -> N
 
 
 @pytest.mark.skipif(not NORD_1603_HERE,
-                    reason="the 16:03 Nordschleife drive is not in this checkout: it is a native "
+                    reason="the 16:03 Nordschleife drive is not on this PC: it is a native "
                            "Nordschleife drive with x/z, and no copy is on this machine")
 def test_the_hover_names_the_other_drive_when_both_stretches_carry_the_same_lap_number(
         monkeypatch) -> None:
@@ -422,7 +422,7 @@ def test_the_hover_names_the_other_drive_when_both_stretches_carry_the_same_lap_
         lap's own line
 
     (6.2 m is the rig's `shift_gap_m`; the "1" is the shape, not the rig's number) — while the test
-    insisted on `"from lap "`. Which of the two sentences a *checkout's* drive produces depends on
+    insisted on `"from lap "`. Which of the two sentences a *PC's* drive produces depends on
     the laps in its pool — the repository's 16:03 Nordschleife ideal draws from laps 4/9/10/11 of one
     folder and 2/3 of another, so it never says that sentence here (0 of its 29 joins carry the same
     number twice), while the synthetic `corner_seam` fixture says it for both of its joins (lap 1 of

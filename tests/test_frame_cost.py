@@ -60,7 +60,7 @@ def _meta(**overrides) -> SessionMeta:
 
 
 def _real_rows() -> list[dict]:
-    """A real lap's rows, as floats — or an empty list when the checkout has no such drive.
+    """A real lap's rows, as floats — or an empty list when the app folder has no such drive.
 
     The drive is named through `real_drives.drive()` and the literal is passed to it here, so this
     module finds the drive in `sessions/` on the rig as well as in `.scratch/` here
@@ -173,7 +173,7 @@ def test_a_frame_of_real_rows_costs_microseconds(tmp_path: Path) -> None:
     """
     rows = _real_rows()
     if not rows:
-        pytest.skip("this checkout has no 16:03 Nordschleife drive to measure with")
+        pytest.skip("this PC has no 16:03 Nordschleife drive to measure with")
     frames = _frames(rows[:4_000])
     recorder = Recorder(tmp_path, _meta(), {"channels": {}}, stream=False, worker=False)
     try:
@@ -192,7 +192,7 @@ def test_a_paced_recording_of_real_rows_stays_under_a_percent_of_a_core(tmp_path
     """The same, fed at the rig's own cadence on the wall clock (a sleep and a wake per frame)."""
     rows = _real_rows()
     if not rows:
-        pytest.skip("this checkout has no 16:03 Nordschleife drive to measure with")
+        pytest.skip("this PC has no 16:03 Nordschleife drive to measure with")
     frames = _frames(rows)
     recorder = Recorder(tmp_path, _meta(), {"channels": {}}, stream=False, worker=False)
     seconds, count = 6.0, 0

@@ -4,13 +4,13 @@ The rule under test is `tests/real_drives.py`:
 
 * `sessions/<name>` — the folder the app records into and the rig keeps the driver's 17 drives in —
   is looked at **first**, and is preferred to any copy;
-* the copies under `.scratch/` are the fallback, so the development checkout still tests the same recordings;
+* the copies under `.scratch/` are the fallback, so the development PC still tests the same recordings;
 * a folder that is in neither place is a skip, never a failure, and the skip says both folders;
 * every drive name that appears in a test module is resolved by `real_drives.drive(...)` — the
   mechanical half of "one place, not one per test" (a test file that hard-codes
   `.scratch/rig/<name>` again fails `test_no_test_module_builds_a_drive_path_itself`).
 
-The rig's own evidence for why this exists: 78 skips of "the … recording is not in this checkout"
+The rig's own evidence for why this exists: 78 skips of "the … recording is not on this PC"
 while the drives sat in `D:\\sim-coach\\sessions\\`.
 """
 
@@ -30,7 +30,7 @@ REPO = HERE.parent
 #: what a session folder is called: `sessions/<YYYY-MM-DD_HHMM>_<game>_<track>_<car>/` (CONTRACT §2)
 DRIVE_NAME = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{4}[A-Za-z0-9_.\-]*$")
 
-#: two real drives, one from each place the checkout keeps them
+#: two real drives, one from each place the app folder keeps them
 CLEAN = "2026-11-29_1134_ams2_nurburgring-2020_formula-hitech-gen1-model3"
 MONZA = "2026-11-29_2140_ams2_monza_formula-hitech-gen1-model3-low-d"
 
@@ -57,7 +57,7 @@ def test_a_drive_in_sessions_is_used_before_the_scratch_copy(tmp_path, monkeypat
 
 
 def test_the_scratch_copy_is_used_when_sessions_does_not_have_the_drive(tmp_path, monkeypatch) -> None:
-    """The development checkout: no `sessions/`, the same drive under `.scratch/`."""
+    """The development PC: no `sessions/`, the same drive under `.scratch/`."""
     sessions, scratch = tmp_path / "sessions", tmp_path / ".scratch" / "rig_monza"
     (scratch / MONZA / "laps").mkdir(parents=True)
     (scratch / MONZA / "session.json").write_text("{}", encoding="utf-8")
@@ -95,10 +95,10 @@ def test_all_drives_lists_one_folder_per_name_sessions_first(tmp_path, monkeypat
 
 
 # ------------------------------------------------------------------------------------------------
-# the development checkout, and the rig
+# the development PC, and the rig
 # ------------------------------------------------------------------------------------------------
 def test_a_real_drive_is_found_in_each_place_it_is_kept() -> None:
-    """Both real folders resolve on the development checkout, whatever `.scratch` it was given."""
+    """Both real folders resolve on the development PC, whatever `.scratch` it was given."""
     for name in (CLEAN, MONZA):
         folder = real_drives.drive(name)
         if real_drives.missing(folder):
@@ -188,7 +188,7 @@ def test_no_test_module_builds_a_drive_path_itself() -> None:
     """A real drive's path comes from `real_drives.drive("<name>")`, never from `.scratch` by hand.
 
     Why this test exists: 37 modules used to spell `REPO / ".scratch" / "rig" / "<name>"` out by hand,
-    so a checkout without `.scratch/` (the rig) skipped against drives that were in `sessions/`. A new
+    so an app folder without `.scratch/` (the rig) skipped against drives that were in `sessions/`. A new
     test that pastes the old idiom back in fails here rather than quietly skipping on the rig.
     """
     offences = []
@@ -286,7 +286,7 @@ def test_the_skip_marker_and_the_in_test_check_carry_the_same_sentence(tmp_path)
     assert real_drives.require_pinned(same, "the drive", laps=9) == same
 
 
-def test_the_two_imola_copies_in_this_checkout_are_told_apart() -> None:
+def test_the_two_imola_copies_on_this_pc_are_told_apart() -> None:
     """The development 9-lap copy and the rig's 7-lap one: `pinned` says which is which."""
     from real_drives import IMOLA, SCRATCH, drive
 
@@ -294,7 +294,7 @@ def test_the_two_imola_copies_in_this_checkout_are_told_apart() -> None:
     development = IMOLA / resolved.name
     rig = SCRATCH / "rigimola" / "sessions" / resolved.name
     if real_drives.missing(development) or real_drives.missing(rig):
-        pytest.skip("this checkout does not carry both copies of the Imola SimHub drive")
+        pytest.skip("this PC does not carry both copies of the Imola SimHub drive")
     assert real_drives.pinned(development, laps=9, deleted=[]) == (True, "")
     ok, why = real_drives.pinned(rig, laps=9, deleted=[])
     assert not ok and why == "the drive has 7 laps, this test was written on 9", why

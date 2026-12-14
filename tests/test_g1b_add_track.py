@@ -22,7 +22,7 @@ What is asserted here, and on what evidence:
   is not the ring.  The search itself is one cached answer per track; the fake opener in
   `test_the_search_is_one_cached_answer_per_track` fails the test if anything goes to the network.
 
-**What cannot be proved here:** there is no Imola recording in the development checkout, so `add --folder` is
+**What cannot be proved here:** there is no Imola recording on the development PC, so `add --folder` is
 not run for Imola.  Its search, its length check, its relation fetch and its table build are all
 exercised (the search answer and the dump are the real ones, cached), and the add stops exactly
 where it must: at the anchor, which needs a lap.  The Imola apexes used above are the rig report's
@@ -58,7 +58,7 @@ IMOLA = {"game": "AMS2", "track": "ImolaAMS2", "layout": "Imola_GP_2005"}
 NOS = {"game": "AMS2", "track": "Nurburgring_2020", "layout": "Nordschleife_2025_24hr"}
 
 # The rig's own lap-3 corner apexes, from `2026-11-30_imola-first-drive.md` §3 (no Imola recording
-# exists in the development checkout: these are the recorded numbers, quoted, not re-measured).
+# exists on the development PC: these are the recorded numbers, quoted, not re-measured).
 RIG_APEX = {"Tamburello": 714.0, "Villeneuve": 1375.4, "Tosa": 1748.0, "Piratella": 2276.0,
             "Acque Minerali": 2865.0, "Variante Alta": 3389.0, "Rivazza": 4131.0,
             "Variante Bassa": 4825.0}
@@ -446,7 +446,7 @@ def test_add_refuses_a_lap_that_is_not_the_ring(tmp_path):
 
 
 def test_add_stops_at_the_anchor_when_no_recording_exists(tmp_path):
-    """Imola has no recording in the development checkout: the command must refuse at the anchor, not invent one.
+    """Imola has no recording on the development PC: the command must refuse at the anchor, not invent one.
 
     The cached answer carries four relations (the name stage found three roads whose names contain
     "Primolano"), and only the circuit's dump is cached here, so the answer is trimmed to it with the
@@ -510,7 +510,7 @@ def test_the_tolerance_never_gives_a_place_another_corners_name(key):
     The tolerance is a bound on how far a name reaches, not a licence: a distance that had a name
     keeps exactly that name, and a distance that gains one is within `match_slack_m()` of the stored
     span it gained it from.  Swept every metre, because a recording is not available for every
-    track (there is no Monza session in the development checkout) and the rule has to hold everywhere.
+    track (there is no Monza session on the development PC) and the rule has to hold everywhere.
     """
     table = names().load(**key)
     namer = names().Namer(table)
@@ -573,7 +573,7 @@ def test_the_build_command_rebuilds_from_a_shipped_anchor(tmp_path):
 # 5. The page: the Report tab says Tosa, Variante Alta, Variante Bassa
 # ======================================================================================
 #
-# There is no Imola recording in the development checkout, so the session here is **synthetic and said to be**:
+# There is no Imola recording on the development PC, so the session here is **synthetic and said to be**:
 # laps whose speed dips at the apexes the rig report quotes (`2026-11-30_imola-first-drive.md` §3 —
 # Tamburello 97 km/h at 714 m, Tosa 71 at 1,748, Acque Minerali 78 at 2,865, Variante Alta 65 at
 # 3,389, Rivazza 77 at 4,131, Variante Bassa 66 at 4,825) on a 4,912.52 m lap.  What it proves is

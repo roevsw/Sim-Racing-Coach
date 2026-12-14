@@ -2,22 +2,22 @@
 
 `tests/real_drives.py` is the one place that decides where a real recording is: it looks in the
 project's own `sessions/` folder first — the folder the app records into and the one the rig keeps
-the driver's 17 drives in — and then in the `.scratch/` copies the development checkout carries. A test names
+the driver's 17 drives in — and then in the `.scratch/` copies the development PC carries. A test names
 the drive (`drive("2026-11-29_1134_…")`), never the folder it happens to live in, and it skips only
 when **neither** place has it.
 
 Before this, 37 test modules spelled `REPO / ".scratch" / "rig" / "<name>"` out by hand, so the rig
-skipped 78 tests with "the … recording is not in this checkout" against drives that were in
+skipped 78 tests with "the … recording is not on this PC" against drives that were in
 `D:\sim-coach\sessions\`. Those skips are gone; this is the list that is left.
 
 ## Measured
 
-Both runs are the whole suite: on the development checkout (the drives under `.scratch/`, no
-`sessions/`) and in the rig's layout (each of the eight drives that checkout carries offered as
+Both runs are the whole suite: on the development PC (the drives under `.scratch/`, no
+`sessions/`) and in the rig's layout (each of the eight drives that folder carries offered as
 `sessions/<name>`, `.scratch/` moved away, and `quickjs` blocked because the rig has none):
 
 ```
-# the development checkout
+# the development PC
 $ TMPDIR=$PWD/.scratch_tmp python3 -m pytest -q -p no:cacheprovider --junitxml=.scratch_tmp/FA.xml
 tests=905  failures=0  errors=0  skipped=0
 
@@ -104,7 +104,7 @@ that says which case this machine is:
 SKIPPED tests/test_g8_leftover.py: both copies are the same folder (sessions/2026-11-29_1604_…), so
 the two sentences cannot differ — this machine has one copy of the drive, not two
 
-# a checkout that keeps the drive under .scratch/ and has no sessions/ folder
+# an app folder that keeps the drive under .scratch/ and has no sessions/ folder
 SKIPPED tests/test_g8_leftover.py: there is one copy of the 16:04 drive on this machine
 (.scratch/old/sessions/2026-11-29_1604_…) and no second folder to describe differently
 ```
@@ -118,7 +118,7 @@ is unchanged and runs on both machines.
 `tests/test_g35d_ideal_lap.py::test_the_real_nordschleife_ideal_is_not_built_on_the_jump` — the
 19:01 drive's lap 4 jumped (0.167 s over the first 200 m, 4 300 km/h) and the ideal lap had to leave
 that cell out and name it (`suspect` `(1,)`). That is true of the four Nordschleife drives the
-development checkout carries. The rig holds seven, and there another drive's legal lap is quicker over that
+development PC carries. The rig holds seven, and there another drive's legal lap is quicker over that
 stretch, so there is nothing to remove and `suspect` is `()` — the rig's v0.3.17 run failed on
 precisely that. Everything the sum itself can state (complete, no sector under 2 s, trusted, the gain
 under the best lap, the sectors in order and on their own tarmac) is asserted first and does run
@@ -141,7 +141,7 @@ drive the five tests assert.
 ## Nothing else
 
 No test skips because a recording is missing, on either machine, once `sessions/` or `.scratch/`
-has the drive: the eight drives the development checkout carries all exist on the rig's `sessions/` as well,
+has the drive: the eight drives the development PC carries all exist on the rig's `sessions/` as well,
 and the rig has thirteen more. No test needs a file that is never shipped — `fixtures/`
 (`shm_dump_ams2_paused_in_pit.bin`), `docs/reference/tools/corners/*.json` and
 `analysis/data/*-names.json` are all in the tree, and `test_v01.py::test_the_dump_from_the_rig_decodes`
@@ -157,7 +157,7 @@ The rig converted 33 of its 40 drives in v0.3.25, with the command's own page-by
 keeps its laps as **records** — `laps/lap_NNN.colz`, the binary recording — and, when its stream was
 intact, it has **no `raw.csv.gz`** at all; a drive the command could not prove (here: the 16:04 SimHub
 folder and the 19:01 drive, "the pages would change") is left exactly as it was, so the rig's
-`sessions/` is a **mixture of both shapes**. The development checkout still carries the text shape, which is why
+`sessions/` is a **mixture of both shapes**. The development PC still carries the text shape, which is why
 nothing failed here: the rig's v0.3.26 run was **72 failed / 8 errors**, nearly all of them a test
 that opened `lap_NNN.csv` or `raw.csv.gz` by hand.
 
@@ -181,12 +181,12 @@ drive the machine does not have. Two things follow, and they are the rule:
   pool, and a test that pins one either derives it from the pool it is given or skips naming the
   difference.
 
-Measured on the development checkout, on eight of the rig's drives copied into `sessions/` (four roots the
+Measured on the development PC, on eight of the rig's drives copied into `sessions/` (four roots the
 specification names, plus the 14:37 and 19:01 drives): with those eight **converted by `ingest.convert`
 itself** (6 converted, 2 refused), 21 decks — the files the rig's step 10 named, plus the decks that
 read the same fixtures — are **347 tests, 0 failed, 0 errors, 24 skipped**, and every skip is one of
 the sentences above or a drive this machine does not carry. On the same eight drives **unconverted**
-the same 21 decks are 347 tests, **0 failed, 2 skipped** (two drives the development checkout has no copy of).
+the same 21 decks are 347 tests, **0 failed, 2 skipped** (two drives the development PC has no copy of).
 Nothing about Windows is claimed: this was measured on Linux, in the rig's own shape.
 
 ### The last three, v0.3.28: what the rig's v0.3.27 run still found
@@ -215,7 +215,7 @@ converted by `ingest.convert` itself, 2 refused and left as text, `sessions/` a 
 python3 -m pytest -p no:cacheprovider -o addopts= -q --junitxml=… <the 22 files>
 306 passed, 34 skipped in 248.50s        # 0 failed, 0 errors; every skip is one of the sentences above
 # the same deck on the text pool (the eight drives unconverted, .scratch/ the only root)
-339 passed, 1 skipped in 414.98s         # the one skip is the Imola pair the development checkout does not carry
+339 passed, 1 skipped in 414.98s         # the one skip is the Imola pair the development PC does not carry
 ```
 
 ### Two Windows-only claims, v0.3.29: the process walk and `warm.priority`

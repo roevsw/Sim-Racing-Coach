@@ -30,7 +30,7 @@ made visible at the apex:
 | `WIDE_M = -26` (widened to the rig's shape) | **49.7 m apart** (the rig's 44–54 m) | **1**, **102.8 m** at 997.4 -> 997.5 m | 0 |
 
 The v0.3.27 run is measured, not assumed: `git worktree add ../head 4a731b5` and the same harness
-(`tmp/baseline.py`) on that checkout, where the payload's own `joins` could name only one of the two
+(`tmp/baseline.py`) on that folder, where the payload's own `joins` could name only one of the two
 switches — the 42.4 m jump happened where a sector had been starved and **no join was recorded at
 all**, which is why the rig could see a 43.6 m step and no join beside it.
 

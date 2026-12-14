@@ -59,7 +59,7 @@ TABS = ("report", "graphs", "lines", "session")
 
 # ---------------------------------------------------------------------------------------- helpers
 def _client(monkeypatch, tmp_path: Path):
-    """A test client whose `sessions/` and staging live in `tmp_path`, never in the checkout."""
+    """A test client whose `sessions/` and staging live in `tmp_path`, never in the app folder."""
     from fastapi.testclient import TestClient
 
     import core.serve as serve
@@ -394,7 +394,7 @@ def test_a_converted_drives_export_can_be_imported_back(monkeypatch, tmp_path) -
             f"the conversion kept the stream — this test is the no-stream shape ({rd.shape(folder)})")
     records = lap_files(folder)
     assert records and all(path.suffix == ".colz" for path in records), rd.shape(folder)
-    #: which branch this run took, in one line: the rig's log and the development checkout's log are then
+    #: which branch this run took, in one line: the rig's log and the development PC's log are then
     #: comparable without reading the drive, and `already` here is not a surprise on the rig.
     print(f"the drive: {rd.shape(folder)}, the conversion answered {report['outcome']!r}")
 

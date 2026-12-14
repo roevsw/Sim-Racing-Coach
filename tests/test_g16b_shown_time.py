@@ -17,7 +17,7 @@ Monza native 2140 lap 22 291.955 s                  123.747 s + standstill note
 ======================  =========================  ============================
 
 (The rig's own Monza zip records laps 7 / 18 / 22 at 129.405 / 119.598 / 123.810 s; the copy of that
-folder in the development checkout says 129.367 / 119.466 / 123.747 s — the same laps, ~0.04 s apart because
+folder on the development PC says 129.367 / 119.466 / 123.747 s — the same laps, ~0.04 s apart because
 the two `session.json` files were written by different builds. Every test here compares against the
 folder's own `session.json`, which is the authority.)
 
@@ -146,7 +146,7 @@ def test_every_real_recording_states_the_recorded_lap_time(folder: Path) -> None
     unknown and is not compared (§13 D1).
     """
     if not (folder / "laps").is_dir():
-        pytest.skip(f"{folder.name} is not in this checkout")
+        pytest.skip(f"{folder.name} is not on this PC")
     recorded = _recorded(folder)
     report = _report(folder)
     history = {int(lap["number"]): lap for lap in summary(folder)["lap_details"]}
@@ -175,7 +175,7 @@ def test_the_pause_is_a_note_beside_the_time_not_part_of_it(folder: Path) -> Non
     for the same standstill on the same row.
     """
     if not (folder / "laps").is_dir():
-        pytest.skip(f"{folder.name} is not in this checkout")
+        pytest.skip(f"{folder.name} is not on this PC")
     report = _report(folder)
     spoken = 0
     for lap in report["laps"]:
@@ -233,7 +233,7 @@ def test_the_three_monza_laps_show_the_recorded_time_and_the_standstill() -> Non
 def test_the_crash_drive_lap_8_and_lap_12_show_the_recorded_time() -> None:
     """16:03 lap 8 (a 3 938 s standstill) and lap 12 (a restart cut 15 720 rows).
 
-    The rig's 16:04 folder is the one that quoted `4 411.018` for its lap 8; the development checkout carries
+    The rig's 16:04 folder is the one that quoted `4 411.018` for its lap 8; the development PC carries
     only laps 10-14 of that folder, and the same defect is on the 16:03 drive's lap 8, which is here.
     """
     report = _report(CRASH)
@@ -368,7 +368,7 @@ def test_the_best_lap_the_reference_and_every_delta_are_where_the_base_commit_le
     when the reference lap itself is gone.
     """
     if not (folder / "laps").is_dir():
-        pytest.skip(f"{folder.name} is not in this checkout")
+        pytest.skip(f"{folder.name} is not on this PC")
     expected_reference, expected = BASE_DELTAS[folder.name]
     report = _report(folder)
     present = {lap["number"] for lap in report["laps"]}
@@ -413,7 +413,7 @@ BASE_CORNER_LOSSES: dict[str, dict[int, tuple[float, float, float]]] = {
 def test_the_corner_losses_do_not_move(folder: Path) -> None:
     """Where the time went, corner by corner, is exactly where the base commit put it."""
     if not (folder / "laps").is_dir():
-        pytest.skip(f"{folder.name} is not in this checkout")
+        pytest.skip(f"{folder.name} is not on this PC")
     report = _report(folder)
     by_number = {entry["number"]: entry for entry in report["per_lap"]}
     for number, (total, corners, between) in BASE_CORNER_LOSSES[folder.name].items():

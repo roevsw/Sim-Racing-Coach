@@ -21,7 +21,7 @@ import pytest
 from core import serve
 from real_drives import drive, require
 
-#: The drives, found the one way this project finds a drive (rig `sessions/` or the checkout's
+#: The drives, found the one way this project finds a drive (rig `sessions/` or the app folder's
 #: `.scratch/`) — the rule G35f asks for, applied here from the start.
 NATIVE = drive("2026-11-29_2140_ams2_monza_formula-hitech-gen1-model3-low-d")
 SIMHUB = drive("2026-11-30_0014_ams2_imolaams2_formula-hitech-gen1-model3-2")

@@ -193,7 +193,7 @@ def _pool_of(folders: Sequence[str | Path] | None) -> Path | None:
 def claim_path(pool: str | Path | None = None) -> Path:
     """The claim file for one `sessions` folder: one file per pool, named by the folder's path.
 
-    The path is hashed so two installs (or two checkouts, or a `sessions` folder a test points
+    The path is hashed so two installs (or two app folders, or a `sessions` folder a test points
     somewhere else) never share a claim — the same distinction `laps.facts.facts_path` makes with
     its drive hash. With no `pool` it is `core.serve.SESSIONS_DIR`, read at call time.
     """
@@ -506,7 +506,7 @@ def remember_redo(done: dict[str, Any], *, pool: str | Path | None = None,
     Read-modify-write of the same `<hash>.priority.json` `remember_page_counters` writes, and it
     touches only its own key: the yield counters and the priority reports are left exactly as they
     were. **Only the real sweep files it** — `warm_laps` calls this when it holds a `Claim`, so a
-    test's sweep (or `SIMCOACH_WARM=thread`) writes nothing into a checkout's `.cache`, which is the
+    test's sweep (or `SIMCOACH_WARM=thread`) writes nothing into an app folder's `.cache`, which is the
     isolation rule the rig's step 5 measures.
     """
     counters = {key: done.get(key) for key in REDO_KEYS if key != "newest"}
@@ -2333,7 +2333,7 @@ def warm_laps(folders: Sequence[Path] | None = None, *, pause_s: float | None = 
     #: **Only a sweep that yielded files it** — a sweep that never met a page has nothing to say
     #: (`priority_state` answers `waits: 0` for it anyway), a `warm_laps` a test or the thread-mode
     #: sweep runs without a claim has no priority record to write beside, and neither may create a
-    #: file in the checkout's `.cache` (the rig's own finding: the suite must not write the app's).
+    #: file in the app folder's `.cache` (the rig's own finding: the suite must not write the app's).
     if claim is not None and done["page_waits"]:
         remember_page_counters(done, pool=_pool_of(order))
     if claim is not None and complete["yes"] and order and not (stop is not None and stop()):

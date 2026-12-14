@@ -1204,8 +1204,8 @@
 "test_the_1603_line_s_band_counters_are_the_moves_it_shows": 6.44,
 "test_the_fixture_drops_a_point_the_clamp_had_moved": 2.42,
 "test_the_guard_and_the_wide_line_are_the_numbers_this_file_pins": 0.0,
-"test_this_checkout_reads_0_16_and_no_wide_point_on_the_1134_drive": 0.77,
-"test_this_checkout_reads_0_16_and_no_wide_point_on_the_1603_drive": 0.76
+"test_this_pc_reads_0_16_and_no_wide_point_on_the_1134_drive": 0.77,
+"test_this_pc_reads_0_16_and_no_wide_point_on_the_1603_drive": 0.76
 },
 "tests/test_g48_band_hairpin.py": {
 "test_a_station_out_of_reach_may_not_hold_a_point_or_pull_it": 0.0,
@@ -2121,7 +2121,7 @@
 "test_sessions_is_the_folder_the_app_itself_uses": 0.0,
 "test_the_scratch_copy_is_used_when_sessions_does_not_have_the_drive": 0.0,
 "test_the_skip_marker_and_the_in_test_check_carry_the_same_sentence": 0.0,
-"test_the_two_imola_copies_in_this_checkout_are_told_apart": 0.0,
+"test_the_two_imola_copies_on_this_pc_are_told_apart": 0.0,
 "test_a_real_drive_is_found_in_each_place_it_is_kept": 0.0
 },
 "tests/test_report_memory.py": {

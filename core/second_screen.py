@@ -2387,7 +2387,7 @@ def start_in_process(*, port: int = DEFAULT_PORT,
     `SESSIONS_DIR` is what makes the small screen see the drive that is being recorded.
 
     **`persist_token` is off by default** (v0.3.31 item 2c), and that default is the point: a
-    measurement, a kiosk and every test get a token in memory, so no test can write the checkout's own
+    measurement, a kiosk and every test get a token in memory, so no test can write the app folder's own
     `.cache` by starting a listener (the rig's pytest run was found holding a real drive's `.cache`).
     `main()` passes `True`, and that is the only caller that should — a token that outlives the process
     is a decision about the driver's own machine, not a default for a library call.

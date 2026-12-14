@@ -438,7 +438,7 @@ def _real_map() -> Path:
     for candidate in candidates:
         if candidate.is_file():
             return candidate
-    pytest.skip("the rig's map file is not in this checkout: set SIMCOACH_SIMHUB_MAPS to its folder")
+    pytest.skip("the rig's map file is not on this PC: set SIMCOACH_SIMHUB_MAPS to its folder")
 
 
 def test_the_rigs_own_map_file_reads_and_fits_the_shipped_box():

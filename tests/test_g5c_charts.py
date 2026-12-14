@@ -498,7 +498,7 @@ def test_the_first_call_ceiling_clears_the_rigs_measurement() -> None:
     The numbers are the rig's own (`RIG_FIRST_CALL_S` = 3.57 s, its full run; 3.55 s alone), and the
     old ceiling of 3.0 s was *below* them: red on a machine where the call had not regressed. This
     runs in a millisecond and skips nothing, so the fact that the ceiling covers the machine it runs
-    on is pinned on every checkout, including one that carries none of the drives. A second of
+    on is pinned on every PC, including one that carries none of the drives. A second of
     margin, on purpose: the rig's full run was 0.02 s slower than its lone run, and a busy machine
     must not turn a ceiling into a stopwatch. The ceiling may be raised further; it may not be
     lowered back under the measurement, which is the defect this test was written for.

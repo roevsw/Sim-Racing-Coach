@@ -1,7 +1,7 @@
 """`analysis/corners.py`.
 
 Run from the repo root. Every real-data test uses the driver's own 2026-11-29 Nordschleife recording
-under `sessions/` on the rig or `.scratch/rig/` in this checkout — `tests/real_drives.py` finds
+under `sessions/` on the rig or `.scratch/rig/` on this PC — `tests/real_drives.py` finds
 either — and **skips** only when it is in neither (it is 42 MB and not shipped); the synthetic
 circuit tests always run.
 """

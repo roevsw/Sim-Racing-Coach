@@ -502,9 +502,9 @@ def test_the_trace_block_costs_microseconds_and_a_measured_number_of_bytes() -> 
     size = len(json.dumps(block).encode("utf-8"))
     assert size < 800, f"the trace block is {size} B; it was 574 B when this was written"
 
-    #: Seven batches of a hundred, and the median taken: this machine runs several checkouts at once,
+    #: Seven batches of a hundred, and the median taken: the machine it ran on was often busy,
     #: and a mean over one batch is a measurement of the scheduler. Measured at 29.5 µs on an idle
-    #: machine and 307 µs with five other checkouts building; the ceiling is a second, which catches a
+    #: machine and 307 µs with five other builds running; the ceiling is a second, which catches a
     #: change of order and not a busy afternoon.
     batches = []
     for _ in range(7):
