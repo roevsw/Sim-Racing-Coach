@@ -1,0 +1,25 @@
+# Python 3.12. Installed into .venv by start.bat; nothing system-wide.
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+pandas>=2.2,<4.0
+numpy>=1.26,<3.0
+
+# tests
+pytest>=8.0
+httpx>=0.27
+# the page-script tests (G26): CPython 3.12 wheels for Windows, macOS and Linux, so no compiler.
+# A major bound: this is the C library's wrapper, its API is what the tests write against, and an
+# install must not take a new major silently. The pure-Python gate does not depend on it
+# (`installer/script_check.py`, `tests/script_audit.py`) and stays.
+quickjs>=1.19.4,<2.0
+# The pairing page's QR code, decoded back by an independent decoder: `test_second_screen.py`'s 40
+# tests (versions 1-10 x levels L/M/Q/H) skip without it - which is what the rig's v0.3.33 run shows
+# ("No module named 'zxingcpp'"), so the release's two QR failures were neither confirmed nor broken.
+# BOTH packages are needed: the test is `importorskip("zxingcpp")` then `importorskip("PIL.Image")`,
+# and it builds each symbol's image with `PIL.Image.new`. Measured on the development machine, 2026-12-09, each state
+# simulated as a fresh venv answers it: neither -> 40 skipped ('zxingcpp'); zxing-cpp alone -> 40
+# skipped ('PIL.Image'); both -> **40 passed in 0.60 s**. Wheels exist for CPython 3.12 on
+# win_amd64 (zxing_cpp-3.2.1-cp312-abi3, 1.2 MB; pillow-13.0.0-cp312-cp312, 7.3 MB), so `start.bat`
+# needs no compiler; neither is imported by the app, so both belong here and not in the runtime list.
+zxing-cpp>=3.2,<4.0
+Pillow>=13.0,<14.0

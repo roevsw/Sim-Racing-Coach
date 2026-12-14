@@ -1,0 +1,40 @@
+# The load-marked tests, explicitly - what `-m load` collects (generated: do not edit by hand).
+#
+# 32 test(s) from 10 pattern(s) in `tools/rig_set.py::LOAD`.
+# They measure the machine, not the app: a wall-clock bound or a ratio of wall clocks. The
+# parallel command leaves them out (`-m "not load"`) and they run **serially afterwards**, so a
+# like-for-like comparison is parallel + these, against the serial whole.
+# Regenerate: `python tools/rig_set.py --marks`.
+
+tests/test_g15_page_speed.py::test_a_folder_still_being_recorded_is_not_stored
+tests/test_g15_page_speed.py::test_a_folder_that_changed_is_read_again
+tests/test_g15_page_speed.py::test_a_real_folder_answers_the_same_from_the_store[imolaams2_formula-hitech-gen1-model3-3]
+tests/test_g15_page_speed.py::test_a_real_folder_answers_the_same_from_the_store[nurburgring-2020_formula-hitech-gen1-model3]
+tests/test_g15_page_speed.py::test_a_restart_does_not_read_the_folders_again
+tests/test_g15_page_speed.py::test_history_reads_every_folder_once_then_nothing
+tests/test_g15_page_speed.py::test_the_run_page_is_fast_with_a_folder_it_does_show
+tests/test_g15_page_speed.py::test_the_run_page_reads_no_old_folder
+tests/test_g15_page_speed.py::test_the_start_up_sweep_fills_the_store_while_the_page_is_free
+tests/test_g15_page_speed.py::test_the_stored_answer_is_the_page_without_a_store
+tests/test_g15_page_speed.py::test_the_sweep_leaves_a_live_folder_alone
+tests/test_g21_session_motion.py::test_the_drivers_own_grid_is_drawn_in_under_a_second
+tests/test_g54_page_visit.py::test_a_lap_recorded_before_a_channel_does_not_rebuild_its_store_on_every_page
+tests/test_g54_page_visit.py::test_a_refused_mode_is_reported_with_its_error_and_no_lie
+tests/test_g54_page_visit.py::test_a_stored_page_classifies_no_other_folder_with_a_sibling_and_an_empty_drive
+tests/test_g54_page_visit.py::test_a_swept_drive_answers_its_four_tabs_from_the_record
+tests/test_g54_page_visit.py::test_a_warm_lines_page_with_the_ideal_writes_no_column_store
+tests/test_g54_page_visit.py::test_every_finished_folder_with_no_laps_gets_an_answer_that_is_kept
+tests/test_g54_page_visit.py::test_the_pool_is_warmed_inside_the_budget_and_the_pages_do_not_grow
+tests/test_g54_page_visit.py::test_the_sweep_builds_the_newest_drive_before_it_classifies_the_pool
+tests/test_g54_page_visit.py::test_the_sweep_builds_the_page_record_so_the_first_visit_builds_no_report
+tests/test_g54_page_visit.py::test_the_sweep_files_the_priority_it_achieved_and_the_state_says_it
+tests/test_g54_page_visit.py::test_the_sweep_is_a_process_of_its_own_at_the_bottom_of_the_machine
+tests/test_g54_page_visit.py::test_the_worker_is_never_waited_for_and_switched_off_by_the_setting
+tests/test_g54_page_visit.py::test_the_worker_that_lost_the_pool_files_its_own_line
+tests/test_g56_freeze.py::test_a_paced_lap_line_does_not_stall_a_second_process
+tests/test_g56_freeze.py::test_the_background_mode_makes_the_worker_yield
+tests/test_lap_columns.py::test_a_lap_read_through_the_store_is_much_faster
+tests/test_page_memory.py::test_the_page_working_set_does_not_grow_with_the_number_of_folders
+tests/test_report_memory.py::test_the_monza_report_peaks_lower_and_builds_faster_than_the_two_parse_pipeline
+tests/test_second_screen.py::test_a_poll_never_waits_for_the_recorder_or_the_ideal
+tests/test_second_screen.py::test_the_two_halves_of_a_poll_are_measured_apart

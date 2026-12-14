@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Builds against the SimHub install that is already on the rig. `build.bat` checks that the
+       .NET Framework 4.8 reference assemblies exist before calling this: without them MSBuild fails
+       with MSB3644, which is what the rig saw before the Developer Pack was installed. -->
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{6E2C3A3E-9F0B-4E33-9C1B-6D9D5A0C7A11}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>SimCoach</RootNamespace>
+    <AssemblyName>SimCoachBridge</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <LangVersion>7.3</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- No post-build copy on purpose: a silent XCOPY into Program Files (x86) is how a plugin
+         installs itself behind the driver's back. build.bat asks. -->
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <!-- LOCAL FIX L4b: OutputPath was never set (MSBuild: "The BaseOutputPath/OutputPath property is not set"). -->
+    <OutputPath>bin\Release\</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <SimHubPath Condition=" '$(SimHubPath)' == '' ">$(SIMHUB_INSTALL_PATH)</SimHubPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="SimHub.Plugins">
+      <HintPath>$(SimHubPath)\SimHub.Plugins.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="GameReaderCommon">
+      <HintPath>$(SimHubPath)\GameReaderCommon.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- LOCAL FIX L4c: the code logs through SimHub.Logging (CS0234 without this reference). -->
+    <Reference Include="SimHub.Logging">
+      <HintPath>$(SimHubPath)\SimHub.Logging.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- LOCAL FIX L4d: SimHub.Logging's ILog comes from log4net (CS0012 without it). -->
+    <Reference Include="log4net">
+      <HintPath>$(SimHubPath)\log4net.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="SimCoachBridge.cs" />
+  </ItemGroup>
+  <!-- LOCAL FIX L4 (rig-reports/FIX-LIST.md): without this import MSBuild has no Build target
+       (MSB4040 "There is no target in the project") — seen on the rig's first real build. -->
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

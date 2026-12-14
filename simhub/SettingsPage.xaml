@@ -1,0 +1,101 @@
+<UserControl x:Class="SimCoach.SettingsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:local="clr-namespace:SimCoach" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins" xmlns:ui="clr-namespace:SimHub.Plugins.UI;assembly=SimHub.Plugins" mc:Ignorable="d">
+    <ScrollViewer>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="0*" />
+            </Grid.ColumnDefinitions>
+
+            <styles:SHSection Title="SIM COACH OVERLAY" Grid.ColumnSpan="2" ShowSeparator="True">
+                <StackPanel>
+
+                    <styles:SHSubSection Title="Talking to Sim Coach">
+                        <StackPanel>
+                            <TextBlock TextWrapping="Wrap" Text="Sim Coach runs on this PC and serves the values only it knows: the corner ahead, the gap to the reference lap, the braking point, what went wrong there last lap. This plugin asks it for those values and passes them to your overlay. The address has to point at this PC." />
+
+                            <CheckBox x:Name="EnabledBox" Content="Ask Sim Coach for its values" Margin="0,10,0,0" Click="AnySetting_Clicked" />
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Address" VerticalAlignment="Center" />
+                                <TextBox x:Name="AddressBox" Grid.Column="1" MinWidth="320" MaxWidth="460" HorizontalAlignment="Left" />
+                            </Grid>
+
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Ask every (ms)" VerticalAlignment="Center" />
+                                <TextBox x:Name="PeriodBox" Grid.Column="1" Width="90" HorizontalAlignment="Left" />
+                            </Grid>
+
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Say it is stale after (ms)" VerticalAlignment="Center" />
+                                <TextBox x:Name="StaleBox" Grid.Column="1" Width="90" HorizontalAlignment="Left" />
+                            </Grid>
+
+                            <TextBlock x:Name="LimitLine" TextWrapping="Wrap" Margin="0,8,0,0" />
+                            <TextBlock x:Name="NoteLine" TextWrapping="Wrap" Margin="0,6,0,0" />
+
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <styles:SHButtonPrimary Click="Save_Click">Save these settings</styles:SHButtonPrimary>
+                                <styles:SHButtonPrimary Click="PollNow_Click" Margin="10,0,0,0">Ask Sim Coach now</styles:SHButtonPrimary>
+                                <styles:SHLinkButtonSmall Click="Defaults_Click" Margin="10,0,0,0">Restore the defaults</styles:SHLinkButtonSmall>
+                            </StackPanel>
+                            <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="A changed address or number is used after Save. Switching the values on or off takes effect at once." />
+                        </StackPanel>
+                    </styles:SHSubSection>
+
+                    <styles:SHSectionSeparator />
+
+                    <styles:SHSubSection Title="Is it working?">
+                        <StackPanel>
+                            <TextBlock x:Name="StateLine" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" />
+                            <TextBlock x:Name="AddressLine" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <TextBlock x:Name="AgeLine" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock x:Name="CountLine" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock x:Name="VersionLine" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock x:Name="KeysLine" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock x:Name="MissingLine" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock x:Name="ReasonLine" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Text="The last reply, exactly as it arrived:" Margin="0,12,0,4" />
+                            <TextBox x:Name="ReplyBox" IsReadOnly="True" Height="150" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" />
+                        </StackPanel>
+                    </styles:SHSubSection>
+
+                    <styles:SHSectionSeparator />
+
+                    <styles:SHSubSection Title="Buttons on your wheel">
+                        <StackPanel>
+                            <TextBlock TextWrapping="Wrap" Text="Both of these are SimHub actions, so a wheel button or a button box can call them while you drive." />
+                            <ui:ControlsEditor ActionName="SimCoachOverlay.PollNow" FriendlyName="Sim Coach: ask now" Margin="0,8,0,0" />
+                            <ui:ControlsEditor ActionName="SimCoachOverlay.OpenSimCoach" FriendlyName="Sim Coach: open the app" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </styles:SHSubSection>
+
+                    <styles:SHSectionSeparator />
+
+                    <styles:SHExpander>
+                        <styles:SHExpander.Header>
+                            Property names for your overlay
+                        </styles:SHExpander.Header>
+                        <StackPanel>
+                            <TextBlock TextWrapping="Wrap" Text="These are the names to bind an overlay element to. SimHub lists them under the plugin's own heading. A number is empty when the value is unknown, and every text name says so in words instead." />
+                            <TextBlock x:Name="NamesBox" TextWrapping="Wrap" FontFamily="Consolas" Margin="0,8,0,0" />
+                            <TextBlock x:Name="FoundBox" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </styles:SHExpander>
+
+                </StackPanel>
+            </styles:SHSection>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

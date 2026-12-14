@@ -1,0 +1,4911 @@
+{
+ "Variables": {
+  "DashboardVariables": []
+ },
+ "DashboardDebugManager": {
+  "WindowPositionSettings": {
+   "IsFullScreen": false,
+   "AllowTransparency": true
+  }
+ },
+ "Version": 2,
+ "Id": "bbbabe24-0ab5-5241-b0d8-cf60cb619d1d",
+ "BaseHeight": 335,
+ "BaseWidth": 305,
+ "BackgroundColor": "#FF000000",
+ "Screens": [
+  {
+   "RenderingSkip": 0,
+   "Name": "Screen1",
+   "InGameScreen": true,
+   "IdleScreen": false,
+   "PitScreen": false,
+   "ScreenId": "044d3907-2771-5ffd-bfe6-e720ae25e112",
+   "AllowOverlays": true,
+   "IsForegroundLayer": false,
+   "IsOverlayLayer": false,
+   "OverlayTriggerExpression": {
+    "Expression": ""
+   },
+   "ScreenEnabledExpression": {
+    "Expression": ""
+   },
+   "OverlayMaxDuration": 0,
+   "OverlayMinDuration": 0,
+   "IsBackgroundLayer": false,
+   "BackgroundColor": "#00FFFFFF",
+   "Items": [
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 11.0,
+     "Top": 21.0,
+     "Visible": true,
+     "Width": 150.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "speed outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), null, format([DataCorePlugin.GameData.NewData.SpeedKmh], '0'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 11.0,
+     "Top": 22.0,
+     "Visible": true,
+     "Width": 150.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "speed outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), null, format([DataCorePlugin.GameData.NewData.SpeedKmh], '0'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 11.0,
+     "Top": 23.0,
+     "Visible": true,
+     "Width": 150.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "speed outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), null, format([DataCorePlugin.GameData.NewData.SpeedKmh], '0'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 12.0,
+     "Top": 21.0,
+     "Visible": true,
+     "Width": 150.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "speed outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), null, format([DataCorePlugin.GameData.NewData.SpeedKmh], '0'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 12.0,
+     "Top": 23.0,
+     "Visible": true,
+     "Width": 150.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "speed outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), null, format([DataCorePlugin.GameData.NewData.SpeedKmh], '0'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 13.0,
+     "Top": 21.0,
+     "Visible": true,
+     "Width": 150.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "speed outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), null, format([DataCorePlugin.GameData.NewData.SpeedKmh], '0'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 13.0,
+     "Top": 22.0,
+     "Visible": true,
+     "Width": 150.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "speed outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), null, format([DataCorePlugin.GameData.NewData.SpeedKmh], '0'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 13.0,
+     "Top": 23.0,
+     "Visible": true,
+     "Width": 150.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "speed outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), null, format([DataCorePlugin.GameData.NewData.SpeedKmh], '0'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E0F2F3F5",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 12.0,
+     "Top": 22.0,
+     "Visible": true,
+     "Width": 150.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "speed",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), null, format([DataCorePlugin.GameData.NewData.SpeedKmh], '0'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      }
+     },
+     "FontWeight": "Bold",
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 185.0,
+     "Top": 21.0,
+     "Visible": true,
+     "Width": 90.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 185.0,
+     "Top": 22.0,
+     "Visible": true,
+     "Width": 90.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 185.0,
+     "Top": 23.0,
+     "Visible": true,
+     "Width": 90.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 186.0,
+     "Top": 21.0,
+     "Visible": true,
+     "Width": 90.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 186.0,
+     "Top": 23.0,
+     "Visible": true,
+     "Width": 90.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 187.0,
+     "Top": 21.0,
+     "Visible": true,
+     "Width": 90.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 187.0,
+     "Top": 22.0,
+     "Visible": true,
+     "Width": 90.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 187.0,
+     "Top": 23.0,
+     "Visible": true,
+     "Width": 90.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 48.0,
+     "Text": "",
+     "TextColor": "#E0F2F3F5",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 186.0,
+     "Top": 22.0,
+     "Visible": true,
+     "Width": 90.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Gear], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
+      },
+      "TextColor": {
+       "Formula": {
+        "Expression": "if(if(isnull([DataCorePlugin.GameData.NewData.Rpms]), 0, if(isnull([DataCorePlugin.GameData.NewData.MaxRpm]), 0, if([DataCorePlugin.GameData.NewData.Rpms] > [DataCorePlugin.GameData.NewData.MaxRpm], 1, if(isnull([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached]), 0, if([DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached] > 0, 1, 0))))) = 1, 1, if(isnull([DataCorePlugin.GameData.NewData.Gear]), 0, if([DataCorePlugin.GameData.NewData.Gear] != 'N', 0, if(isnull([DataCorePlugin.GameData.NewData.Clutch]), 0, if([DataCorePlugin.GameData.NewData.Clutch] >= 0.2, 0, if(isnull([DataCorePlugin.GameData.NewData.SpeedKmh]), 0, if([DataCorePlugin.GameData.NewData.SpeedKmh] > 20, 1, 0)))))))"
+       },
+       "StartColor": "#E0F2F3F5",
+       "EnableMiddleColor": false,
+       "MiddleColor": "#FF000000",
+       "MiddleColorValue": 1.0,
+       "EndColor": "#FFFF8A80",
+       "StartColorValue": 0.0,
+       "EndColorValue": 1.0,
+       "Mode": 4,
+       "TargetPropertyName": "TextColor"
+      }
+     },
+     "FontWeight": "Bold",
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 16.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 185.0,
+     "Top": 83.0,
+     "Visible": true,
+     "Width": 107.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear cue outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.GearHint]), null, '=>' + [SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 16.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 185.0,
+     "Top": 84.0,
+     "Visible": true,
+     "Width": 107.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear cue outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.GearHint]), null, '=>' + [SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 16.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 185.0,
+     "Top": 85.0,
+     "Visible": true,
+     "Width": 107.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear cue outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.GearHint]), null, '=>' + [SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 16.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 186.0,
+     "Top": 83.0,
+     "Visible": true,
+     "Width": 107.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear cue outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.GearHint]), null, '=>' + [SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 16.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 186.0,
+     "Top": 85.0,
+     "Visible": true,
+     "Width": 107.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear cue outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.GearHint]), null, '=>' + [SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 16.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 187.0,
+     "Top": 83.0,
+     "Visible": true,
+     "Width": 107.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear cue outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.GearHint]), null, '=>' + [SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 16.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 187.0,
+     "Top": 84.0,
+     "Visible": true,
+     "Width": 107.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear cue outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.GearHint]), null, '=>' + [SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 16.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 187.0,
+     "Top": 85.0,
+     "Visible": true,
+     "Width": 107.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear cue outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.GearHint]), null, '=>' + [SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 16.5,
+     "Text": "",
+     "TextColor": "#FFFFB454",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 186.0,
+     "Top": 84.0,
+     "Visible": true,
+     "Width": 107.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "gear cue",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.GearHint]), null, '=>' + [SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.GearHint])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold",
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 11.0,
+     "Top": 111.0,
+     "Visible": true,
+     "Width": 18.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner arrow outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerDirection], 'unknown') = 'unknown', null, if([SimCoachOverlay.CornerDirection] = 'left', '\u25c4', '\u25ba'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerDirection], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 11.0,
+     "Top": 112.0,
+     "Visible": true,
+     "Width": 18.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner arrow outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerDirection], 'unknown') = 'unknown', null, if([SimCoachOverlay.CornerDirection] = 'left', '\u25c4', '\u25ba'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerDirection], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 11.0,
+     "Top": 113.0,
+     "Visible": true,
+     "Width": 18.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner arrow outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerDirection], 'unknown') = 'unknown', null, if([SimCoachOverlay.CornerDirection] = 'left', '\u25c4', '\u25ba'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerDirection], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 12.0,
+     "Top": 111.0,
+     "Visible": true,
+     "Width": 18.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner arrow outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerDirection], 'unknown') = 'unknown', null, if([SimCoachOverlay.CornerDirection] = 'left', '\u25c4', '\u25ba'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerDirection], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 12.0,
+     "Top": 113.0,
+     "Visible": true,
+     "Width": 18.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner arrow outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerDirection], 'unknown') = 'unknown', null, if([SimCoachOverlay.CornerDirection] = 'left', '\u25c4', '\u25ba'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerDirection], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 13.0,
+     "Top": 111.0,
+     "Visible": true,
+     "Width": 18.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner arrow outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerDirection], 'unknown') = 'unknown', null, if([SimCoachOverlay.CornerDirection] = 'left', '\u25c4', '\u25ba'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerDirection], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 13.0,
+     "Top": 112.0,
+     "Visible": true,
+     "Width": 18.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner arrow outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerDirection], 'unknown') = 'unknown', null, if([SimCoachOverlay.CornerDirection] = 'left', '\u25c4', '\u25ba'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerDirection], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 13.0,
+     "Top": 113.0,
+     "Visible": true,
+     "Width": 18.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner arrow outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerDirection], 'unknown') = 'unknown', null, if([SimCoachOverlay.CornerDirection] = 'left', '\u25c4', '\u25ba'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerDirection], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E0F2F3F5",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 12.0,
+     "Top": 112.0,
+     "Visible": true,
+     "Width": 18.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner arrow",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerDirection], 'unknown') = 'unknown', null, if([SimCoachOverlay.CornerDirection] = 'left', '\u25c4', '\u25ba'))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerDirection], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 33.0,
+     "Top": 111.0,
+     "Visible": true,
+     "Width": 259.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner name outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 33.0,
+     "Top": 112.0,
+     "Visible": true,
+     "Width": 259.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner name outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 33.0,
+     "Top": 113.0,
+     "Visible": true,
+     "Width": 259.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner name outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 34.0,
+     "Top": 111.0,
+     "Visible": true,
+     "Width": 259.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner name outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 34.0,
+     "Top": 113.0,
+     "Visible": true,
+     "Width": 259.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner name outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 35.0,
+     "Top": 111.0,
+     "Visible": true,
+     "Width": 259.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner name outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 35.0,
+     "Top": 112.0,
+     "Visible": true,
+     "Width": 259.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner name outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 35.0,
+     "Top": 113.0,
+     "Visible": true,
+     "Width": 259.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner name outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E0F2F3F5",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 34.0,
+     "Top": 112.0,
+     "Visible": true,
+     "Width": 259.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner name",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.CornerName], 'unknown') != 'unknown'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold",
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 11.0,
+     "Top": 137.0,
+     "Visible": true,
+     "Width": 140.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner distance outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerToEntryM]), null, if(isnull([SimCoachOverlay.CornerToEntryM], -1) >= 0, round([SimCoachOverlay.CornerToEntryM], 0), round(isnull([SimCoachOverlay.CornerToExitM], 0), 0)) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerToEntryM])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 11.0,
+     "Top": 138.0,
+     "Visible": true,
+     "Width": 140.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner distance outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerToEntryM]), null, if(isnull([SimCoachOverlay.CornerToEntryM], -1) >= 0, round([SimCoachOverlay.CornerToEntryM], 0), round(isnull([SimCoachOverlay.CornerToExitM], 0), 0)) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerToEntryM])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 11.0,
+     "Top": 139.0,
+     "Visible": true,
+     "Width": 140.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner distance outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerToEntryM]), null, if(isnull([SimCoachOverlay.CornerToEntryM], -1) >= 0, round([SimCoachOverlay.CornerToEntryM], 0), round(isnull([SimCoachOverlay.CornerToExitM], 0), 0)) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerToEntryM])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 12.0,
+     "Top": 137.0,
+     "Visible": true,
+     "Width": 140.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner distance outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerToEntryM]), null, if(isnull([SimCoachOverlay.CornerToEntryM], -1) >= 0, round([SimCoachOverlay.CornerToEntryM], 0), round(isnull([SimCoachOverlay.CornerToExitM], 0), 0)) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerToEntryM])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 12.0,
+     "Top": 139.0,
+     "Visible": true,
+     "Width": 140.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner distance outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerToEntryM]), null, if(isnull([SimCoachOverlay.CornerToEntryM], -1) >= 0, round([SimCoachOverlay.CornerToEntryM], 0), round(isnull([SimCoachOverlay.CornerToExitM], 0), 0)) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerToEntryM])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 13.0,
+     "Top": 137.0,
+     "Visible": true,
+     "Width": 140.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner distance outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerToEntryM]), null, if(isnull([SimCoachOverlay.CornerToEntryM], -1) >= 0, round([SimCoachOverlay.CornerToEntryM], 0), round(isnull([SimCoachOverlay.CornerToExitM], 0), 0)) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerToEntryM])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 13.0,
+     "Top": 138.0,
+     "Visible": true,
+     "Width": 140.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner distance outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerToEntryM]), null, if(isnull([SimCoachOverlay.CornerToEntryM], -1) >= 0, round([SimCoachOverlay.CornerToEntryM], 0), round(isnull([SimCoachOverlay.CornerToExitM], 0), 0)) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerToEntryM])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 13.0,
+     "Top": 139.0,
+     "Visible": true,
+     "Width": 140.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner distance outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerToEntryM]), null, if(isnull([SimCoachOverlay.CornerToEntryM], -1) >= 0, round([SimCoachOverlay.CornerToEntryM], 0), round(isnull([SimCoachOverlay.CornerToExitM], 0), 0)) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerToEntryM])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E0F2F3F5",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 12.0,
+     "Top": 138.0,
+     "Visible": true,
+     "Width": 140.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner distance",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerToEntryM]), null, if(isnull([SimCoachOverlay.CornerToEntryM], -1) >= 0, round([SimCoachOverlay.CornerToEntryM], 0), round(isnull([SimCoachOverlay.CornerToExitM], 0), 0)) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerToEntryM])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold",
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 151.0,
+     "Top": 137.0,
+     "Visible": true,
+     "Width": 141.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner speed outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerEntryKmh]), null, round([SimCoachOverlay.CornerEntryKmh], 0) + ' km/h')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerEntryKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 151.0,
+     "Top": 138.0,
+     "Visible": true,
+     "Width": 141.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner speed outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerEntryKmh]), null, round([SimCoachOverlay.CornerEntryKmh], 0) + ' km/h')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerEntryKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 151.0,
+     "Top": 139.0,
+     "Visible": true,
+     "Width": 141.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner speed outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerEntryKmh]), null, round([SimCoachOverlay.CornerEntryKmh], 0) + ' km/h')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerEntryKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 152.0,
+     "Top": 137.0,
+     "Visible": true,
+     "Width": 141.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner speed outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerEntryKmh]), null, round([SimCoachOverlay.CornerEntryKmh], 0) + ' km/h')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerEntryKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 152.0,
+     "Top": 139.0,
+     "Visible": true,
+     "Width": 141.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner speed outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerEntryKmh]), null, round([SimCoachOverlay.CornerEntryKmh], 0) + ' km/h')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerEntryKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 153.0,
+     "Top": 137.0,
+     "Visible": true,
+     "Width": 141.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner speed outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerEntryKmh]), null, round([SimCoachOverlay.CornerEntryKmh], 0) + ' km/h')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerEntryKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 153.0,
+     "Top": 138.0,
+     "Visible": true,
+     "Width": 141.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner speed outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerEntryKmh]), null, round([SimCoachOverlay.CornerEntryKmh], 0) + ' km/h')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerEntryKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 153.0,
+     "Top": 139.0,
+     "Visible": true,
+     "Width": 141.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner speed outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerEntryKmh]), null, round([SimCoachOverlay.CornerEntryKmh], 0) + ' km/h')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerEntryKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 14.25,
+     "Text": "",
+     "TextColor": "#E0D3D8DF",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 20.0,
+     "Left": 152.0,
+     "Top": 138.0,
+     "Visible": true,
+     "Width": 141.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "corner speed",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.CornerEntryKmh]), null, round([SimCoachOverlay.CornerEntryKmh], 0) + ' km/h')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.CornerEntryKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold",
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 11.0,
+     "Top": 175.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta label outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'VS BEST'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 11.0,
+     "Top": 176.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta label outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'VS BEST'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 11.0,
+     "Top": 177.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta label outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'VS BEST'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 12.0,
+     "Top": 175.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta label outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'VS BEST'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 12.0,
+     "Top": 177.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta label outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'VS BEST'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 13.0,
+     "Top": 175.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta label outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'VS BEST'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 13.0,
+     "Top": 176.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta label outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'VS BEST'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 13.0,
+     "Top": 177.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta label outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'VS BEST'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#FFF2F3F5",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 12.0,
+     "Top": 176.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta label",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'VS BEST'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 22.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 40.0,
+     "Left": 154.0,
+     "Top": 167.0,
+     "Visible": true,
+     "Width": 138.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.DeltaBest], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text",
+       "FormatString": "+0.00;-0.00"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 22.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 40.0,
+     "Left": 154.0,
+     "Top": 168.0,
+     "Visible": true,
+     "Width": 138.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.DeltaBest], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text",
+       "FormatString": "+0.00;-0.00"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 22.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 40.0,
+     "Left": 154.0,
+     "Top": 169.0,
+     "Visible": true,
+     "Width": 138.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.DeltaBest], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text",
+       "FormatString": "+0.00;-0.00"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 22.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 40.0,
+     "Left": 155.0,
+     "Top": 167.0,
+     "Visible": true,
+     "Width": 138.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.DeltaBest], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text",
+       "FormatString": "+0.00;-0.00"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 22.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 40.0,
+     "Left": 155.0,
+     "Top": 169.0,
+     "Visible": true,
+     "Width": 138.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.DeltaBest], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text",
+       "FormatString": "+0.00;-0.00"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 22.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 40.0,
+     "Left": 156.0,
+     "Top": 167.0,
+     "Visible": true,
+     "Width": 138.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.DeltaBest], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text",
+       "FormatString": "+0.00;-0.00"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 22.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 40.0,
+     "Left": 156.0,
+     "Top": 168.0,
+     "Visible": true,
+     "Width": 138.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.DeltaBest], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text",
+       "FormatString": "+0.00;-0.00"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 22.5,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 40.0,
+     "Left": 156.0,
+     "Top": 169.0,
+     "Visible": true,
+     "Width": 138.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.DeltaBest], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text",
+       "FormatString": "+0.00;-0.00"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 22.5,
+     "Text": "",
+     "TextColor": "#E0F2F3F5",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 40.0,
+     "Left": 155.0,
+     "Top": 168.0,
+     "Visible": true,
+     "Width": 138.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.DeltaBest], null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text",
+       "FormatString": "+0.00;-0.00"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold",
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#E0D3D8DF",
+     "BorderStyle": {
+      "BorderTop": 0,
+      "BorderBottom": 0,
+      "BorderLeft": 0,
+      "BorderRight": 0
+     },
+     "Height": 2.0,
+     "Left": 12.0,
+     "Top": 216.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "delta bar",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "RadiusTopLeft": 1,
+     "RadiusTopRight": 1,
+     "RadiusBottomLeft": 1,
+     "RadiusBottomRight": 1,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.DeltaBest])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      },
+      "Width": {
+       "Formula": {
+        "Expression": "max(2, min(281, abs(isnull([SimCoachOverlay.DeltaBest], 0)) * 300))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Width"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 11.0,
+     "Top": 231.0,
+     "Visible": true,
+     "Width": 80.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake label outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'BRAKE'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 11.0,
+     "Top": 232.0,
+     "Visible": true,
+     "Width": 80.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake label outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'BRAKE'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 11.0,
+     "Top": 233.0,
+     "Visible": true,
+     "Width": 80.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake label outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'BRAKE'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 12.0,
+     "Top": 231.0,
+     "Visible": true,
+     "Width": 80.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake label outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'BRAKE'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 12.0,
+     "Top": 233.0,
+     "Visible": true,
+     "Width": 80.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake label outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'BRAKE'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 13.0,
+     "Top": 231.0,
+     "Visible": true,
+     "Width": 80.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake label outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'BRAKE'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 13.0,
+     "Top": 232.0,
+     "Visible": true,
+     "Width": 80.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake label outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'BRAKE'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 13.0,
+     "Top": 233.0,
+     "Visible": true,
+     "Width": 80.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake label outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'BRAKE'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 7.875,
+     "Text": "",
+     "TextColor": "#FFF2F3F5",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 12.0,
+     "Left": 12.0,
+     "Top": 232.0,
+     "Visible": true,
+     "Width": 80.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake label",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "'BRAKE'"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 11.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 24.0,
+     "Left": 182.0,
+     "Top": 225.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake distance outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 11.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 24.0,
+     "Left": 182.0,
+     "Top": 226.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake distance outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 11.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 24.0,
+     "Left": 182.0,
+     "Top": 227.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake distance outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 11.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 24.0,
+     "Left": 183.0,
+     "Top": 225.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake distance outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 11.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 24.0,
+     "Left": 183.0,
+     "Top": 227.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake distance outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 11.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 24.0,
+     "Left": 184.0,
+     "Top": 225.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake distance outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 11.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 24.0,
+     "Left": 184.0,
+     "Top": 226.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake distance outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 11.25,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 24.0,
+     "Left": 184.0,
+     "Top": 227.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake distance outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Consolas",
+     "FontSize": 11.25,
+     "Text": "",
+     "TextColor": "#FFFFB454",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 24.0,
+     "Left": 183.0,
+     "Top": 226.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake distance",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold",
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.RectangleItem, SimHub.Plugins",
+     "IsRectangleItem": true,
+     "BackgroundColor": "#FFFFB454",
+     "BorderStyle": {
+      "BorderTop": 0,
+      "BorderBottom": 0,
+      "BorderLeft": 0,
+      "BorderRight": 0
+     },
+     "Height": 3.0,
+     "Left": 12.0,
+     "Top": 258.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "brake bar",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "RadiusTopLeft": 1,
+     "RadiusTopRight": 1,
+     "RadiusBottomLeft": 1,
+     "RadiusBottomRight": 1,
+     "Bindings": {
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.BrakeInM], -1) >= 0 and isnull([SimCoachOverlay.BrakeInM], 999) <= 150"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      },
+      "Width": {
+       "Formula": {
+        "Expression": "max(3, min(281, (150 - isnull([SimCoachOverlay.BrakeInM], 150)) * 281 / 150))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Width"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 11.0,
+     "Top": 277.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit name outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT BOX', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT LANE', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 11.0,
+     "Top": 278.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit name outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT BOX', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT LANE', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 11.0,
+     "Top": 279.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit name outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT BOX', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT LANE', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 12.0,
+     "Top": 277.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit name outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT BOX', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT LANE', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 12.0,
+     "Top": 279.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit name outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT BOX', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT LANE', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 13.0,
+     "Top": 277.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit name outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT BOX', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT LANE', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 13.0,
+     "Top": 278.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit name outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT BOX', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT LANE', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 13.0,
+     "Top": 279.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit name outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT BOX', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT LANE', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E0F2F3F5",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 12.0,
+     "Top": 278.0,
+     "Visible": true,
+     "Width": 110.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit name",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT BOX', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'PIT LANE', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 123.0,
+     "Top": 277.0,
+     "Visible": true,
+     "Width": 169.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit limiter outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 'LIMITER ON', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'LIMITER OFF', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0) or (isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 123.0,
+     "Top": 278.0,
+     "Visible": true,
+     "Width": 169.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit limiter outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 'LIMITER ON', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'LIMITER OFF', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0) or (isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 123.0,
+     "Top": 279.0,
+     "Visible": true,
+     "Width": 169.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit limiter outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 'LIMITER ON', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'LIMITER OFF', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0) or (isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 124.0,
+     "Top": 277.0,
+     "Visible": true,
+     "Width": 169.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit limiter outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 'LIMITER ON', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'LIMITER OFF', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0) or (isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 124.0,
+     "Top": 279.0,
+     "Visible": true,
+     "Width": 169.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit limiter outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 'LIMITER ON', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'LIMITER OFF', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0) or (isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 125.0,
+     "Top": 277.0,
+     "Visible": true,
+     "Width": 169.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit limiter outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 'LIMITER ON', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'LIMITER OFF', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0) or (isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 125.0,
+     "Top": 278.0,
+     "Visible": true,
+     "Width": 169.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit limiter outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 'LIMITER ON', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'LIMITER OFF', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0) or (isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 125.0,
+     "Top": 279.0,
+     "Visible": true,
+     "Width": 169.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit limiter outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 'LIMITER ON', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'LIMITER OFF', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0) or (isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "FontWeight": "Bold"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 12.75,
+     "Text": "",
+     "TextColor": "#FFFFB454",
+     "HorizontalAlignment": 2,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 18.0,
+     "Left": 124.0,
+     "Top": 278.0,
+     "Visible": true,
+     "Width": 169.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "pit limiter",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 'LIMITER ON', if(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0, 'LIMITER OFF', ''))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "(isnull([DataCorePlugin.GameData.NewData.IsInPitLane], 0) <> 0 or isnull([DataCorePlugin.GameData.NewData.IsInPit], 0) <> 0) or (isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      },
+      "TextColor": {
+       "Formula": {
+        "Expression": "if(isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0) <> 0, 0, 1)"
+       },
+       "StartColor": "#FFFFB454",
+       "EnableMiddleColor": false,
+       "MiddleColor": "#FF000000",
+       "MiddleColorValue": 1.0,
+       "EndColor": "#FFFF8A80",
+       "StartColorValue": 0.0,
+       "EndColorValue": 1.0,
+       "Mode": 4,
+       "TargetPropertyName": "TextColor"
+      }
+     },
+     "FontWeight": "Bold",
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 9.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 30.0,
+     "Left": 11.0,
+     "Top": 299.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "state outline 1",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)), null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "TextWrapping": 2
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 9.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 30.0,
+     "Left": 11.0,
+     "Top": 300.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "state outline 2",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)), null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "TextWrapping": 2
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 9.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 30.0,
+     "Left": 11.0,
+     "Top": 301.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "state outline 3",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)), null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "TextWrapping": 2
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 9.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 30.0,
+     "Left": 12.0,
+     "Top": 299.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "state outline 4",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)), null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "TextWrapping": 2
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 9.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 30.0,
+     "Left": 12.0,
+     "Top": 301.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "state outline 5",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)), null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "TextWrapping": 2
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 9.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 30.0,
+     "Left": 13.0,
+     "Top": 299.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "state outline 6",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)), null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "TextWrapping": 2
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 9.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 30.0,
+     "Left": 13.0,
+     "Top": 300.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "state outline 7",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)), null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "TextWrapping": 2
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 9.0,
+     "Text": "",
+     "TextColor": "#E6000000",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 30.0,
+     "Left": 13.0,
+     "Top": 301.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "state outline 8",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)), null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "TextWrapping": 2
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.TextItem, SimHub.Plugins",
+     "IsTextItem": true,
+     "Font": "Segoe UI",
+     "FontSize": 9.0,
+     "Text": "",
+     "TextColor": "#E0F2F3F5",
+     "HorizontalAlignment": 0,
+     "VerticalAlignment": 1,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 30.0,
+     "Left": 12.0,
+     "Top": 300.0,
+     "Visible": true,
+     "Width": 281.0,
+     "IsEffectiveDelayConstrainer": false,
+     "IsFreezed": false,
+     "Name": "state",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 0.0,
+     "Bindings": {
+      "Text": {
+       "Formula": {
+        "Expression": "isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)), null)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Text"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull(if(isnull([SimCoachOverlay.IsLive], true) = false, if(isnull([SimCoachOverlay.Sentence], '') <> '', [SimCoachOverlay.Sentence], 'SIM COACH CLOSED'), if(isnull([SimCoachOverlay.Recording], true) = false, 'NOT RECORDING', null)))"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     },
+     "TextWrapping": 2,
+     "ShadowBlur": 4,
+     "ShadowColor": "#FF000000"
+    }
+   ],
+   "IsEffectiveDelayConstrainer": true,
+   "MinimumRefreshIntervalMS": 0.0
+  }
+ ],
+ "SnapToGrid": false,
+ "HideLabels": true,
+ "ShowForeground": true,
+ "ForegroundOpacity": 50.0,
+ "ShowBackground": true,
+ "BackgroundOpacity": 50.0,
+ "ShowBoundingRectangles": false,
+ "GridSize": 5,
+ "Images": [],
+ "Metadata": {
+  "Category": "Sim Coach",
+  "Title": "Sim Coach overlay",
+  "Description": "Speed, gear, the corner, the delta and the brake, in the corner of the screen",
+  "Author": "Sim Coach",
+  "ScreenCount": 1.0,
+  "InGameScreensIndexs": [
+   0
+  ],
+  "IdleScreensIndexs": [],
+  "MainPreviewIndex": 0,
+  "IsOverlay": true,
+  "Width": 305.0,
+  "Height": 335.0,
+  "OverlaySizeWarning": false,
+  "MetadataVersion": 2.0,
+  "EnableOnDashboardMessaging": false,
+  "PitScreensIndexs": []
+ },
+ "ShowOnScreenControls": false,
+ "IsOverlay": true,
+ "EnableClickThroughOverlay": true,
+ "EnableOnDashboardMessaging": false
+}

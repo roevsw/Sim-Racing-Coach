@@ -1,0 +1,536 @@
+{
+ "schema": "simcoach.corner-names/1",
+ "game": "AMS2",
+ "track": "ImolaAMS2",
+ "layout": "Imola_GP_2005",
+ "lap_length_m": 4912.52,
+ "source_table": "OpenStreetMap relation 9291096",
+ "source_length_m": 4912.601,
+ "source_url": "https://api.openstreetmap.org/api/0.6/relation/9291096/full.json",
+ "licence": "ODbL 1.0 (c) OpenStreetMap contributors",
+ "direction": "forward",
+ "anchor": {
+  "status": "measured",
+  "method": "curvature cross-correlation for (shift, scale); residual as the distance from the recorded x/z line to the OSM ring under the best rigid 2-D map (closed-form Procrustes in the complex plane, rotation + uniform scale + translation), inliers within 10 m",
+  "scale": 0.993264,
+  "shift_m": 4518.0,
+  "wrap_m": 4879.5,
+  "ring_length_m": 4912.6,
+  "lap_length_m": 4872.9,
+  "rigid_rotation_deg": 0.072,
+  "rigid_scale": 0.998401,
+  "reflected": false,
+  "correlation": 0.7928,
+  "residual_m": {
+   "median": 2.04,
+   "p95": 7.46,
+   "max": 10.0
+  },
+  "frac_within_inlier_m": 0.9374,
+  "window_m": [
+   4745.0,
+   9437.869983206558
+  ],
+  "matched_points": 975
+ },
+ "corners": [
+  {
+   "osm_num": 1,
+   "name": "Tamburello",
+   "section": "Variante Tamburello",
+   "dir": "L",
+   "d0_m": 637.8,
+   "d1_m": 685.7,
+   "apex_d_m": 655.7,
+   "osv_s0_m": 1039.3,
+   "osm_s0_m": 1039.3,
+   "osm_apex_m": 1057.3,
+   "osm_s1_m": 1087.5,
+   "r_min_m": 26.3,
+   "at_junction": false
+  },
+  {
+   "osm_num": 2,
+   "name": "Tamburello",
+   "section": "Variante Tamburello",
+   "dir": "R",
+   "d0_m": 685.7,
+   "d1_m": 781.1,
+   "apex_d_m": 717.4,
+   "osv_s0_m": 1087.5,
+   "osm_s0_m": 1087.5,
+   "osm_apex_m": 1119.5,
+   "osm_s1_m": 1183.6,
+   "r_min_m": 36.7,
+   "at_junction": false
+  },
+  {
+   "osm_num": 3,
+   "name": "Tamburello",
+   "section": "Variante Tamburello",
+   "dir": "L",
+   "d0_m": 781.1,
+   "d1_m": 879.6,
+   "apex_d_m": 854.6,
+   "osv_s0_m": 1183.6,
+   "osm_s0_m": 1183.6,
+   "osm_apex_m": 1257.6,
+   "osm_s1_m": 1282.8,
+   "r_min_m": 52.4,
+   "at_junction": false
+  },
+  {
+   "osm_num": 4,
+   "name": "Villeneuve",
+   "section": "Variante Villeneuve",
+   "dir": "L",
+   "d0_m": 1271.1,
+   "d1_m": 1328.7,
+   "apex_d_m": 1285.0,
+   "osv_s0_m": 1676.9,
+   "osm_s0_m": 1676.9,
+   "osm_apex_m": 1690.9,
+   "osm_s1_m": 1734.9,
+   "r_min_m": 41.5,
+   "at_junction": false
+  },
+  {
+   "osm_num": 5,
+   "name": "Villeneuve",
+   "section": "Variante Villeneuve",
+   "dir": "R",
+   "d0_m": 1328.7,
+   "d1_m": 1404.6,
+   "apex_d_m": 1375.4,
+   "osv_s0_m": 1734.9,
+   "osm_s0_m": 1734.9,
+   "osm_apex_m": 1781.9,
+   "osm_s1_m": 1811.3,
+   "r_min_m": 30.3,
+   "at_junction": false
+  },
+  {
+   "osm_num": 6,
+   "name": "Tosa",
+   "section": "Tosa",
+   "dir": "L",
+   "d0_m": 1606.8,
+   "d1_m": 1722.0,
+   "apex_d_m": 1649.5,
+   "osv_s0_m": 2014.9,
+   "osm_s0_m": 2014.9,
+   "osm_apex_m": 2057.9,
+   "osm_s1_m": 2130.9,
+   "r_min_m": 31.7,
+   "at_junction": false
+  },
+  {
+   "osm_num": 7,
+   "name": "Piratella",
+   "section": "Piratella",
+   "dir": "L",
+   "d0_m": 2241.7,
+   "d1_m": 2370.4,
+   "apex_d_m": 2274.5,
+   "osv_s0_m": 2654.1,
+   "osm_s0_m": 2654.1,
+   "osm_apex_m": 2687.1,
+   "osm_s1_m": 2783.7,
+   "r_min_m": 43.2,
+   "at_junction": false
+  },
+  {
+   "osm_num": 8,
+   "name": "Piratella",
+   "section": "Piratella",
+   "dir": "L",
+   "d0_m": 2370.4,
+   "d1_m": 2523.8,
+   "apex_d_m": 2478.7,
+   "osv_s0_m": 2783.7,
+   "osm_s0_m": 2783.7,
+   "osm_apex_m": 2892.7,
+   "osm_s1_m": 2938.1,
+   "r_min_m": 130.4,
+   "at_junction": false
+  },
+  {
+   "osm_num": 9,
+   "name": "Acque Minerali",
+   "section": "Acque Minerali",
+   "dir": "R",
+   "d0_m": 2670.1,
+   "d1_m": 2747.2,
+   "apex_d_m": 2689.0,
+   "osv_s0_m": 3085.4,
+   "osm_s0_m": 3085.4,
+   "osm_apex_m": 3104.4,
+   "osm_s1_m": 3163.0,
+   "r_min_m": 37.9,
+   "at_junction": false
+  },
+  {
+   "osm_num": 10,
+   "name": "Acque Minerali",
+   "section": "Acque Minerali",
+   "dir": "R",
+   "d0_m": 2747.2,
+   "d1_m": 2833.3,
+   "apex_d_m": 2797.8,
+   "osv_s0_m": 3163.0,
+   "osm_s0_m": 3163.0,
+   "osm_apex_m": 3214.0,
+   "osm_s1_m": 3249.7,
+   "r_min_m": 19.5,
+   "at_junction": false
+  },
+  {
+   "osm_num": 11,
+   "name": "Acque Minerali",
+   "section": "Acque Minerali",
+   "dir": "L",
+   "d0_m": 2833.3,
+   "d1_m": 2888.0,
+   "apex_d_m": 2863.1,
+   "osv_s0_m": 3249.7,
+   "osm_s0_m": 3249.7,
+   "osm_apex_m": 3279.7,
+   "osm_s1_m": 3304.8,
+   "r_min_m": 61.3,
+   "at_junction": false
+  },
+  {
+   "osm_num": 12,
+   "name": "Variante Alta",
+   "section": "Gresini",
+   "dir": "R",
+   "d0_m": 3287.9,
+   "d1_m": 3321.2,
+   "apex_d_m": 3303.8,
+   "osv_s0_m": 3707.4,
+   "osm_s0_m": 3707.4,
+   "osm_apex_m": 3723.4,
+   "osm_s1_m": 3740.9,
+   "r_min_m": 15.2,
+   "at_junction": false
+  },
+  {
+   "osm_num": 13,
+   "name": "Variante Alta",
+   "section": "Gresini",
+   "dir": "L",
+   "d0_m": 3321.2,
+   "d1_m": 3349.1,
+   "apex_d_m": 3334.1,
+   "osv_s0_m": 3740.9,
+   "osm_s0_m": 3740.9,
+   "osm_apex_m": 3753.9,
+   "osm_s1_m": 3769.0,
+   "r_min_m": 14.8,
+   "at_junction": false
+  },
+  {
+   "osm_num": 14,
+   "name": "Rivazza",
+   "section": "Rivazza",
+   "dir": "L",
+   "d0_m": 4048.1,
+   "d1_m": 4143.3,
+   "apex_d_m": 4076.9,
+   "osv_s0_m": 4472.7,
+   "osm_s0_m": 4472.7,
+   "osm_apex_m": 4501.7,
+   "osm_s1_m": 4568.6,
+   "r_min_m": 25.1,
+   "at_junction": false
+  },
+  {
+   "osm_num": 15,
+   "name": "Rivazza",
+   "section": "Rivazza",
+   "dir": "L",
+   "d0_m": 4143.3,
+   "d1_m": 4239.8,
+   "apex_d_m": 4214.8,
+   "osv_s0_m": 4568.6,
+   "osm_s0_m": 4568.6,
+   "osm_apex_m": 4640.6,
+   "osm_s1_m": 4665.7,
+   "r_min_m": 36.4,
+   "at_junction": false
+  },
+  {
+   "osm_num": 16,
+   "name": "Variante Bassa",
+   "section": "Variante Bassa",
+   "dir": "R",
+   "d0_m": 4784.1,
+   "d1_m": 4813.0,
+   "apex_d_m": 4795.9,
+   "osv_s0_m": 267.9,
+   "osm_s0_m": 267.9,
+   "osm_apex_m": 279.8,
+   "osm_s1_m": 297.0,
+   "r_min_m": 9.9,
+   "at_junction": false,
+   "detour": true,
+   "detour_ways": [
+    1025616647,
+    1025616646,
+    176764793
+   ],
+   "detour_length_m": 169.2
+  }
+ ],
+ "sections": [
+  {
+   "name": "Variante Bassa",
+   "osm_name": "Variante Bassa",
+   "d0_m": 4784.1,
+   "d1_m": 4813.0,
+   "names_a_corner": true,
+   "osm_s0_m": 267.9,
+   "osm_s1_m": 297.0,
+   "detour": true,
+   "detour_ways": [
+    1025616647,
+    1025616646,
+    176764793
+   ],
+   "detour_length_m": 169.2
+  },
+  {
+   "name": "Variante Bassa",
+   "osm_name": "Variante Bassa",
+   "d0_m": 4813.0,
+   "d1_m": 4909.7,
+   "names_a_corner": false,
+   "osm_s0_m": 297.0,
+   "osm_s1_m": 394.4,
+   "detour": true,
+   "detour_ways": [
+    1025616647,
+    1025616646,
+    176764793
+   ],
+   "detour_length_m": 169.2
+  },
+  {
+   "name": "Tamburello",
+   "osm_name": "Variante Tamburello",
+   "d0_m": 637.8,
+   "d1_m": 685.7,
+   "names_a_corner": true,
+   "osm_s0_m": 1039.3,
+   "osm_s1_m": 1087.5
+  },
+  {
+   "name": "Tamburello",
+   "osm_name": "Variante Tamburello",
+   "d0_m": 685.7,
+   "d1_m": 781.1,
+   "names_a_corner": true,
+   "osm_s0_m": 1087.5,
+   "osm_s1_m": 1183.6
+  },
+  {
+   "name": "Tamburello",
+   "osm_name": "Variante Tamburello",
+   "d0_m": 781.1,
+   "d1_m": 879.6,
+   "names_a_corner": true,
+   "osm_s0_m": 1183.6,
+   "osm_s1_m": 1282.8
+  },
+  {
+   "name": "Villeneuve",
+   "osm_name": "Variante Villeneuve",
+   "d0_m": 1271.1,
+   "d1_m": 1328.7,
+   "names_a_corner": true,
+   "osm_s0_m": 1676.9,
+   "osm_s1_m": 1734.9
+  },
+  {
+   "name": "Villeneuve",
+   "osm_name": "Variante Villeneuve",
+   "d0_m": 1328.7,
+   "d1_m": 1404.6,
+   "names_a_corner": true,
+   "osm_s0_m": 1734.9,
+   "osm_s1_m": 1811.3
+  },
+  {
+   "name": "Tosa",
+   "osm_name": "Tosa",
+   "d0_m": 1606.8,
+   "d1_m": 1722.0,
+   "names_a_corner": true,
+   "osm_s0_m": 2014.9,
+   "osm_s1_m": 2130.9
+  },
+  {
+   "name": "Piratella",
+   "osm_name": "Piratella",
+   "d0_m": 2241.7,
+   "d1_m": 2370.4,
+   "names_a_corner": true,
+   "osm_s0_m": 2654.1,
+   "osm_s1_m": 2783.7
+  },
+  {
+   "name": "Piratella",
+   "osm_name": "Piratella",
+   "d0_m": 2370.4,
+   "d1_m": 2523.8,
+   "names_a_corner": true,
+   "osm_s0_m": 2783.7,
+   "osm_s1_m": 2938.1
+  },
+  {
+   "name": "Acque Minerali",
+   "osm_name": "Acque Minerali",
+   "d0_m": 2670.1,
+   "d1_m": 2747.2,
+   "names_a_corner": true,
+   "osm_s0_m": 3085.4,
+   "osm_s1_m": 3163.0
+  },
+  {
+   "name": "Acque Minerali",
+   "osm_name": "Acque Minerali",
+   "d0_m": 2747.2,
+   "d1_m": 2833.3,
+   "names_a_corner": true,
+   "osm_s0_m": 3163.0,
+   "osm_s1_m": 3249.7
+  },
+  {
+   "name": "Acque Minerali",
+   "osm_name": "Acque Minerali",
+   "d0_m": 2833.3,
+   "d1_m": 2888.0,
+   "names_a_corner": true,
+   "osm_s0_m": 3249.7,
+   "osm_s1_m": 3304.8
+  },
+  {
+   "name": "Variante Alta",
+   "osm_name": "Gresini",
+   "d0_m": 3287.9,
+   "d1_m": 3321.2,
+   "names_a_corner": true,
+   "osm_s0_m": 3707.4,
+   "osm_s1_m": 3740.9
+  },
+  {
+   "name": "Variante Alta",
+   "osm_name": "Gresini",
+   "d0_m": 3321.2,
+   "d1_m": 3349.1,
+   "names_a_corner": true,
+   "osm_s0_m": 3740.9,
+   "osm_s1_m": 3769.0
+  },
+  {
+   "name": "Rivazza",
+   "osm_name": "Rivazza",
+   "d0_m": 4048.1,
+   "d1_m": 4143.3,
+   "names_a_corner": true,
+   "osm_s0_m": 4472.7,
+   "osm_s1_m": 4568.6
+  },
+  {
+   "name": "Rivazza",
+   "osm_name": "Rivazza",
+   "d0_m": 4143.3,
+   "d1_m": 4239.8,
+   "names_a_corner": true,
+   "osm_s0_m": 4568.6,
+   "osm_s1_m": 4665.7
+  }
+ ],
+ "unnamed_regions": [
+  {
+   "from_m": 0.0,
+   "to_m": 637.8,
+   "why": "no named way in OSM relation 9291096 covers this stretch"
+  },
+  {
+   "from_m": 879.6,
+   "to_m": 1271.1,
+   "why": "no named way in OSM relation 9291096 covers this stretch"
+  },
+  {
+   "from_m": 1404.6,
+   "to_m": 1606.8,
+   "why": "no named way in OSM relation 9291096 covers this stretch"
+  },
+  {
+   "from_m": 1722.0,
+   "to_m": 2241.7,
+   "why": "no named way in OSM relation 9291096 covers this stretch"
+  },
+  {
+   "from_m": 2523.8,
+   "to_m": 2670.1,
+   "why": "no named way in OSM relation 9291096 covers this stretch"
+  },
+  {
+   "from_m": 2888.0,
+   "to_m": 3287.9,
+   "why": "no named way in OSM relation 9291096 covers this stretch"
+  },
+  {
+   "from_m": 3349.1,
+   "to_m": 4048.1,
+   "why": "no named way in OSM relation 9291096 covers this stretch"
+  },
+  {
+   "from_m": 4239.8,
+   "to_m": 4784.1,
+   "why": "no named way in OSM relation 9291096 covers this stretch"
+  },
+  {
+   "from_m": 4909.7,
+   "to_m": 4912.5,
+   "why": "no named way in OSM relation 9291096 covers this stretch"
+  }
+ ],
+ "summary": {
+  "corners": 16,
+  "named_sections": 17,
+  "unnamed_regions": 9,
+  "ring_length_m": 4912.6,
+  "named_arc_fraction": 0.281
+ },
+ "ring": {
+  "nodes": 232,
+  "length_m": 4912.6,
+  "ways": 32,
+  "closed": true,
+  "reversed_ways": 0,
+  "gaps": 3,
+  "start_s_m": 584.1,
+  "pit_on_right": true,
+  "detached_ways": 3,
+  "detours": [
+   {
+    "ways": [
+     1025616647,
+     1025616646,
+     176764793
+    ],
+    "name": "Variante Bassa",
+    "length_m": 169.2,
+    "ring_from_m": 250.5,
+    "ring_to_m": 394.4
+   }
+  ],
+  "detours_refused": []
+ },
+ "relief": {
+  "ring_direction_check": "pit lane on the right of the racing line at the start node"
+ }
+}

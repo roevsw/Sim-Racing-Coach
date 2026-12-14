@@ -1,0 +1,140 @@
+{
+ "schema": "simcoach.osm-tracks/1",
+ "about": "Game track/layout -> OpenStreetMap relation, for automatic corner names. Read by analysis/gazetteer.py (resolution + fetch) and quoted by analysis/names.py when a session's track has no anchored table. Data (c) OpenStreetMap contributors, ODbL 1.0.",
+ "normalise": {
+  "rule": "lowercase; NFKD and drop combining marks; transliterate German umlauts (ue->u, oe->o, ae->a); split camelCase; non-alphanumeric -> space; collapse spaces",
+  "transliteration": {
+   "ue": "u",
+   "oe": "o",
+   "ae": "a",
+   "ss": "ss"
+  },
+  "split_camel_case": true,
+  "drop_tokens": [
+   "circuit",
+   "circuito",
+   "autodromo",
+   "nazionale",
+   "national",
+   "track",
+   "racetrack",
+   "raceway",
+   "speedway",
+   "international",
+   "internazionale",
+   "grand",
+   "prix",
+   "gp",
+   "the",
+   "di",
+   "del",
+   "della",
+   "delle",
+   "dei",
+   "degli",
+   "de",
+   "la",
+   "le",
+   "les",
+   "du",
+   "des",
+   "of",
+   "and",
+   "park",
+   "arena",
+   "layout",
+   "season",
+   "motorsport"
+  ],
+  "drop_token_pattern": "^(19|20)[0-9]{2}$|^24h$|^24hr$|^24hours$|^v[0-9]+$",
+  "min_distinctive_length": 4,
+  "note": "A token is distinctive if it is not in drop_tokens, does not match drop_token_pattern and is at least min_distinctive_length characters long. A relation matches a session when the distinctive tokens of the game's track name plus layout name and the distinctive tokens of the OSM relation name intersect; the entry with the largest intersection wins and a tie is refused rather than guessed."
+ },
+ "relations": [
+  {
+   "osm_type": "relation",
+   "osm_id": 38566,
+   "osm_name": "Nürburgring Nordschleife",
+   "osm_tags": {
+    "route": "road",
+    "name": "Nürburgring Nordschleife",
+    "wikidata": "Q896797"
+   },
+   "source_url": "https://api.openstreetmap.org/api/0.6/relation/38566/full.json",
+   "fetched_utc": "2026-11-29T22:40:00Z",
+   "local_dump": "docs/reference/tools/corners/rel38566.json",
+   "game_tracks": [
+    {
+     "game": "AMS2",
+     "track": "Nurburgring_2020",
+     "layout": "Nordschleife_2025_24hr",
+     "lap_length_m": 25389.48,
+     "ring_direction": "forward",
+     "aliases": {},
+     "table": "nordschleife-2025-24hr-names.json",
+     "note": "The 24 h layout is the OSM ring plus the GP loop, which relation 38566 does not contain; the anchored window is 4351..25052 m of the lap (see the table's anchor block)."
+    }
+   ]
+  },
+  {
+   "osm_type": "relation",
+   "osm_id": 284565,
+   "osm_name": "Autodromo Nazionale di Monza",
+   "osm_tags": {
+    "highway": "raceway",
+    "type": "circuit",
+    "name": "Autodromo Nazionale di Monza",
+    "name:en": "Monza Circuit",
+    "wikidata": "Q171417"
+   },
+   "source_url": "https://api.openstreetmap.org/api/0.6/relation/284565/full.json",
+   "fetched_utc": "2026-11-29T22:41:00Z",
+   "local_dump": "tools/corners/rel284565-monza.json",
+   "game_tracks": [
+    {
+     "game": "AMS2",
+     "track": "Monza",
+     "layout": "Monza_2020",
+     "lap_length_m": 5793.0,
+     "ring_direction": "forward",
+     "aliases": {
+      "Variante del Rettifilo": "Rettifilo",
+      "Variante della Roggia": "Roggia",
+      "Variante Ascari": "Ascari",
+      "Curva Alboreto": "Parabolica"
+     },
+     "table": "monza-2020-corner-names.json",
+     "note": "Drivers say Rettifilo / Roggia / Ascari for the OSM 'Variante ...' names, and Parabolica for 'Curva Alboreto' (renamed 2021). The OSM name stays in 'section', the driver-facing name in 'name'."
+    }
+   ]
+  },
+  {
+   "osm_type": "relation",
+   "osm_id": 9291096,
+   "osm_name": "Autodromo Internazionale Enzo e Dino Ferrari",
+   "osm_tags": {
+    "type": "circuit",
+    "name": "Autodromo Internazionale Enzo e Dino Ferrari"
+   },
+   "source_url": "https://api.openstreetmap.org/api/0.6/relation/9291096/full.json",
+   "fetched_utc": "2026-11-30T01:45:00Z",
+   "local_dump": "tools/corners/rel9291096-imola.json",
+   "game_tracks": [
+    {
+     "game": "AMS2",
+     "track": "ImolaAMS2",
+     "layout": "Imola_GP_2005",
+     "lap_length_m": 4912.52,
+     "ring_direction": "forward",
+     "aliases": {
+      "Variante Tamburello": "Tamburello",
+      "Variante Villeneuve": "Villeneuve",
+      "Gresini": "Variante Alta"
+     },
+     "table": "imolaams2-imola-gp-2005-names.json",
+     "note": "Added on the rig 2026-11-30 (L9). OSM calls Variante Alta 'Gresini' (renamed 2021); drivers say Tamburello / Villeneuve for the 'Variante ...' names."
+    }
+   ]
+  }
+ ]
+}

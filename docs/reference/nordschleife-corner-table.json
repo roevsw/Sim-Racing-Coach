@@ -1,0 +1,712 @@
+{
+ "schema": "simcoach.corner-table/1",
+ "game": "AMS2",
+ "track": "Nuerburgring Nordschleife",
+ "layout_id": "nordschleife-20832",
+ "layout_hash": "edc6357d573ee8b150fba5fa27bc145db8e569c9afb9b96ff0a7322573256705",
+ "direction": "forward",
+ "length_m": 20785.7,
+ "official_length_m": 20832,
+ "provenance": {
+  "source": "OpenStreetMap relation 38566 (route=road, name=Nuerburgring Nordschleife)",
+  "url": "https://api.openstreetmap.org/api/0.6/relation/38566/full.json",
+  "osm_relation": 38566,
+  "licence": "ODbL 1.0",
+  "retrieved": "2026-11-28",
+  "enu_origin": {
+   "lat": 50.3639916,
+   "lon": 6.9625281
+  }
+ },
+ "params": {
+  "ds": 1.0,
+  "smooth_m": 20.0,
+  "kappa_on": 0.006666666666666667,
+  "kappa_off": 0.0033333333333333335,
+  "min_len": 15.0,
+  "merge_gap": 25.0
+ },
+ "anchor": {
+  "name": "Caracciola-Karussell apex",
+  "osm_node": 305793147,
+  "lat": 50.371919,
+  "lon": 6.98599,
+  "s_m": 14250.0,
+  "note": "arc-length s is measured from OSM ring node 6400104603; the offset to the game lap_dist_m origin is measured once from a real lap (see origin_shift_m)"
+ },
+ "origin_shift_m": null,
+ "sections": [
+  {
+   "name": "Antoniusbuche",
+   "s0_m": 491.5,
+   "s1_m": 1395.3
+  },
+  {
+   "name": "Tiergarten",
+   "s0_m": 1395.3,
+   "s1_m": 1685.2
+  },
+  {
+   "name": "Hohenrain",
+   "s0_m": 1685.2,
+   "s1_m": 2073.1
+  },
+  {
+   "name": "T13",
+   "s0_m": 2093.4,
+   "s1_m": 2292.6
+  },
+  {
+   "name": "Sabine-Schmitz-Kurve",
+   "s0_m": 2321.7,
+   "s1_m": 2436.5
+  },
+  {
+   "name": "Hatzenbogen",
+   "s0_m": 2436.5,
+   "s1_m": 2904.5
+  },
+  {
+   "name": "Hatzenbach",
+   "s0_m": 2904.5,
+   "s1_m": 3499.1
+  },
+  {
+   "name": "Hocheichen",
+   "s0_m": 3499.1,
+   "s1_m": 4029.2
+  },
+  {
+   "name": "Quiddelbacher H\u00f6he",
+   "s0_m": 4093.5,
+   "s1_m": 4429.8
+  },
+  {
+   "name": "Flugplatz",
+   "s0_m": 4429.8,
+   "s1_m": 5125.7
+  },
+  {
+   "name": "Schwedenkreuz",
+   "s0_m": 5125.7,
+   "s1_m": 5882.1
+  },
+  {
+   "name": "Aremberg",
+   "s0_m": 5882.1,
+   "s1_m": 6265.1
+  },
+  {
+   "name": "Fuchsr\u00f6hre",
+   "s0_m": 6265.1,
+   "s1_m": 7127.7
+  },
+  {
+   "name": "Adenauer Forst",
+   "s0_m": 7127.7,
+   "s1_m": 7629.7
+  },
+  {
+   "name": "Metzgesfeld",
+   "s0_m": 7629.7,
+   "s1_m": 8338.9
+  },
+  {
+   "name": "Kallenhard",
+   "s0_m": 8338.9,
+   "s1_m": 8855.5
+  },
+  {
+   "name": "Spiegelkurve",
+   "s0_m": 8855.5,
+   "s1_m": 9041.4
+  },
+  {
+   "name": "Dreifach-Rechts",
+   "s0_m": 9041.4,
+   "s1_m": 9381.0
+  },
+  {
+   "name": "Wehrseifen",
+   "s0_m": 9381.0,
+   "s1_m": 9778.7
+  },
+  {
+   "name": "Breidscheid",
+   "s0_m": 9778.7,
+   "s1_m": 10145.9
+  },
+  {
+   "name": "Breidscheid",
+   "s0_m": 10163.7,
+   "s1_m": 10271.8
+  },
+  {
+   "name": "Exm\u00fchle",
+   "s0_m": 10271.8,
+   "s1_m": 10671.1
+  },
+  {
+   "name": "Lauda-Links",
+   "s0_m": 10671.1,
+   "s1_m": 11029.7
+  },
+  {
+   "name": "Bergwerk",
+   "s0_m": 11029.7,
+   "s1_m": 11434.0
+  },
+  {
+   "name": "Senkenlinks",
+   "s0_m": 11434.0,
+   "s1_m": 12101.6
+  },
+  {
+   "name": "Kesselchen",
+   "s0_m": 12101.6,
+   "s1_m": 12887.1
+  },
+  {
+   "name": "Mutkurve",
+   "s0_m": 12887.1,
+   "s1_m": 13266.0
+  },
+  {
+   "name": "Klostertal",
+   "s0_m": 13266.0,
+   "s1_m": 13615.2
+  },
+  {
+   "name": "Steilstrecke",
+   "s0_m": 13615.2,
+   "s1_m": 14148.5
+  },
+  {
+   "name": "Karussell",
+   "s0_m": 14148.5,
+   "s1_m": 14301.4
+  },
+  {
+   "name": "Hohe Acht",
+   "s0_m": 14301.4,
+   "s1_m": 15420.1
+  },
+  {
+   "name": "Hedwigsh\u00f6he",
+   "s0_m": 15420.1,
+   "s1_m": 15576.2
+  },
+  {
+   "name": "Wippermann",
+   "s0_m": 15576.2,
+   "s1_m": 15891.6
+  },
+  {
+   "name": "Eschbach",
+   "s0_m": 15891.6,
+   "s1_m": 16314.6
+  },
+  {
+   "name": "Br\u00fcnnchen",
+   "s0_m": 16314.6,
+   "s1_m": 16802.1
+  },
+  {
+   "name": "Eiskurve",
+   "s0_m": 16802.1,
+   "s1_m": 16987.5
+  },
+  {
+   "name": "Pflanzgarten",
+   "s0_m": 16987.5,
+   "s1_m": 17751.0
+  },
+  {
+   "name": "Sprungh\u00fcgel",
+   "s0_m": 17751.0,
+   "s1_m": 18014.7
+  },
+  {
+   "name": "Stefan-Bellof-S",
+   "s0_m": 18014.7,
+   "s1_m": 18449.7
+  },
+  {
+   "name": "Schwalbenschwanz",
+   "s0_m": 18449.7,
+   "s1_m": 18941.0
+  },
+  {
+   "name": "Mini-Karussell",
+   "s0_m": 18941.0,
+   "s1_m": 19322.0
+  },
+  {
+   "name": "Galgenkopf",
+   "s0_m": 19322.0,
+   "s1_m": 20011.6
+  },
+  {
+   "name": "N\u00fcrburgring Nordschleife",
+   "s0_m": 20011.6,
+   "s1_m": 20039.2
+  },
+  {
+   "name": "D\u00f6ttinger H\u00f6he",
+   "s0_m": 20039.2,
+   "s1_m": 20785.7
+  }
+ ],
+ "corners": [
+  {
+   "num": 1,
+   "dir": "R",
+   "s0_m": 1901.0,
+   "s1_m": 1983.0,
+   "apex_s_m": 1944.0,
+   "r_min_m": 62.1,
+   "section": "Hohenrain"
+  },
+  {
+   "num": 2,
+   "dir": "L",
+   "s0_m": 1997.0,
+   "s1_m": 2049.0,
+   "apex_s_m": 2021.0,
+   "r_min_m": 118.6,
+   "section": "Hohenrain"
+  },
+  {
+   "num": 3,
+   "dir": "R",
+   "s0_m": 2067.0,
+   "s1_m": 2168.0,
+   "apex_s_m": 2110.0,
+   "r_min_m": 60.8,
+   "section": "T13"
+  },
+  {
+   "num": 4,
+   "dir": "L",
+   "s0_m": 2323.0,
+   "s1_m": 2458.0,
+   "apex_s_m": 2384.0,
+   "r_min_m": 43.1,
+   "section": "Sabine-Schmitz-Kurve"
+  },
+  {
+   "num": 5,
+   "dir": "R",
+   "s0_m": 2689.0,
+   "s1_m": 2810.0,
+   "apex_s_m": 2753.0,
+   "r_min_m": 116.6,
+   "section": "Hatzenbogen"
+  },
+  {
+   "num": 6,
+   "dir": "R",
+   "s0_m": 3136.0,
+   "s1_m": 3275.0,
+   "apex_s_m": 3178.0,
+   "r_min_m": 73.4,
+   "section": "Hatzenbach"
+  },
+  {
+   "num": 7,
+   "dir": "L",
+   "s0_m": 3302.0,
+   "s1_m": 3355.0,
+   "apex_s_m": 3329.0,
+   "r_min_m": 139.2,
+   "section": "Hatzenbach"
+  },
+  {
+   "num": 8,
+   "dir": "R",
+   "s0_m": 3377.0,
+   "s1_m": 3428.0,
+   "apex_s_m": 3404.0,
+   "r_min_m": 123.9,
+   "section": "Hatzenbach"
+  },
+  {
+   "num": 9,
+   "dir": "L",
+   "s0_m": 3444.0,
+   "s1_m": 3531.0,
+   "apex_s_m": 3480.0,
+   "r_min_m": 73.4,
+   "section": "Hatzenbach"
+  },
+  {
+   "num": 10,
+   "dir": "R",
+   "s0_m": 3605.0,
+   "s1_m": 3711.0,
+   "apex_s_m": 3665.0,
+   "r_min_m": 67.8,
+   "section": "Hocheichen"
+  },
+  {
+   "num": 11,
+   "dir": "L",
+   "s0_m": 3728.0,
+   "s1_m": 3812.0,
+   "apex_s_m": 3762.0,
+   "r_min_m": 98.7,
+   "section": "Hocheichen"
+  },
+  {
+   "num": 12,
+   "dir": "R",
+   "s0_m": 4446.0,
+   "s1_m": 4528.0,
+   "apex_s_m": 4486.0,
+   "r_min_m": 135.2,
+   "section": "Flugplatz"
+  },
+  {
+   "num": 13,
+   "dir": "R",
+   "s0_m": 5965.0,
+   "s1_m": 6156.0,
+   "apex_s_m": 6054.0,
+   "r_min_m": 61.1,
+   "section": "Aremberg"
+  },
+  {
+   "num": 14,
+   "dir": "R",
+   "s0_m": 7197.0,
+   "s1_m": 7297.0,
+   "apex_s_m": 7253.0,
+   "r_min_m": 92.7,
+   "section": "Adenauer Forst"
+  },
+  {
+   "num": 15,
+   "dir": "L",
+   "s0_m": 7316.0,
+   "s1_m": 7418.0,
+   "apex_s_m": 7378.0,
+   "r_min_m": 61.3,
+   "section": "Adenauer Forst"
+  },
+  {
+   "num": 16,
+   "dir": "R",
+   "s0_m": 7428.0,
+   "s1_m": 7534.0,
+   "apex_s_m": 7466.0,
+   "r_min_m": 58.9,
+   "section": "Adenauer Forst"
+  },
+  {
+   "num": 17,
+   "dir": "L",
+   "s0_m": 8099.0,
+   "s1_m": 8219.0,
+   "apex_s_m": 8160.0,
+   "r_min_m": 132.6,
+   "section": "Metzgesfeld"
+  },
+  {
+   "num": 18,
+   "dir": "L",
+   "s0_m": 8306.0,
+   "s1_m": 8419.0,
+   "apex_s_m": 8368.0,
+   "r_min_m": 66.2,
+   "section": "Kallenhard"
+  },
+  {
+   "num": 19,
+   "dir": "R",
+   "s0_m": 8438.0,
+   "s1_m": 8506.0,
+   "apex_s_m": 8465.0,
+   "r_min_m": 135.9,
+   "section": "Kallenhard"
+  },
+  {
+   "num": 20,
+   "dir": "R",
+   "s0_m": 8585.0,
+   "s1_m": 8739.0,
+   "apex_s_m": 8665.0,
+   "r_min_m": 51.2,
+   "section": "Kallenhard"
+  },
+  {
+   "num": 21,
+   "dir": "L",
+   "s0_m": 8892.0,
+   "s1_m": 8979.0,
+   "apex_s_m": 8943.0,
+   "r_min_m": 111.0,
+   "section": "Spiegelkurve"
+  },
+  {
+   "num": 22,
+   "dir": "R",
+   "s0_m": 9111.0,
+   "s1_m": 9329.0,
+   "apex_s_m": 9221.0,
+   "r_min_m": 118.2,
+   "section": "Dreifach-Rechts"
+  },
+  {
+   "num": 23,
+   "dir": "R",
+   "s0_m": 9479.0,
+   "s1_m": 9532.0,
+   "apex_s_m": 9510.0,
+   "r_min_m": 147.4,
+   "section": "Wehrseifen"
+  },
+  {
+   "num": 24,
+   "dir": "L",
+   "s0_m": 9547.0,
+   "s1_m": 9648.0,
+   "apex_s_m": 9599.0,
+   "r_min_m": 39.5,
+   "section": "Wehrseifen"
+  },
+  {
+   "num": 25,
+   "dir": "R",
+   "s0_m": 9660.0,
+   "s1_m": 9740.0,
+   "apex_s_m": 9688.0,
+   "r_min_m": 100.5,
+   "section": "Wehrseifen"
+  },
+  {
+   "num": 26,
+   "dir": "L",
+   "s0_m": 10044.0,
+   "s1_m": 10242.0,
+   "apex_s_m": 10103.0,
+   "r_min_m": 66.5,
+   "section": "Breidscheid"
+  },
+  {
+   "num": 27,
+   "dir": "R",
+   "s0_m": 10267.0,
+   "s1_m": 10374.0,
+   "apex_s_m": 10313.0,
+   "r_min_m": 67.4,
+   "section": "Exm\u00fchle"
+  },
+  {
+   "num": 28,
+   "dir": "R",
+   "s0_m": 11025.0,
+   "s1_m": 11245.0,
+   "apex_s_m": 11126.0,
+   "r_min_m": 61.0,
+   "section": "Bergwerk"
+  },
+  {
+   "num": 29,
+   "dir": "L",
+   "s0_m": 12975.0,
+   "s1_m": 13121.0,
+   "apex_s_m": 13019.0,
+   "r_min_m": 140.9,
+   "section": "Mutkurve"
+  },
+  {
+   "num": 30,
+   "dir": "R",
+   "s0_m": 13705.0,
+   "s1_m": 13903.0,
+   "apex_s_m": 13780.0,
+   "r_min_m": 49.1,
+   "section": "Steilstrecke"
+  },
+  {
+   "num": 31,
+   "dir": "L",
+   "s0_m": 14136.0,
+   "s1_m": 14311.0,
+   "apex_s_m": 14227.0,
+   "r_min_m": 34.6,
+   "section": "Karussell"
+  },
+  {
+   "num": 32,
+   "dir": "L",
+   "s0_m": 14688.0,
+   "s1_m": 14764.0,
+   "apex_s_m": 14724.0,
+   "r_min_m": 139.2,
+   "section": "Hohe Acht"
+  },
+  {
+   "num": 33,
+   "dir": "L",
+   "s0_m": 14910.0,
+   "s1_m": 15001.0,
+   "apex_s_m": 14963.0,
+   "r_min_m": 103.9,
+   "section": "Hohe Acht"
+  },
+  {
+   "num": 34,
+   "dir": "R",
+   "s0_m": 15022.0,
+   "s1_m": 15105.0,
+   "apex_s_m": 15058.0,
+   "r_min_m": 101.3,
+   "section": "Hohe Acht"
+  },
+  {
+   "num": 35,
+   "dir": "R",
+   "s0_m": 15153.0,
+   "s1_m": 15288.0,
+   "apex_s_m": 15220.0,
+   "r_min_m": 71.9,
+   "section": "Hohe Acht"
+  },
+  {
+   "num": 36,
+   "dir": "R",
+   "s0_m": 15482.0,
+   "s1_m": 15571.0,
+   "apex_s_m": 15530.0,
+   "r_min_m": 139.5,
+   "section": "Hedwigsh\u00f6he"
+  },
+  {
+   "num": 37,
+   "dir": "L",
+   "s0_m": 15604.0,
+   "s1_m": 15708.0,
+   "apex_s_m": 15647.0,
+   "r_min_m": 130.5,
+   "section": "Wippermann"
+  },
+  {
+   "num": 38,
+   "dir": "R",
+   "s0_m": 15733.0,
+   "s1_m": 15815.0,
+   "apex_s_m": 15768.0,
+   "r_min_m": 105.2,
+   "section": "Wippermann"
+  },
+  {
+   "num": 39,
+   "dir": "R",
+   "s0_m": 15902.0,
+   "s1_m": 16034.0,
+   "apex_s_m": 15969.0,
+   "r_min_m": 95.9,
+   "section": "Eschbach"
+  },
+  {
+   "num": 40,
+   "dir": "L",
+   "s0_m": 16133.0,
+   "s1_m": 16321.0,
+   "apex_s_m": 16195.0,
+   "r_min_m": 77.2,
+   "section": "Eschbach"
+  },
+  {
+   "num": 41,
+   "dir": "R",
+   "s0_m": 16348.0,
+   "s1_m": 16460.0,
+   "apex_s_m": 16400.0,
+   "r_min_m": 67.5,
+   "section": "Br\u00fcnnchen"
+  },
+  {
+   "num": 42,
+   "dir": "R",
+   "s0_m": 16546.0,
+   "s1_m": 16700.0,
+   "apex_s_m": 16619.0,
+   "r_min_m": 65.1,
+   "section": "Br\u00fcnnchen"
+  },
+  {
+   "num": 43,
+   "dir": "L",
+   "s0_m": 16828.0,
+   "s1_m": 16944.0,
+   "apex_s_m": 16894.0,
+   "r_min_m": 66.8,
+   "section": "Eiskurve"
+  },
+  {
+   "num": 44,
+   "dir": "R",
+   "s0_m": 17441.0,
+   "s1_m": 17622.0,
+   "apex_s_m": 17487.0,
+   "r_min_m": 103.3,
+   "section": "Pflanzgarten"
+  },
+  {
+   "num": 45,
+   "dir": "L",
+   "s0_m": 17668.0,
+   "s1_m": 17746.0,
+   "apex_s_m": 17706.0,
+   "r_min_m": 147.2,
+   "section": "Pflanzgarten"
+  },
+  {
+   "num": 46,
+   "dir": "R",
+   "s0_m": 18647.0,
+   "s1_m": 18772.0,
+   "apex_s_m": 18719.0,
+   "r_min_m": 118.8,
+   "section": "Schwalbenschwanz"
+  },
+  {
+   "num": 47,
+   "dir": "L",
+   "s0_m": 18818.0,
+   "s1_m": 18955.0,
+   "apex_s_m": 18887.0,
+   "r_min_m": 81.6,
+   "section": "Schwalbenschwanz"
+  },
+  {
+   "num": 48,
+   "dir": "L",
+   "s0_m": 19059.0,
+   "s1_m": 19280.0,
+   "apex_s_m": 19128.0,
+   "r_min_m": 54.0,
+   "section": "Mini-Karussell"
+  },
+  {
+   "num": 49,
+   "dir": "R",
+   "s0_m": 19449.0,
+   "s1_m": 19597.0,
+   "apex_s_m": 19492.0,
+   "r_min_m": 111.2,
+   "section": "Galgenkopf"
+  },
+  {
+   "num": 50,
+   "dir": "R",
+   "s0_m": 19638.0,
+   "s1_m": 19844.0,
+   "apex_s_m": 19743.0,
+   "r_min_m": 146.8,
+   "section": "Galgenkopf"
+  }
+ ]
+}

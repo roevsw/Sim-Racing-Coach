@@ -1,0 +1,218 @@
+# The overlay's formulas — what each form means, and what it does with no value
+
+The two Dash Studio overlays in `simhub/overlay/` are JSON whose visible behaviour is a set of strings
+that SimHub evaluates. This page is the catalogue of those strings: the forms the files are written
+in, what the driver sees for each, and — the part that v0.4.0 got wrong twice — what happens when the
+value the formula reads is not there.
+
+The catalogue is not prose alone. Every form below is a function in `tools/overlay/formulas.py`, every
+row of the table is a test case in `tests/test_overlay_expressions.py`, and the dialect those tests
+evaluate the formulas with is `tools/overlay/ncalc.py`:
+
+```
+python -m pytest tests/test_overlay_expressions.py        # what every formula in every file shows
+python tools/overlay/ncalc.py --check simhub/overlay/*.djson   # the same, printed for reading
+python tools/overlay/ncalc.py "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+```
+
+# 1. The three rules the rig paid for
+
+**v0.4.0's two defects, and the state that hid them.** Both were in an element whose value was not
+there yet, which is the one state nobody photographs on the rig:
+
+| the file said | what it meant | why it looked right | the fix |
+| --- | --- | --- | --- |
+| `isnull([BrakeInM], null)` bound to **Visible** | the *value*, not a yes or a no | with a distance present it is a number, and a number reads as "show" | `!isnull([BrakeInM])` |
+| `if([CornerDirection] = 'L', '◄', '►')` | always `►` | a left-hander does draw an arrow | `[CornerDirection] = 'left'` |
+
+The first is the whole reason `isnull` has to be read carefully: **one argument asks, two arguments
+replace.** `isnull(x)` is a yes/no — "is this unknown?". `isnull(x, fallback)` is a coalesce — "this,
+or else that". They look like the same function and mean different things, and both are in the shipped
+files, correctly, in different places:
+
+```
+isnull([DataCorePlugin.GameData.NewData.SpeedKmh], null)    -- a value: the speed, or nothing
+!isnull([SimCoachOverlay.BrakeInM])                         -- a yes/no: is there a distance?
+```
+
+**The second rule: numbers are null when unknown, words are the word `unknown`.** The plugin decides
+which, before the overlay ever sees it (`simhub/OverlaySnapshot.cs`, `simhub/OverlayText.cs`):
+
+* `Number()`, `Whole()` and `Flag()` return `null` when Sim Coach has nothing — those are the values
+  tested with `!isnull([X])`;
+* `Word()` returns `OverlayText.Unknown`, the string `"unknown"`, and **never a null** — so `!isnull`
+  on a word is always true, and the word's presence test is the sentinel comparison:
+  `isnull([X], 'unknown') != 'unknown'`.
+
+Bind `!isnull` to a word's `Visible` and the element is drawn for ever, saying `unknown` in the middle
+of the screen. That is the third defect waiting to happen, and nothing in the file says which kind of
+value a name is — which is why `tools/overlay/samples.py` records the kind of every name the plugin
+publishes, and the test checks that list against the C# `Attach(...)` calls.
+
+**The third rule: a word is compared with the word that arrives.** `analysis/names.py` normalises a
+corner table's handedness to `"left"` or `"right"` (`_direction`: `if text in {"l", "left"} return
+"left"`), and `core/overlay_feed.py` sends that field as `direction`. The arrow compares `'left'`.
+
+# 2. The dialect
+
+`tools/overlay/ncalc.py` reads the subset of SimHub's NCalc the overlays use. It is not SimHub's
+NCalc; it is written from the shipped files and from the expressions in the driver's own SimHub 9.13
+overlay (its sources came from the driver as a zip with `simhub-kit/` inside it, and the SimHUD
+`.djson` beside it).
+
+| in the dialect | meaning |
+| --- | --- |
+| `[Name.With.Dots]` | one value, as the dashboard names it: `[SimCoachOverlay.DeltaBest]`, `[DataCorePlugin.GameData.NewData.Gear]` |
+| `'text'` | a string; no escape for an apostrophe, and none is needed |
+| `true` `false` `null` | the three constants |
+| `+ - * / %` | arithmetic; `+` beside a string is concatenation, as in C# |
+| `= == != <> < <= > >=` | comparison; `=` and `<>` are NCalc's spellings and are used in the shipped files |
+| `and or && \|\| ! not` | logic; `!` binds tightest, `and` before `or` |
+| `isnull(a)` / `isnull(a, b)` | is it unknown / this or else that — the distinction above |
+| `if(c, a, b)` | choose; only the chosen branch is evaluated |
+| `round(x, n)` | .NET `Math.Round`: a tie goes to the even digit |
+| `abs`, `min`, `max` | as named; `min`/`max` take any number of arguments |
+| `format(x, pattern)` | .NET custom number formatting: `''`, `'0'`, `'0.0'`, `'0.00'`, `'+0.00;-0.00'` |
+| `blink(name, periodMs, value)` | a flash: SimHub alternates `value` on the period. Modelled here as `value`; the alternation is SimHub's |
+
+Refused by name, with the reason, rather than silently given a value: `changed`, `inertia`,
+`isincreasing`, `repeatindex`, `in`, `right`, `toshorttime`, `secondstotimespan`, `timespantoseconds`,
+`pow`, `exp`, `log`, `prop`, `contains`, `startswith` — all of them real SimHub functions, none of them
+used by these overlays, and each one a way to be wrong quietly if it were guessed at. Two expressions
+in the driver's own HUD are JavaScript (`var … ; return …`) and `$prop(...)` is not a value here.
+
+**Where this could differ from SimHub, and why no form depends on it.** `if` is lazy here *and* every
+function returns nothing for nothing, so a form gives the same answer either way. Arithmetic on an
+unknown value gives nothing rather than throwing. A tie in `round` and a tie in `format` break in
+different directions in .NET (to even, and away from zero), and that is implemented as such; no form
+rounds a distance or a speed at exactly .5. The last digit of a raw `double` turned into text is .NET
+Framework's own business, and no `Text` binding returns a raw double — the test refuses one.
+
+# 3. The catalogue
+
+Every row is `formulas.<function>`; "with the value" and "with no value" are what the binding shows,
+evaluated by the test in both states.
+
+| form | binds | with the value | with no value | what it means |
+| --- | --- | --- | --- | --- |
+| a number, or nothing (`value_or_nothing`) | `Text` | `45.6` | *(nothing)* | the value the plugin sent, and the empty string when it sent none |
+| a whole number and a unit (`number_with_unit`) | `Text` | `46 m` | *(nothing)* | the distance rounded to whole metres |
+| a whole number with the unit in its label (`rounded_number`) | `Text` | `46` | *(nothing)* | whole metres, the unit written once in the label beside it |
+| the speed, rounded, with no decimal point (`whole_number`) | `Text` | `87` | *(nothing)* | whole km/h, so a paused game's last digit cannot flicker |
+| a number the binding formats (`value_or_nothing` + `FormatString`) | `Text` | `-1.23` | *(nothing)* | the raw gap, signed and rounded by `+0.00;-0.00` |
+| a fixed word (`fixed_word`) | `Text` | `BRAKE IN` | `BRAKE IN` | a label: a constant, drawn whatever the state of the world is |
+| is the value there (`is_known`) | `Visible` | shown | hidden | a number's or a flag's yes/no |
+| is the word known (`word_is_known`) | `Visible` | shown | hidden | a word's yes/no: hidden while the plugin is still sending the sentinel |
+| is the flag on (`flag_is_on`) | `Visible` | shown | hidden | a switch: shown while true, hidden when false *or* unknown |
+| a prefix and a value (`prefix_and_value`) | `Text` | `=>3` | *(nothing)* | the arrow and the gear, and nothing at all when there is no hint |
+| which way the corner turns (`arrow_towards`) | `Text` | `◄` | *(nothing)* | a left arrow for a left-hander — the word compared is `'left'` |
+| the word itself, sentinel and all (`value_or_nothing`) | `Text` | `brake late, turn in` | `unknown` | a word as it comes — only ever behind a words test |
+| metres to the entry, then to the exit (`distance_to_corner`) | `Text` | `120 m` | *(nothing)* | one distance from a long way out to the exit |
+| metres to the exit once inside the corner (same) | `Text` | `210 m` | *(nothing)* | the entry distance is negative inside, so the exit is shown |
+| a rail as long as the gap (`delta_rail_width`) | `Width` | 132 | 4 | the size of the gap, 4 px at nil and full at the limit |
+| a rail that fills as the corner comes (`brake_rail_width`) | `Width` | 178.176 | 4 | empty at the braking point, full 150 m before it |
+| a flash on a flag that is on (`flash_while`) | `Visible` | shown | hidden | SimHub alternates it; the test proves the data, not the timing |
+| SimHub's own blink switch (`blink_value`) | `BlinkEnabled` | `1` | `0` | the element flashes while this is not zero; a missing flag reads as zero |
+| is the pit limiter on (`flag_is_on`) | `Visible` | shown | hidden | SimHub's own switch: shown while it is on |
+| a mark's row (`pixel_or`) | `Top` | `12` | `-20` | the row Sim Coach published for one column of the strip's trace, and a row above the strip when that column has no value |
+| the bright part of a mark inside its rim (`pixel_or` with `inset_px`) | `Top` | `13` | `-19` | the same row one pixel lower: the colour sits inside the near-black rim whose top row the feed publishes |
+| a pedal's bar (`pedal_bar_width`) | `Width` | `126` | `2` | SimHub's pedal as a length: a 2 px sliver at rest, full at 100 % |
+| where on the LED ramp the car is (`led_stage`) | `FillColor` | `0.9` | `0` | the map's dots: white below the car's first shift light, azure at it, yellow at its second |
+| the pit lane's two colours (`led_stage`) | `FillColor` | `1.4` | `1.4` | in the pit lane the same dots alternate between the blue and the yellow stop |
+| the driver should have shifted (`led_shift_now`) | `Visible` | shown | hidden | at the second shift light or the red line, and never in the pit lane |
+| the flash switch for that yes (`blink_switch`) | `BlinkEnabled` | `1` | `0` | the red LED flashes rather than sitting still |
+
+Two of these are here for the driver's newer requests and are not yet in a shipped file — the flash
+and the pit forms — because the values they read are being added on the Sim Coach side first, or
+measured on the drives. The forms are tested; the data is the rig's to show.
+
+**Two ways to flash, both of them in the driver's own HUD.** `blink(Redline, 250, <condition>)` inside a
+formula, bound there to a colour; and `BlinkEnabled` with a 0/1 formula, which flashes the whole
+element — the driver's HUD does that three times, on `Flag_Checkered`, `iRacing_Flags_Furled` and
+`CarSettings_FuelAlertActive`. Either route reads the same data underneath, and either way the period
+is SimHub's. `blink_value`'s row is the one place the two-argument `isnull` is the *right* form:
+`isnull([X], 0)` means "the flag, or zero", and zero is exactly "off" for a switch. It is still the
+wrong shape for `Visible`, where "off" and "unknown" are different states.
+
+# 4. What each element shows
+
+The known state is `tools/overlay/samples.py`'s `KNOWN`: Sim Coach live and recording, the car 120.4 m
+from a left-hander's entry, 1.234 s ahead of the reference. `tests/test_overlay_expressions.py`'s
+`MEANING` table has one row per line here, plus the rows where a value is absent and the edges of the
+three braking windows.
+
+| file | element | binds | shows | why |
+| --- | --- | --- | --- | --- |
+| tower | `speed label` | `Text` | `KM/H` | a label, not a value |
+| tower | `speed` | `Text` | `87` | request 6: whole km/h |
+| tower | `gear label` | `Text` | `GEAR` | |
+| tower | `gear` | `Text` | `3` | SimHub's own gear, as it comes |
+| tower | `gear cue` | `Text` | `=>3` | the hint is the coach's rule, prefixed |
+| tower | `corner plate` | `Visible` | hidden with no word | a corner that is not known draws no plate |
+| tower | `corner arrow` | `Text` | `◄` | the word compared is `'left'` |
+| tower | `corner name` | `Text` | `Adenauer Forst` | |
+| tower | `corner distance` | `Text` | `120 m` | approaching: metres to the entry; inside: to the exit |
+| tower | `corner speed` | `Text` | `89 km/h` | the reference's entry speed, rounded |
+| tower | `delta` | `Text` | `-1.23` | signed and rounded by the binding's `FormatString` |
+| tower | `delta rail` | `Width` | 132 | 1.234 s × 150 px/s, over the 132 px limit |
+| tower | `brake label` | `Text` | `BRAKE` | |
+| tower | `brake distance` | `Text` | `46 m` | |
+| tower | `brake plate` | `Visible` | shown | its window: −1 m past the point to no upper limit |
+| tower | `brake rail` | `Width` | 178.176 | fills as the point comes closer; window 0…90 m |
+| tower | `state` | `Text` | *(nothing)* | live and recording: nothing to say |
+| strip | `trace live 1`…`trace live 18`, `trace live rim 1`… | `Top`, `Visible` | a row from `TraceLive1`… | this lap's speed at each column's own place on the road: the row Sim Coach published, and hidden in a column it has no value for |
+| strip | `trace reference …` | `Top`, `Visible` | a row from `TraceRef1`… | the reference lap's speed at the same places — the lap the driver chose on the page |
+| strip | `pedal throttle bar` | `Width`, `Visible` | 126 of 150 | SimHub's own throttle, as a length; `pedal brake bar` and `pedal clutch bar` are the same form on their own pedal |
+| strip | `corner note` | `Text` | `brake late, turn in` | a word, behind a words test |
+| strip | `delta` | `Text` | `-1.23` | |
+| strip | `delta rail` | `Width` | 126 | the same gap, 120 px/s, 126 px limit |
+| strip | `brake label` | `Text` | `BRAKE IN` | |
+| strip | `brake distance` | `Text` | `46` | the unit is in the label |
+| strip | `brake plate` | `Visible` | shown | its window starts at the point itself (0 m) |
+| strip | `state` | `Text` | `SIM COACH CLOSED` with the plugin absent | the strip falls back to `IsLive = false` |
+
+The strip has drawn **no speed number and no gear number** since v0.4.2: the left of it is the trace
+and the three pedals, and a number the game already shows on the wheel was the least of what that strip
+had room for. The tower keeps both, and its rows above are unchanged. `Top` is a binding the shipped
+files did not use before the trace; installed dashboards do — the driver's own HUD binds it on five
+charts and a dial, and the map overlay binds `Left` and `Top` on its two dots.
+**The map's LEDs are the same machinery, with a colour binding.** `Sim Coach map.djson` binds each
+outline dot's `FillColor` in **mode 4** — SimHub's colour fade, which the driver's own HUD uses 30
+times — and drives it with `led_stage`: one number that says where on a three-stop ramp the car is
+(white, azure, yellow). Red is not on that ramp: it is a second, plain-red ellipse over the same dot,
+shown while `led_shift_now` is true and flashed by a stored `BlinkEnabled`, which is how the installed
+dashboards flash an element. So the four colours the driver asked for cost one expression per dot and
+two items, and the flash's timing is SimHub's, as it is for every other flash in these files. What the
+numbers are, state by state, is in `tests/test_simhub_leds.py`; what the colours look like is
+`tools/overlay/map_proof.py`, which draws them from the file's own stops.
+
+**One difference between the two files, recorded rather than tidied.** The tower's guard is
+`isnull([IsLive], true) = false` and the strip's is `isnull([IsLive], false) = false`. With the plugin
+not loaded at all, the tower reads `true`, says nothing, and leaves speed, gear and no notice; the
+strip reads `false` and says `SIM COACH CLOSED`. If the tower should speak too, the word to change is
+that `true`, in both of its `isnull([IsLive], …)` guards. `test_the_tower_says_nothing_when_the_plugin
+_is_not_loaded_and_the_strip_does` is the row that says so.
+
+# 5. Adding an element, or a form
+
+1. If the value is new on the Sim Coach side, it has to be attached by the plugin
+   (`simhub/SimCoachOverlay.cs`, `Attach("Name", …)`) and recorded in
+   `tools/overlay/samples.py` with its kind — a `number`, a `flag` or a `word`. The test compares that
+   list with the C# `Attach(...)` calls and fails if they disagree, because a name the plugin does not
+   publish reads as null for ever and its element never appears.
+2. Write the formula as a `formulas.py` function, not as a literal in the generator. If it is a new
+   shape, add a row to `formulas.FORMS` with what it shows with the value and with none.
+3. `test_every_shipped_formula_is_a_form_from_the_catalogue` will name any formula that is not one of
+   the catalogue's forms. An expression written once, by hand, goes in that test's `BESPOKE` set with a
+   reason and a meaning-table row — the sentence about Sim Coach itself and the three braking windows
+   are the only two there today.
+4. Add the element's meaning to the `MEANING` table: what it shows in a named state, and why.
+5. Run the deck: `python -m pytest tests/test_overlay_expressions.py`.
+
+# 6. What these checks cannot tell you
+
+That SimHub evaluates a formula the way `tools/overlay/ncalc.py` does (the dialect is written from the
+files and from the driver's own overlay, not from SimHub's source, which this project does not have);
+that an element is where it looks right, that a font is legible, that a flash really alternates at the
+period it was given, or that a pit flag from AMS2 is set when the car is in the pit lane. Those are
+rig steps, in `RIG-STEPS.md`, and this page is what the rig's numbers are compared against.

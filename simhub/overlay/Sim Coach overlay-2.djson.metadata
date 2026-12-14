@@ -1,0 +1,19 @@
+{
+  "Category": "Sim Coach",
+  "Title": "Sim Coach overlay (strip)",
+  "Description": "Live inputs and speed: clutch, brake and throttle bars, and continuous lines of the pedals and of this lap's speed over the reference lap's.",
+  "Author": "Sim Coach",
+  "ScreenCount": 1.0,
+  "InGameScreensIndexs": [
+    0
+  ],
+  "IdleScreensIndexs": [],
+  "MainPreviewIndex": 0,
+  "IsOverlay": true,
+  "Width": 640.0,
+  "Height": 64.0,
+  "OverlaySizeWarning": false,
+  "MetadataVersion": 2.0,
+  "EnableOnDashboardMessaging": false,
+  "PitScreensIndexs": []
+}

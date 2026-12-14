@@ -1,0 +1,160 @@
+# What this release changed, as the tests that cover it - shipped, because the rig has no .git.
+# Generated: `python tools/rig_set.py --changed REVS --write`. Do not edit by hand.
+#
+# 135 test file(s) - every covering file except the one named below - 2500 s of
+# measured test time on the machine in tests/rig-set-durations.json. Nothing is left out
+# for time (v0.3.35): a covering file that does not run is a test that cannot fail.
+# From: git diff 36d9a2b --name-only, 61 file(s).
+# Budget: 10 minutes (`--budget-min`) - a warning point, not a
+# cut: 40 file(s) are past it and all of them are listed below.
+#
+# tests/test_parallel_selection.py is left out on purpose: it starts pytest on this list, so shipping it here would
+# collect it, start pytest on the list, collect it again - recursion with no end.
+#
+# Run it - both arms, one command, no .git needed. **N is a call-time choice**:
+# `--jobs auto` is the default (one worker a core); 1, 2, 4, 6 or 8 name the same
+# tests and compare the same answers, only the wall clock moves. 4, 6 and 8 on the
+# rig (8 cores, 16 threads, 32 GB) are the three worth timing.
+#   python tools/rig_set.py --changed --from-file tests/changed-v0.3.35.txt --run --jobs N
+# That is `-n N --dist loadfile -m 'not load'` over this list (a file stays in one process,
+# which is what the per-file seconds above assume), then the load-marked tests serially:
+# they measure the machine, so they must not share it.
+# By hand the same two arms are:
+#   python -m pytest -q -n N --dist loadfile -m 'not load' <the test files below>
+#   python -m pytest -q -m load <only the files that carry a load test>
+
+tests/test_facts_records.py
+tests/test_fixture_costs.py
+tests/test_g45_alone_twin.py
+tests/test_drive_twin.py
+tests/test_verdict_store.py
+tests/test_parallel_claims.py
+tests/test_ports.py
+tests/test_shared_drives.py
+tests/test_v0335_repair_moment.py
+tests/test_v0335_repair_once.py
+tests/test_v0335_store_identity.py
+tests/test_v0335_verdict_store.py
+tests/test_recover_empty.py
+tests/test_memory.py
+tests/test_lazy_line.py
+tests/test_simhub_audit.py
+tests/test_g38_gears.py
+tests/test_offtrack.py
+tests/test_live_page.py
+tests/test_g56_windows.py
+tests/test_win32_fake.py
+tests/test_win32_audit.py
+tests/test_g21_live_map.py
+tests/test_g48_band_hairpin.py
+tests/test_real_drives.py
+tests/test_facts_version.py
+tests/test_g27_replay_no_gap.py
+tests/test_l18_part_lap_best.py
+tests/test_g24_wheel_grows.py
+tests/test_g18_logo.py
+tests/test_l14_page_scripts.py
+tests/test_suite_budget.py
+tests/test_g25_best_lap.py
+tests/test_g21_waterfall_motion.py
+tests/test_g21_waiting.py
+tests/test_g21_report_motion.py
+tests/test_g21_linked_cursor.py
+tests/test_gap_evidence.py
+tests/test_session_end.py
+tests/test_g19_page_paths.py
+tests/test_names.py
+tests/test_damaged_stream.py
+tests/test_g21_graphs_motion.py
+tests/test_g41_own_folders.py
+tests/test_g21_history_logo.py
+tests/test_no_window.py
+tests/test_g21_motion.py
+tests/test_g2b_gain_map.py
+tests/test_lap_pauses.py
+tests/test_tabs.py
+tests/test_g8_leftover.py
+tests/test_store_formats.py
+tests/test_simhub.py
+tests/test_g56_stats.py
+tests/test_g35_g36_page_fixes.py
+tests/test_g8.py
+tests/test_g33_pbcompare.py
+tests/test_l16_l17_rig_fixes.py
+tests/test_laps_read.py
+tests/test_g48_joins_step.py
+tests/test_isolation.py
+tests/test_k1_facts.py
+tests/test_page.py
+tests/test_l21_streamless.py
+tests/test_g54_ideal_deferred.py
+tests/test_g10a_session_tab.py
+tests/test_speed_budget.py
+tests/test_simhub_reference.py
+tests/test_g56_deferral.py
+tests/test_g1b_add_track.py
+tests/test_what_happened.py
+tests/test_record.py
+tests/test_f4_crossing_row.py
+tests/test_g48_band_counters.py
+tests/test_g7_lap_cut.py
+tests/test_g33_pb.py
+tests/test_g56_frame_meta.py
+tests/test_g21_session_motion.py
+tests/test_g33_placement.py
+tests/test_frame_cost.py
+tests/test_lap_typing.py
+tests/test_g54_warm_claim.py
+tests/test_second_screen.py
+tests/test_manage.py
+tests/test_history_cost.py
+tests/test_g40b_lines_gain_pb.py
+tests/test_g40c_pb_breakdown.py
+tests/test_g16b_shown_time.py
+tests/test_g43_ideal_no_corners.py
+tests/test_g49_g50_sentences.py
+tests/test_g54_page_visit.py
+tests/test_g15_page_speed.py
+tests/test_g40_pb_copy_lap.py
+tests/test_g35d_ideal_lap.py
+tests/test_page_store.py
+tests/test_j4_ideal_cache.py
+tests/test_g35_pb_copies.py
+tests/test_frame_gap.py
+tests/test_page_scripts.py
+tests/test_g8d_lap_claims.py
+tests/test_g33_pb_lap.py
+tests/test_g7_imola_lap5.py
+tests/test_crash.py
+tests/test_g48_drivable.py
+tests/test_page_memory.py
+tests/test_g33_theory.py
+tests/test_page_first.py
+tests/test_g33_history.py
+tests/test_g39_pb_own_lap.py
+tests/test_g35c_pb_name.py
+tests/test_g45_k2_k3_k4.py
+tests/test_g56_freeze.py
+tests/test_k1_ideal.py
+tests/test_g13_hide_invalid.py
+tests/test_g54_page_first.py
+tests/test_report_memory.py
+tests/test_g20_recording_stream.py
+tests/test_lap_columns.py
+tests/test_g47_g48_ideal_gaps.py
+tests/test_restart_cut.py
+tests/test_g45_fold_order.py
+tests/test_g48_hover.py
+tests/test_v01.py
+tests/test_g44_ideal_line.py
+tests/test_analysis.py
+tests/test_folder_lock.py
+tests/test_g17_import.py
+tests/test_g45_drive_pairing.py
+tests/test_g16a_one_answer.py
+tests/test_g28_one_answer.py
+tests/test_g42_pb_copy_clock.py
+tests/test_g45_native_answers.py
+tests/test_classify.py
+tests/test_convert_pages.py
+tests/test_g16a_lean_and_full.py

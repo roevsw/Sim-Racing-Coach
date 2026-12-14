@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- The plugin that puts a Sim Coach page in SimHub's left menu and passes Sim Coach's values to
+       an overlay. It is a separate assembly from the bridge on purpose: SimHub then lists two
+       plugins that can be switched on and off one at a time, and the bridge's build is untouched.
+       `build.bat` checks the .NET Framework 4.8 reference assemblies before calling this. -->
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{1B0E7B62-6C50-4F2E-A3E1-8D2A6F0C4B27}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>SimCoach</RootNamespace>
+    <AssemblyName>SimCoachOverlay</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <LangVersion>7.3</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <OutputPath>bin\Release\</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <SimHubPath Condition=" '$(SimHubPath)' == '' ">$(SIMHUB_INSTALL_PATH)</SimHubPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="SimHub.Plugins">
+      <HintPath>$(SimHubPath)\SimHub.Plugins.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="GameReaderCommon">
+      <HintPath>$(SimHubPath)\GameReaderCommon.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SimHub.Logging">
+      <HintPath>$(SimHubPath)\SimHub.Logging.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="log4net">
+      <HintPath>$(SimHubPath)\log4net.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- The page is WPF, and these three come with .NET Framework 4.8 itself. -->
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <!-- The JSON reader is the framework's own, so nothing has to be copied next to the plugin. -->
+    <Reference Include="System.Web.Extensions">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="SimCoachOverlay.cs" />
+    <Compile Include="OverlaySettings.cs" />
+    <Compile Include="OverlaySnapshot.cs" />
+    <Compile Include="OverlayText.cs" />
+    <Compile Include="CoachValues.cs" />
+    <Compile Include="OverlayJson.cs" />
+    <Compile Include="OverlayPoller.cs" />
+    <Compile Include="SimCoachAddress.cs" />
+    <Compile Include="SettingsPage.xaml.cs">
+      <DependentUpon>SettingsPage.xaml</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Page Include="SettingsPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+  <!-- No post-build copy: a plugin must not install itself behind the driver's back. -->
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <!-- The XAML above is compiled by the WPF targets, and the rig's build reports them imported twice
+       when this file imports `Microsoft.WinFX.targets` itself (MSB4011, at this line). The explicit
+       import is therefore gone: whatever this project already pulls in supplies it. If a build ever
+       fails on a missing XAML target instead, the import goes back with its `Exists(...)` condition. -->
+</Project>

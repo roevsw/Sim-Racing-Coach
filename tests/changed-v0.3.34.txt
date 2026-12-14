@@ -1,0 +1,108 @@
+# What this release changed, as the tests that cover it - shipped, because the rig has no .git.
+# Generated: `python tools/rig_set.py --changed REVS --write`. Do not edit by hand.
+#
+# 87 test file(s) inside the 10-minute budget, 591 s of
+# measured test time; 126 test file(s) cover the diff at all
+# (2511 s - the rest is printed as dropped by the command above).
+# From: git diff 0d2910e --name-only, 52 file(s).
+# Budget: 10 minutes (`--budget-min`).
+#
+# tests/test_parallel_selection.py is left out on purpose: it starts pytest on this list, so shipping it here would
+# collect it, start pytest on the list, collect it again - recursion with no end.
+#
+# Run it both ways and compare what ran and what it answered:
+#   python tools/rig_set.py --verify-parallel --selection changed --run
+# Or by hand - serially (the number the budget is arithmetic on):
+#   python -m pytest -q <the test files below>
+# - and under workers, `--dist loadfile` so a file stays in one process (which is what the
+# per-file seconds above assume), with the load-marked tests left out and run alone after:
+#   python -m pytest -q -n auto --dist loadfile -m 'not load' <the test files below>
+#   python -m pytest -q -m load <only the files that carry a load test>
+
+tests/test_facts_records.py
+tests/test_fixture_costs.py
+tests/test_verdict_store.py
+tests/test_no_orphans.py
+tests/test_parallel_claims.py
+tests/test_ports.py
+tests/test_xdist_requirement.py
+tests/test_recover_empty.py
+tests/test_lazy_line.py
+tests/test_g38_gears.py
+tests/test_g56_windows.py
+tests/test_live_page.py
+tests/test_win32_audit.py
+tests/test_g21_live_map.py
+tests/test_g48_jumps.py
+tests/test_g48_band_hairpin.py
+tests/test_real_drives.py
+tests/test_facts_version.py
+tests/test_g27_replay_no_gap.py
+tests/test_l18_part_lap_best.py
+tests/test_g24_wheel_grows.py
+tests/test_g18_logo.py
+tests/test_l14_page_scripts.py
+tests/test_suite_budget.py
+tests/test_g25_best_lap.py
+tests/test_g21_waterfall_motion.py
+tests/test_g21_waiting.py
+tests/test_g21_report_motion.py
+tests/test_g21_linked_cursor.py
+tests/test_gap_evidence.py
+tests/test_session_end.py
+tests/test_g19_page_paths.py
+tests/test_damaged_stream.py
+tests/test_g21_graphs_motion.py
+tests/test_g41_own_folders.py
+tests/test_g21_history_logo.py
+tests/test_no_window.py
+tests/test_g21_motion.py
+tests/test_g2b_gain_map.py
+tests/test_g56_diagnostics.py
+tests/test_lap_pauses.py
+tests/test_tabs.py
+tests/test_g8_leftover.py
+tests/test_store_formats.py
+tests/test_simhub.py
+tests/test_g56_stats.py
+tests/test_g35_g36_page_fixes.py
+tests/test_g8.py
+tests/test_g33_pbcompare.py
+tests/test_l16_l17_rig_fixes.py
+tests/test_laps_read.py
+tests/test_g48_joins_step.py
+tests/test_isolation.py
+tests/test_k1_facts.py
+tests/test_page.py
+tests/test_l21_streamless.py
+tests/test_g54_ideal_deferred.py
+tests/test_g10a_session_tab.py
+tests/test_speed_budget.py
+tests/test_g56_deferral.py
+tests/test_g1b_add_track.py
+tests/test_what_happened.py
+tests/test_record.py
+tests/test_series.py
+tests/test_f4_crossing_row.py
+tests/test_g48_band_counters.py
+tests/test_g33_pb.py
+tests/test_g56_frame_meta.py
+tests/test_g21_session_motion.py
+tests/test_g33_placement.py
+tests/test_frame_cost.py
+tests/test_lap_typing.py
+tests/test_g54_warm_claim.py
+tests/test_second_screen.py
+tests/test_manage.py
+tests/test_history_cost.py
+tests/test_g40b_lines_gain_pb.py
+tests/test_g40c_pb_breakdown.py
+tests/test_g16b_shown_time.py
+tests/test_g43_ideal_no_corners.py
+tests/test_g49_g50_sentences.py
+tests/test_g54_page_visit.py
+tests/test_g15_page_speed.py
+tests/test_g40_pb_copy_lap.py
+tests/test_g35d_ideal_lap.py
+tests/test_page_store.py
+tests/test_j4_ideal_cache.py

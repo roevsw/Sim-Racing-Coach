@@ -1,0 +1,36 @@
+# Security
+
+## Reporting a problem
+
+If you find a security problem in Sim Coach, please report it privately rather than in a public
+issue:
+
+- on GitHub: the repository's **Security** tab → **Report a vulnerability**, or
+- by email: rogersswai@icloud.com
+
+Please describe what you found and how to reproduce it. Fixes go into the latest version on `main`;
+older versions are not maintained.
+
+## What Sim Coach does and does not do
+
+- **Your drives stay on your PC.** Drives, analysis and stored results are files in the app's own
+  folder, and the app sends nothing to the internet while it runs. Only these go further, and each
+  is something you start yourself:
+  - **installing:** `start.bat` downloads the packages listed in `requirements.lock` from PyPI when
+    they are not installed yet;
+  - **the drive-conversion tool** (`python -m ingest.convert`) keeps dated backups outside the app
+    folder, in `%LOCALAPPDATA%\sim-coach-backups`;
+  - **the corner-name tool** (`python -m analysis.gazetteer add`) asks OpenStreetMap for a new
+    track's corner names, once per track.
+- **The app answers only your own computer.** Its web server listens on `127.0.0.1` only, answers
+  only requests addressed to `127.0.0.1` or `localhost`, and accepts an action (delete, import, end a
+  session) only from its own page — another website open in your browser cannot trigger one.
+- **The second screen is read-only and paired.** It listens on your home network so a tablet can
+  reach it, refuses any address outside private networks, needs the pairing token shown as a QR code
+  on the app's page. It uses https once a certificate has been made for it; until then it is plain
+  http on your home network.
+- **Imported zips are checked before anything is written:** no paths outside the drive's folder, no
+  links, and no more than 4 GB unpacked or 20,000 files.
+- **Installs use exact versions with checksums.** `start.bat` installs `requirements.lock` with
+  pip's `--require-hashes`, so a package file that is not the one the app was tested with is refused.
+- **The SimHub plugin** only sends telemetry to `127.0.0.1` on your own PC.

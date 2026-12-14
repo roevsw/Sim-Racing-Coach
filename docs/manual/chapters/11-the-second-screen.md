@@ -1,0 +1,310 @@
+# 11. The second screen
+
+The second screen is a read-only page that Sim Coach answers for a tablet, a phone or a monitor
+beside the wheel. It shows a few large numbers while you drive: whether the recorder is writing, the
+lap you are on, the delta to your ideal lap, the sector you are in, your last lap and your best lap
+of this drive. It cannot change anything, and it needs no second program — it is opened by the same
+Sim Coach window that records the drive.
+
+## What it is for
+
+A tablet on your rig, or a small monitor you can see out of the corner of your eye, answers the three
+questions you ask yourself between corners: am I recording, what is my lap, and am I up or down on my
+ideal lap. The page is built for that and nothing else: one column, big type, and nothing that appears
+only under a mouse pointer, because a touch screen has none.
+
+It is not a second copy of the app. It does not show the map, the lap table, the corners or the
+graphs, and there is nothing on it that deletes a lap, imports a drive or ends the session. Those
+belong to the app's own window and cannot be reached from a device.
+
+![The second screen's live page during a lap, with its seven standard boxes.](../images/06-tablet-live.png)
+
+*The second screen's live page during a lap, with its seven standard boxes.*
+
+## Starting it
+
+There is nothing to switch on. Every time the app runs, the second screen runs with it, in the same
+window, and its address is printed in the console on the line right after the source line:
+
+```
+[Sim Coach] second screen: http://192.168.1.50:8787/live?t=…
+[Sim Coach]   read-only; on the private network only, and the token above is the key. The page's footer shows the same address as a QR code, and the token is kept on disk so a paired tablet survives a restart.
+[Sim Coach]   to hold the screen (https): python -c "from core import second_screen; print(second_screen.make_certificate())" — then start the app again and trust it once per device.
+```
+
+The third line is there while the second screen is on plain `http`; "https and the certificate", below, explains it.
+
+The address is this PC's address on your home network. The code after `?t=` is the **token**: the
+pairing code the tablet must carry. It is 24 characters — letters, digits, and the two signs `-` and
+`_`.
+
+The second screen has its own port, and that port is always the app's own port plus 22:
+
+| the app was started on | the second screen is on |
+|---|---|
+| 8765 — a normal start | 8787 |
+| 8766 — a replay | 8788 |
+| 8767 — the SimHub window | 8789 |
+
+If that port is already in use, the app tries the ports after it, twenty ports in all. If none of them can be opened, the
+console says so and the app runs without a second screen:
+
+```
+[Sim Coach] second screen: not started (no free port between 8787 and 8806 on 0.0.0.0: …)
+```
+
+That is not a reason to stop. The recorder, the pages and your drives are unaffected.
+
+To start the app with no second screen at all, pass `--no-second-screen`. It suits a machine whose
+firewall cannot be opened, or when you want nothing else listening on this PC.
+
+## The pairing page and the QR code
+
+Every page of the app ends with a footer that reads `contract 1.9 · lap files v1` and, right after
+it, two things: a button **Second screen**, and an openable line that names the second screen with
+this PC's address and port, `192.168.1.50:8787`. Open
+that line and the QR code appears under it; point the tablet's or phone's camera at it. This is why
+you never type an address.
+
+
+![The page footer with the second-screen fold-out open: this PC's address, the QR code and the link to the pairing page.](../images/10-history-footer-second-screen.png)
+
+*The page footer with the second-screen fold-out open: this PC's address, the QR code and the link to the pairing page.*
+
+The same thing, bigger, is the pairing page. The footer's **look again · what it exposes** link
+opens it. (The address the QR code carries opens the live page itself, not the pairing page.) Its
+own words:
+
+> **Second screen — read-only**
+> look again — this page re-reads this PC's address on every load, and every ten seconds while it is open, so a cable or Wi-Fi change shows up here without a restart.
+> Point the tablet's or phone's camera at the code, or open the address below. Both carry this run's token, and both open the small live page.
+
+Below that are the address, the QR code, a button **Open a kiosk window** and, when the page is
+opened on this PC, a section **Paired devices**. The page also explains how to make the connection
+secure — see "https and the certificate", below.
+
+### The token, and forgetting a device
+
+The token is kept in the app's store, the folder `.cache\`, in the file
+`.cache\second_screen\token`. Because it is kept, a tablet that
+has paired once keeps working after you restart the app, and so does a shortcut or a kiosk window on
+your rig. The pairing page says it in one sentence:
+
+> The token in every address above is kept in `.cache/second_screen/token` on this PC, so a tablet that has paired keeps working after a restart.
+
+A kept token needs a way to stop trusting a device, and that is the button **forget all devices** on
+the pairing page, on this PC. It makes a new token at once, so
+every tablet and phone must scan the code again. The page it comes back to says so:
+
+> All devices forgotten: the token is new, so every tablet and phone must scan again. The address that opened this page is the old one — the links and the code below are the new one.
+
+A window still open on the old address stops working until you reload it from the footer. On a
+tablet, the live page's numbers stop changing, and its **connected, paused, error** box (off unless
+you tick it under **What to show**) says it in one line: `not allowed: this address's token is not
+the app's any more — pair again from the footer`.
+
+The button appears only when the pairing page is opened on this PC through the footer's link, which
+uses `127.0.0.1`. A tablet's POST to the same
+address is refused, with the sentence:
+
+> forgetting the paired devices is a control on this computer, not on a device: 192.168.1.5 is not this machine, so nothing was changed. Press it on the pairing page in the app's own window.
+
+## The live page and its elements
+
+The address the QR code carries opens `Sim Coach · live`: one column
+of large boxes on a dark background, one number per box. Seven boxes are on from the first load and
+four more are one tick away.
+The names below are the app's own.
+
+| box | from the first load | what it shows |
+|---|---|---|
+| recording light | on | `recording`, `connected, not recording` or `not recording`, beside a lamp that is red while the recorder is writing |
+| current lap | on | `lap 4 · 1:32.500`, and under it the distance into the lap, `0.50 km` |
+| delta to the ideal | on | `-0.312`, green while you are ahead of the ideal, red while you are behind, plain within 0.05 s of it |
+| the sector being driven | on | `sector 37 of 127`, and under it its two edges, `12.00–12.20 km` |
+| last lap | on | `1:33.250`, and under it `lap 3` |
+| best lap of this drive | on | the best timed lap of this drive so far, in the same shape |
+| the screen | on | the one line about keeping the screen awake — see below |
+| the ideal lap | off | the ideal lap's time, and under it `127 sectors` |
+| speed | off | `187 km/h` |
+| car and track | off | the game, the track and the car as the game names them, for example `AMS2 · Nurburgring_2020 · …`, and the layout under it |
+| connected, paused, error | off | `on track`, `paused`, `waiting for the game`, or `error: …` with the recorder's own message under it |
+
+The list of switches is under **What to show** at the bottom of the page. Each box has a checkbox
+with the same name, and the browser you ticked them in remembers your choice. Set the boxes once
+on each device you use.
+
+An address may pin its own set instead: add `&hide=` and the boxes to hide, separated by commas, to
+the end of the address, for example `&hide=speed,where`. The names it takes are `light`, `lap`,
+`delta`, `sector`, `last`, `best`, `ideal`, `speed`, `where` (car and track), `state` (connected,
+paused, error) and `screen`. A pinned window shows every box it does not name, never follows the
+choice ticked in the browser and never writes back. To keep a monitor beside the wheel to two
+numbers, name the other nine.
+
+The page asks the app for its numbers once every two seconds. That is the
+same rate the app's own live page uses, so a tablet is a second reader of the same clock and never a
+faster one.
+
+## The delta to the ideal lap
+
+The delta is the difference between your lap clock and the ideal lap's clock at the distance you
+have reached. The ideal lap is the same one the Lines and Report pages show: the fastest of each
+sector over the laps that may be compared, added up.
+
+These rules decide whether the number appears. When one of them stops it, the note under the
+delta says which — it never shows a number it cannot stand behind:
+
+* There is a delta only while the recorder is writing and a lap is under way; otherwise the note
+  says `not recording` or `no lap in progress`.
+* The delta starts on **lap 2**. The first lap of a drive can be an out-lap, which begins wherever
+  the car left the pits, so a delta against the ideal's start would be a big number that means
+  nothing. The note says `the first lap of a drive can be an out lap`.
+* If the drive has no ideal lap of its own yet — its only lap so far is the out-lap — the app uses
+  the ideal lap of the most recent earlier drive of the same car and track. That ideal lap is kept for the whole drive, and the app's own
+  `/api/second-screen` answer names the drive it came from under `ideal_from`.
+* With nothing to compare against, the note says `no ideal lap to compare with yet`. If the ideal
+  does not cover the whole track yet it says `the ideal lap does not cover the whole track yet`; if
+  it is a sum the app would not print, it says `the ideal lap is not a number the app would print`.
+  If the warm-up has not yet built the ideal lap for this track, it says `the ideal lap for this
+  track has not been built yet — the start-up sweep builds it, and the delta appears here once it
+  has`.
+* When the app finds no ideal lap for a drive, it asks again when that drive gains a lap, not on a
+  clock. So the page does not repeat the same question every two
+  minutes on the lap after the out-lap.
+
+If building the ideal lap took longer than a second and still found none, the note says how many
+seconds it took, and that the page asks again after the next lap, at most every two minutes, while
+the drive is recording.
+
+## Keeping the screen on
+
+A tablet left alone dims and then sleeps, and a dark screen is no use mid-lap. The live page has a
+switch for it: **Keep the screen on**, at the bottom of **What to show**, on from the first load. The box called **the screen** is that switch's display: while the
+switch is on, it always shows one line, so you can read what the page really has:
+
+| the line | what it means |
+|---|---|
+| `screen held — wake lock` | the browser itself is holding the screen — the strongest hold there is |
+| `screen held — video clip` | the page's tiny silent clip is playing with sound on; never shown on an iPad or iPhone |
+| `tap the page once to keep the screen on` | nothing holds yet: touch the page once |
+| `not held — open the https address (the pairing page has the certificate)` | the page is on a plain `http` address, where the browser cannot hold the screen at all |
+| `not held — this browser refused the wake lock` | the address is right and the browser said no |
+
+Two facts explain that table. The browser's wake lock is only offered to a secure page — an `https`
+address, or `127.0.0.1` on this PC itself; on a plain `http` address the page falls back to its
+silent clip. The clip starts muted and only counts once it plays with sound on, which needs one touch
+of the page. And on an iPad or an iPhone the page never reports the clip as a hold — there, only
+`screen held — wake lock` is real.
+
+So the normal state on a device paired over `https` is `screen held — wake lock`. On a device still
+on `http`, tap the page once and read the line again. If it says `not held — open the https address
+(the pairing page has the certificate)`, make the certificate — that is the next section.
+
+If a device still sleeps after all that, the last resort is outside the app: lengthen the device's
+own screen timeout in its settings.
+
+## https and the certificate
+
+The strongest hold, `screen held — wake lock`, needs an `https` address. Sim Coach can serve one with
+a certificate it makes on your PC, and both the pairing page and the console give you the command
+while the second screen is still on `http`:
+
+```
+python -c "from core import second_screen; print(second_screen.make_certificate())"
+```
+
+Run it once, in the app's folder, with the Python the app itself uses — `.venv\Scripts\python.exe`
+inside the app folder, if `python` on its own is not found. It does three things:
+
+* it writes `.cache\second_screen\tls\cert.pem` and `.cache\second_screen\tls\key.pem` (and the
+  small settings file `simcoach.cnf` beside them), for the names `simcoach.local`, `localhost`,
+  `127.0.0.1` and this PC's own private-network addresses, valid for 825 days;
+* it reads the certificate back and checks, among other things, that it is valid for at most 825
+  days, has a SHA-2 signature, a key of at least 2048 bits and address names in it, and that Sim
+  Coach itself can load it — and prints what it found;
+* it needs `openssl` on the machine. If there is none, it makes nothing and says so; its message
+  points to the `openssl` that Git for Windows installs.
+
+Then **restart the app**. The certificate is looked for at start-up only, and with it in place every
+address the app prints and draws as a QR code carries `https`. The console says which of the two this start is; with a
+certificate it prints:
+
+```
+[Sim Coach]   https: a device trusts this PC's certificate once — on the pairing page, tap the profile (iPad/iPhone) or the .cer (Android), then open the same address again.
+```
+
+Each device must trust the certificate once, and the pairing page then shows the steps:
+
+* **iPad / iPhone:** tap **the profile** (or **the .cer**) and allow the download. iPadOS says
+  “Profile Downloaded”. Then Settings → General → VPN & Device Management → Sim Coach → Install, and
+  then Settings → General → About → Certificate Trust Settings → Sim Coach → full trust.
+* **Android:** tap **the .cer**, then Settings → Security → Encryption & credentials → Install a
+  certificate → CA certificate, and pick the downloaded file. Chrome may offer to install it
+  directly.
+
+Then open the `https` address on the device. Once the certificate is trusted, the browser should show
+no warning, and the live page can hold the screen with the browser's own wake lock; the **the
+screen** box tells you which hold the device really has.
+
+![The pairing page with a certificate in place.](../images/11-pairing-page.png)
+
+*The pairing page with a certificate in place.*
+
+## A kiosk window on a second monitor
+
+The simplest second screen is the monitor you already own. The footer's **Second screen** button
+opens the live page in a small pop-up window of its own on this PC, from `127.0.0.1`, 520 by 1024
+pixels. Drag it onto the second monitor; the monitor has to extend the Windows desktop, not mirror
+it.
+
+The pairing page also names another way to open the same window: `msedge --app=<address>`. Use the
+address the pairing page shows on this PC, the `127.0.0.1` one, and add `&hide=` and the boxes to
+hide if that window should show only some of them.
+
+## What a device can see, and what it cannot
+
+The pairing page states the boundary itself, and the app keeps to it:
+
+* it shows the numbers the live page draws — the lap, last, best, the delta to your ideal, the
+  sector, speed, and whether the recorder is writing;
+* there is no address there that deletes a lap, imports a zip or ends a session;
+* every address needs the token, and every peer outside your private network is refused.
+
+A device that tries anything else is answered with a sentence, not silence:
+
+| what the device did | what it is told |
+|---|---|
+| asked for an address that does not exist | `the second screen has no /nope. It serves the pairing page, /live, /api/live/state, /api/second-screen and /wake.mp4, and nothing else.` |
+| sent anything but a read | `the second screen is read-only: POST is not a method it answers. Nothing here deletes, imports or ends a session.` |
+| came from outside the private network | `the second screen answers private-network addresses only (this machine, 10/8, 172.16/12, 192.168/16, link-local), and 203.0.113.191 is not one of them` |
+| used an old token, or none | `this address needs the token the app printed and showed as a QR code (the address ends in ?t=…). Open the app's own page, and open "second screen" in its footer: the code is there.` |
+
+## If the tablet cannot reach it
+
+Work through these in order. Each has its own answer, and the app prints the evidence.
+
+1. **Is the tablet on the same network as this PC?** A guest Wi-Fi may keep devices apart.
+2. **On the PC, open the second screen from the footer.** The pairing page's **small live page** link
+   opens the same page on this PC, from `127.0.0.1`. If it opens
+   there, the second screen is running and the problem is the network between the two.
+3. **Does the app say this PC has no address a tablet can use?** Then the footer reads
+   **second screen: no address a tablet can reach**, and it carries one sentence: what is wrong, and
+   what to do.
+
+   > This PC has no private-network address (203.0.113.191 is not one), so a tablet or phone cannot reach the second screen — join the Wi-Fi the tablet uses on this PC, then press “look again” (no restart is needed).
+
+   Join that Wi-Fi, then press **look again**. No restart is needed. No QR code is drawn while there
+   is no address a tablet could use, because a code pointing at this PC tells the tablet to open
+   itself.
+4. **Does the page say the token is not the app's any more?** The token was replaced by **forget all
+   devices**, or `.cache` was cleared. Scan the code in the app's footer again.
+5. **Does the tablet get the sentence about private-network addresses?** The request arrived from an
+   address outside the private ranges (10/8, 172.16/12, 192.168/16, link-local) — for example
+   through a router forwarding the port from the internet, or a VPN that hands out public
+   addresses. The app refuses those on purpose.
+6. **Does Windows' firewall let Sim Coach in on your private network?** The second screen listens for
+   other devices, so the firewall must allow it there; private networks only is enough. Windows may
+   ask about this the first time the second screen starts.
+7. **Did the console say `second screen: not started (…)`?** The words in the brackets say why —
+   usually every one of its twenty ports was taken by other programs. Close them and start the app
+   again; the drive being recorded was never at risk.

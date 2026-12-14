@@ -1,0 +1,19 @@
+{
+  "Category": "Sim Coach",
+  "Title": "Sim Coach map",
+  "Description": "The track you are on, from SimHub's own map file, chosen by Sim Coach as you drive: its dots light like a wheel's shift lights, with the car on it and a ghost where the reference lap was at the same lap time.",
+  "Author": "Sim Coach",
+  "ScreenCount": 1.0,
+  "InGameScreensIndexs": [
+    0
+  ],
+  "IdleScreensIndexs": [],
+  "MainPreviewIndex": 0,
+  "IsOverlay": true,
+  "Width": 200.0,
+  "Height": 200.0,
+  "OverlaySizeWarning": false,
+  "MetadataVersion": 2.0,
+  "EnableOnDashboardMessaging": false,
+  "PitScreensIndexs": []
+}

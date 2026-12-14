@@ -1,0 +1,312 @@
+{
+ "schema": "simcoach.corner-names/1",
+ "game": "AMS2",
+ "track": "Monza",
+ "layout": "Monza_2020",
+ "lap_length_m": 5789.29248046875,
+ "source_table": "OpenStreetMap relation 284565",
+ "source_length_m": 5797.915,
+ "source_url": "https://api.openstreetmap.org/api/0.6/relation/284565/full.json",
+ "licence": "ODbL 1.0 (c) OpenStreetMap contributors",
+ "direction": "forward",
+ "anchor": {
+  "status": "measured",
+  "method": "curvature cross-correlation for (shift, scale); residual as the distance from the recorded x/z line to the OSM ring under the best rigid 2-D map (closed-form Procrustes in the complex plane, rotation + uniform scale + translation), inliers within 10 m",
+  "scale": 0.994398,
+  "shift_m": 4143.0,
+  "wrap_m": 5765.4,
+  "ring_length_m": 5797.9,
+  "lap_length_m": 5754.2,
+  "rigid_rotation_deg": -0.23,
+  "rigid_scale": 1.001289,
+  "reflected": false,
+  "correlation": 0.863,
+  "residual_m": {
+   "median": 1.28,
+   "p95": 3.68,
+   "max": 7.28
+  },
+  "frac_within_inlier_m": 1.0,
+  "window_m": [
+   5.0,
+   5754.198826624569
+  ],
+  "matched_points": 1151
+ },
+ "corners": [
+  {
+   "osm_num": 2,
+   "name": "Rettifilo",
+   "section": "Variante del Rettifilo",
+   "dir": "L",
+   "d0_m": 880.3,
+   "d1_m": 959.6,
+   "apex_d_m": 927.0,
+   "osv_s0_m": 2540.8,
+   "osm_s0_m": 2540.8,
+   "osm_apex_m": 2587.8,
+   "osm_s1_m": 2620.6,
+   "r_min_m": 14.7,
+   "at_junction": false
+  },
+  {
+   "osm_num": 3,
+   "name": "Curva Biassono",
+   "section": "Curva Biassono",
+   "dir": "R",
+   "d0_m": 1247.4,
+   "d1_m": 1726.4,
+   "apex_d_m": 1375.7,
+   "osv_s0_m": 2910.0,
+   "osm_s0_m": 2910.0,
+   "osm_apex_m": 3039.0,
+   "osm_s1_m": 3391.7,
+   "r_min_m": 174.3,
+   "at_junction": false
+  },
+  {
+   "osm_num": 4,
+   "name": "Roggia",
+   "section": "Variante della Roggia",
+   "dir": "R",
+   "d0_m": 2092.3,
+   "d1_m": 2161.8,
+   "apex_d_m": 2144.1,
+   "osv_s0_m": 3759.7,
+   "osm_s0_m": 3759.7,
+   "osm_apex_m": 3811.7,
+   "osm_s1_m": 3829.5,
+   "r_min_m": 20.6,
+   "at_junction": false
+  },
+  {
+   "osm_num": 5,
+   "name": "Lesmo 1",
+   "section": "Lesmo 1",
+   "dir": "R",
+   "d0_m": 2449.0,
+   "d1_m": 2588.8,
+   "apex_d_m": 2481.9,
+   "osv_s0_m": 4118.4,
+   "osm_s0_m": 4118.4,
+   "osm_apex_m": 4151.4,
+   "osm_s1_m": 4259.0,
+   "r_min_m": 68.8,
+   "at_junction": false
+  },
+  {
+   "osm_num": 6,
+   "name": "Lesmo 2",
+   "section": "Lesmo 2",
+   "dir": "R",
+   "d0_m": 2812.1,
+   "d1_m": 2858.3,
+   "apex_d_m": 2837.9,
+   "osv_s0_m": 4483.5,
+   "osm_s0_m": 4483.5,
+   "osm_apex_m": 4509.5,
+   "osm_s1_m": 4530.0,
+   "r_min_m": 31.4,
+   "at_junction": false
+  },
+  {
+   "osm_num": 7,
+   "name": "Curva Vialone",
+   "section": "Curva Vialone",
+   "dir": "L",
+   "d0_m": 3884.7,
+   "d1_m": 3923.3,
+   "apex_d_m": 3903.6,
+   "osv_s0_m": 5562.2,
+   "osm_s0_m": 5562.2,
+   "osm_apex_m": 5581.2,
+   "osm_s1_m": 5601.0,
+   "r_min_m": 27.5,
+   "at_junction": false
+  },
+  {
+   "osm_num": 8,
+   "name": "Ascari",
+   "section": "Variante Ascari",
+   "dir": "L",
+   "d0_m": 3954.8,
+   "d1_m": 4119.1,
+   "apex_d_m": 4087.0,
+   "osv_s0_m": 5632.6,
+   "osm_s0_m": 5632.6,
+   "osm_apex_m": 5765.6,
+   "osm_s1_m": 5797.9,
+   "r_min_m": 40.1,
+   "at_junction": false
+  },
+  {
+   "osm_num": 1,
+   "name": "Parabolica",
+   "section": "Curva Alboreto",
+   "dir": "R",
+   "d0_m": 5078.8,
+   "d1_m": 5752.9,
+   "apex_d_m": 5139.5,
+   "osv_s0_m": 941.1,
+   "osm_s0_m": 941.1,
+   "osm_apex_m": 1002.1,
+   "osm_s1_m": 1619.0,
+   "r_min_m": 69.4,
+   "at_junction": false
+  }
+ ],
+ "sections": [
+  {
+   "name": "Parabolica",
+   "osm_name": "Curva Alboreto",
+   "d0_m": 5078.8,
+   "d1_m": 5752.9,
+   "names_a_corner": true,
+   "osm_s0_m": 941.1,
+   "osm_s1_m": 1619.0
+  },
+  {
+   "name": "Rettifilo di partenza",
+   "osm_name": "Rettifilo di partenza",
+   "d0_m": 5752.9,
+   "d1_m": 880.3,
+   "names_a_corner": false,
+   "osm_s0_m": 1619.0,
+   "osm_s1_m": 2540.8
+  },
+  {
+   "name": "Rettifilo",
+   "osm_name": "Variante del Rettifilo",
+   "d0_m": 880.3,
+   "d1_m": 959.6,
+   "names_a_corner": true,
+   "osm_s0_m": 2540.8,
+   "osm_s1_m": 2620.6
+  },
+  {
+   "name": "Curva Biassono",
+   "osm_name": "Curva Biassono",
+   "d0_m": 1247.4,
+   "d1_m": 1726.4,
+   "names_a_corner": true,
+   "osm_s0_m": 2910.0,
+   "osm_s1_m": 3391.7
+  },
+  {
+   "name": "Roggia",
+   "osm_name": "Variante della Roggia",
+   "d0_m": 2092.3,
+   "d1_m": 2161.8,
+   "names_a_corner": true,
+   "osm_s0_m": 3759.7,
+   "osm_s1_m": 3829.5
+  },
+  {
+   "name": "Lesmo 1",
+   "osm_name": "Lesmo 1",
+   "d0_m": 2449.0,
+   "d1_m": 2588.8,
+   "names_a_corner": true,
+   "osm_s0_m": 4118.4,
+   "osm_s1_m": 4259.0
+  },
+  {
+   "name": "Lesmo 2",
+   "osm_name": "Lesmo 2",
+   "d0_m": 2812.1,
+   "d1_m": 2858.3,
+   "names_a_corner": true,
+   "osm_s0_m": 4483.5,
+   "osm_s1_m": 4530.0
+  },
+  {
+   "name": "Curva del Serraglio",
+   "osm_name": "Curva del Serraglio",
+   "d0_m": 3195.0,
+   "d1_m": 3331.1,
+   "names_a_corner": false,
+   "osm_s0_m": 4868.6,
+   "osm_s1_m": 5005.4
+  },
+  {
+   "name": "Curva Vialone",
+   "osm_name": "Curva Vialone",
+   "d0_m": 3884.7,
+   "d1_m": 3923.3,
+   "names_a_corner": true,
+   "osm_s0_m": 5562.2,
+   "osm_s1_m": 5601.0
+  },
+  {
+   "name": "Ascari",
+   "osm_name": "Variante Ascari",
+   "d0_m": 3954.8,
+   "d1_m": 4119.1,
+   "names_a_corner": true,
+   "osm_s0_m": 5632.6,
+   "osm_s1_m": 5797.9
+  }
+ ],
+ "unnamed_regions": [
+  {
+   "from_m": 959.6,
+   "to_m": 1247.4,
+   "why": "no named way in OSM relation 284565 covers this stretch"
+  },
+  {
+   "from_m": 1726.4,
+   "to_m": 2092.3,
+   "why": "no named way in OSM relation 284565 covers this stretch"
+  },
+  {
+   "from_m": 2161.8,
+   "to_m": 2449.0,
+   "why": "no named way in OSM relation 284565 covers this stretch"
+  },
+  {
+   "from_m": 2588.8,
+   "to_m": 2812.1,
+   "why": "no named way in OSM relation 284565 covers this stretch"
+  },
+  {
+   "from_m": 2858.3,
+   "to_m": 3195.0,
+   "why": "no named way in OSM relation 284565 covers this stretch"
+  },
+  {
+   "from_m": 3331.1,
+   "to_m": 3884.7,
+   "why": "no named way in OSM relation 284565 covers this stretch"
+  },
+  {
+   "from_m": 3923.3,
+   "to_m": 3954.8,
+   "why": "no named way in OSM relation 284565 covers this stretch"
+  },
+  {
+   "from_m": 4119.1,
+   "to_m": 5078.8,
+   "why": "no named way in OSM relation 284565 covers this stretch"
+  }
+ ],
+ "summary": {
+  "corners": 8,
+  "named_sections": 10,
+  "unnamed_regions": 8,
+  "ring_length_m": 5797.9,
+  "named_arc_fraction": 0.476
+ },
+ "ring": {
+  "nodes": 294,
+  "length_m": 5797.9,
+  "ways": 20,
+  "closed": true,
+  "reversed_ways": 0,
+  "gaps": 0,
+  "start_s_m": 1928.4,
+  "pit_on_right": true
+ },
+ "relief": {
+  "ring_direction_check": "pit lane on the right of the racing line at the start node"
+ }
+}

@@ -1,0 +1,352 @@
+{
+ "Variables": {
+  "DashboardVariables": []
+ },
+ "DashboardDebugManager": {
+  "WindowPositionSettings": {
+   "IsFullScreen": false,
+   "AllowTransparency": true
+  }
+ },
+ "Version": 2,
+ "Id": "05bc3047-bae8-5eb8-982f-576e4b57e23c",
+ "BaseHeight": 64,
+ "BaseWidth": 640,
+ "BackgroundColor": "#FF000000",
+ "Screens": [
+  {
+   "RenderingSkip": 0,
+   "Name": "Screen1",
+   "InGameScreen": true,
+   "IdleScreen": false,
+   "PitScreen": false,
+   "ScreenId": "9087988d-2eba-5c39-8b5e-76e39362309d",
+   "AllowOverlays": true,
+   "IsForegroundLayer": false,
+   "IsOverlayLayer": false,
+   "OverlayTriggerExpression": {
+    "Expression": ""
+   },
+   "ScreenEnabledExpression": {
+    "Expression": ""
+   },
+   "OverlayMaxDuration": 0,
+   "OverlayMinDuration": 0,
+   "IsBackgroundLayer": false,
+   "BackgroundColor": "#00FFFFFF",
+   "Items": [
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.LinearGaugeItem, SimHub.Plugins",
+     "IsLinearGauge": true,
+     "GaugeOrientation": 1,
+     "GaugeAlignment": 0,
+     "AutoSize": false,
+     "GaugeColor": "#FF00BFFF",
+     "AlternateGaugeColor": "#FF00BFFF",
+     "UseAlternateStyle": false,
+     "Minimum": 0.0,
+     "Maximum": 100.0,
+     "Value": 0.0,
+     "Steps": 0.0,
+     "PAW": 5.0,
+     "BackgroundColor": "#40FFFFFF",
+     "Height": 56.0,
+     "Left": 4.0,
+     "Top": 4.0,
+     "Visible": true,
+     "Width": 8.0,
+     "IsEffectiveDelayConstrainer": true,
+     "IsFreezed": false,
+     "Name": "clutch bar",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 20.0,
+     "Bindings": {
+      "Value": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Clutch], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Value"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.LinearGaugeItem, SimHub.Plugins",
+     "IsLinearGauge": true,
+     "GaugeOrientation": 1,
+     "GaugeAlignment": 0,
+     "AutoSize": false,
+     "GaugeColor": "#FFFFA500",
+     "AlternateGaugeColor": "#FFFFA500",
+     "UseAlternateStyle": false,
+     "Minimum": 0.0,
+     "Maximum": 100.0,
+     "Value": 0.0,
+     "Steps": 0.0,
+     "PAW": 5.0,
+     "BackgroundColor": "#40FFFFFF",
+     "Height": 56.0,
+     "Left": 16.0,
+     "Top": 4.0,
+     "Visible": true,
+     "Width": 8.0,
+     "IsEffectiveDelayConstrainer": true,
+     "IsFreezed": false,
+     "Name": "brake bar",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 20.0,
+     "Bindings": {
+      "Value": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Brake], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Value"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.LinearGaugeItem, SimHub.Plugins",
+     "IsLinearGauge": true,
+     "GaugeOrientation": 1,
+     "GaugeAlignment": 0,
+     "AutoSize": false,
+     "GaugeColor": "#FF98FB98",
+     "AlternateGaugeColor": "#FF98FB98",
+     "UseAlternateStyle": false,
+     "Minimum": 0.0,
+     "Maximum": 100.0,
+     "Value": 0.0,
+     "Steps": 0.0,
+     "PAW": 5.0,
+     "BackgroundColor": "#40FFFFFF",
+     "Height": 56.0,
+     "Left": 28.0,
+     "Top": 4.0,
+     "Visible": true,
+     "Width": 8.0,
+     "IsEffectiveDelayConstrainer": true,
+     "IsFreezed": false,
+     "Name": "throttle bar",
+     "RenderingSkip": 0,
+     "MinimumRefreshIntervalMS": 20.0,
+     "Bindings": {
+      "Value": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Throttle], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Value"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.ChartItem, SimHub.Plugins",
+     "ChartSuspended": false,
+     "ChartEnabled": true,
+     "CurrentValue": 0.0,
+     "Minimum": 0.0,
+     "UseMinimum": true,
+     "UseMaximum": true,
+     "LineColor": "#FF9B4DFF",
+     "LineTickness": 2,
+     "Maximum": 320.0,
+     "PointsCount": 150.0,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 46.0,
+     "Top": 4.0,
+     "Visible": true,
+     "Width": 590.0,
+     "IsEffectiveDelayConstrainer": true,
+     "IsFreezed": false,
+     "Name": "reference speed line",
+     "RenderingSkip": 6,
+     "MinimumRefreshIntervalMS": 60.0,
+     "Bindings": {
+      "CurrentValue": {
+       "Formula": {
+        "Expression": "isnull([SimCoachOverlay.ReferenceSpeedKmh], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "CurrentValue"
+      },
+      "Visible": {
+       "Formula": {
+        "Expression": "!isnull([SimCoachOverlay.ReferenceSpeedKmh])"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "Visible"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.ChartItem, SimHub.Plugins",
+     "ChartSuspended": false,
+     "ChartEnabled": true,
+     "CurrentValue": 0.0,
+     "Minimum": 0.0,
+     "UseMinimum": true,
+     "UseMaximum": true,
+     "LineColor": "#FFFFFFFF",
+     "LineTickness": 2,
+     "Maximum": 320.0,
+     "PointsCount": 150.0,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 46.0,
+     "Top": 4.0,
+     "Visible": true,
+     "Width": 590.0,
+     "IsEffectiveDelayConstrainer": true,
+     "IsFreezed": false,
+     "Name": "speed line",
+     "RenderingSkip": 6,
+     "MinimumRefreshIntervalMS": 60.0,
+     "Bindings": {
+      "CurrentValue": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.SpeedKmh], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "CurrentValue"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.ChartItem, SimHub.Plugins",
+     "ChartSuspended": false,
+     "ChartEnabled": true,
+     "CurrentValue": 0.0,
+     "Minimum": -1.0,
+     "UseMinimum": true,
+     "UseMaximum": true,
+     "LineColor": "#FF00BFFF",
+     "LineTickness": 2,
+     "Maximum": 101.0,
+     "PointsCount": 150.0,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 46.0,
+     "Top": 4.0,
+     "Visible": true,
+     "Width": 590.0,
+     "IsEffectiveDelayConstrainer": true,
+     "IsFreezed": false,
+     "Name": "clutch line",
+     "RenderingSkip": 6,
+     "MinimumRefreshIntervalMS": 60.0,
+     "Bindings": {
+      "CurrentValue": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Clutch], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "CurrentValue"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.ChartItem, SimHub.Plugins",
+     "ChartSuspended": false,
+     "ChartEnabled": true,
+     "CurrentValue": 0.0,
+     "Minimum": -1.0,
+     "UseMinimum": true,
+     "UseMaximum": true,
+     "LineColor": "#FFFFA500",
+     "LineTickness": 2,
+     "Maximum": 101.0,
+     "PointsCount": 150.0,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 46.0,
+     "Top": 4.0,
+     "Visible": true,
+     "Width": 590.0,
+     "IsEffectiveDelayConstrainer": true,
+     "IsFreezed": false,
+     "Name": "brake line",
+     "RenderingSkip": 6,
+     "MinimumRefreshIntervalMS": 60.0,
+     "Bindings": {
+      "CurrentValue": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Brake], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "CurrentValue"
+      }
+     }
+    },
+    {
+     "$type": "SimHub.Plugins.OutputPlugins.GraphicalDash.Models.ChartItem, SimHub.Plugins",
+     "ChartSuspended": false,
+     "ChartEnabled": true,
+     "CurrentValue": 0.0,
+     "Minimum": -1.0,
+     "UseMinimum": true,
+     "UseMaximum": true,
+     "LineColor": "#FF98FB98",
+     "LineTickness": 2,
+     "Maximum": 101.0,
+     "PointsCount": 150.0,
+     "BackgroundColor": "#00FFFFFF",
+     "Height": 56.0,
+     "Left": 46.0,
+     "Top": 4.0,
+     "Visible": true,
+     "Width": 590.0,
+     "IsEffectiveDelayConstrainer": true,
+     "IsFreezed": false,
+     "Name": "throttle line",
+     "RenderingSkip": 6,
+     "MinimumRefreshIntervalMS": 60.0,
+     "Bindings": {
+      "CurrentValue": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.Throttle], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "CurrentValue"
+      }
+     }
+    }
+   ],
+   "IsEffectiveDelayConstrainer": true,
+   "MinimumRefreshIntervalMS": 0.0
+  }
+ ],
+ "SnapToGrid": false,
+ "HideLabels": true,
+ "ShowForeground": true,
+ "ForegroundOpacity": 50.0,
+ "ShowBackground": true,
+ "BackgroundOpacity": 50.0,
+ "ShowBoundingRectangles": false,
+ "GridSize": 5,
+ "Images": [],
+ "Metadata": {
+  "Category": "Sim Coach",
+  "Title": "Sim Coach overlay (strip)",
+  "Description": "Live inputs and speed: clutch, brake and throttle bars, and continuous lines of the pedals and of this lap's speed over the reference lap's.",
+  "Author": "Sim Coach",
+  "ScreenCount": 1.0,
+  "InGameScreensIndexs": [
+   0
+  ],
+  "IdleScreensIndexs": [],
+  "MainPreviewIndex": 0,
+  "IsOverlay": true,
+  "Width": 640.0,
+  "Height": 64.0,
+  "OverlaySizeWarning": false,
+  "MetadataVersion": 2.0,
+  "EnableOnDashboardMessaging": false,
+  "PitScreensIndexs": []
+ },
+ "ShowOnScreenControls": false,
+ "IsOverlay": true,
+ "EnableClickThroughOverlay": true,
+ "EnableOnDashboardMessaging": false
+}

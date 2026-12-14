@@ -1,0 +1,21 @@
+# Test-only requirements: what a machine that *runs the suite in parallel* needs on top of the
+# app's own list. **This file is not installed for the app** - `start.bat` installs
+# `requirements.txt` into `.venv` and nothing here, and `installer/release_check.py` ships
+# `requirements.txt` and not this one.
+#
+#     python -m pip install -r requirements-dev.txt
+#     python -m pytest -n auto
+#
+# The driver's condition (v0.3.34) is that the app must not gain a dependency for the sake of the
+# tests, and that `-n auto` goes into no command until the suite is parallel-safe; `tests/RIG-SET.md`
+# §9 is the command, the three consecutive runs and their numbers, and
+# `tests/test_xdist_requirement.py` is the test that keeps the two lists apart.
+#
+# The app's own list, then the runner: a developer's environment is the app's plus one package, so
+# this file cannot drift from `requirements.txt` (`-r` is what does that, and the test asserts it is
+# the first line here).
+-r requirements.txt
+# `pytest-xdist` needs `execnet`; both are pure Python, so there is no compiler and no platform wheel
+# to worry about on the rig. The bound is a major bound, like `quickjs`'s in `requirements.txt`: the
+# version this release measured is 3.8.0 against pytest 9.1.1, and a new major must be a decision.
+pytest-xdist>=3.8,<4.0
