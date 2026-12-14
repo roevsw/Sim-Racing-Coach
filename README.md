@@ -112,7 +112,7 @@ on the app's page, and you place and size each overlay in SimHub yourself.
 
 ## How it fits together
 
-<p align="center"><img src="docs/media/architecture.svg" width="700" alt="Sources feed the recorder; drives are kept on disk; analysis and the ideal lap feed the pages and the second screen"></p>
+<p align="center"><img src="docs/media/architecture.svg" width="700" alt="Sources feed the recorder; drives are kept on disk; analysis and the ideal lap feed the pages, the second screen and the in-game overlay"></p>
 
 The app never talks to a game directly: each source is turned into one frame format, and everything
 after the recorder works only on that format. A recorded drive can be replayed at real speed with no
