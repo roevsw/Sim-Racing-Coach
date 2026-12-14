@@ -1,4 +1,4 @@
-# 15. Privacy and security
+# 16. Privacy and security
 
 Sim Coach keeps everything on your own PC. It has no account and no cloud, it sends nothing to the
 internet while it runs, and the only thing it ever opens to another device is the read-only second
@@ -27,8 +27,13 @@ Three details are worth knowing, because they are the only times anything goes o
 The app itself writes only inside its own folder. Two helper commands write outside it:
 `python -m ingest.convert` keeps a dated backup of each drive it converts in
 `%LOCALAPPDATA%\sim-coach-backups`, deliberately outside the app folder so a backup of the app does
-not copy the backups; and `simhub\build.bat`, after it has built the SimHub plugin, offers to copy it
-into SimHub's own folder, and does so only if you answer yes.
+not copy the backups; `simhub\build.bat`, after it has built the two SimHub plugins, offers to copy
+them into SimHub's own folder, and does so only if you answer yes; and `simhub\install-overlays.bat`
+copies the three overlay dashboards into SimHub's `DashTemplates` folder, also only after a yes.
+
+The app also **reads** SimHub's own map files (`PluginsData\Automobilista2\MapRecordsCloud` and
+`MapRecords` in SimHub's folder) to draw the track on the overlay and on its own page. It opens them for
+reading only and never writes, moves or deletes them.
 
 ## Only your own computer can open the app's page
 
@@ -47,7 +52,7 @@ under that name; a request carrying a foreign name is refused before it is answe
 ## Only the app's own page can change anything
 
 Viewing is one thing; changing is another. Every request that changes something — closing a drive,
-deleting a drive or laps, importing a file — must come from Sim Coach's own page (or from a program
+deleting a drive or laps, importing a file, choosing the overlay's reference lap — must come from Sim Coach's own page (or from a program
 on this PC that is not a web page). A request that comes from another website is refused, and says
 why:
 
@@ -125,11 +130,16 @@ a colon matters on Windows, where `C:x` names a folder on another drive.
 `--hash` is the checksum of one of that version's files: pip installs those files and refuses any
 other, so a package that is not the one the app was tested with does not get installed. The lock file holds 35 packages, and it is generated, not typed.
 
-## The SimHub plugin
+## The SimHub plugins
 
-The SimHub plugin sends its telemetry to `127.0.0.1` on port 8766 and nowhere else, and the app listens for it on that
+The bridge plugin sends its telemetry to `127.0.0.1` on port 8766 and nowhere else, and the app listens for it on that
 same address only. The traffic does not leave your PC, so no firewall rule is
 needed for it.
+
+The overlay plugin opens no port at all. It asks one address for the overlay's values —
+`http://127.0.0.1:8765/api/overlay/state` unless you change it — and refuses any address that is not
+on this PC (`127.0.0.1`, `localhost` or `::1`), with a sentence on its page saying why. That address
+only reads: nothing the plugin asks can change a drive. Its traffic does not leave your PC either.
 
 ## Windows' firewall
 

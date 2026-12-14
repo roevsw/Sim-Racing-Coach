@@ -1,4 +1,4 @@
-# 13. Helper tools
+# 14. Helper tools
 
 Sim Coach records and shows your drives without any of the tools in this chapter: nothing here is
 needed for a normal evening on the sim. They are four small files in the app folder, beside
@@ -86,7 +86,7 @@ normal speed, so the console prints the same start lines as any other start (cha
 them:
 
 ```
-[Sim Coach] 0.3.36 · contract 1.9
+[Sim Coach] 0.4.2 · contract 1.9
 [Sim Coach] source: replay (given on the command line)
 [Sim Coach] open http://127.0.0.1:8766/  (Ctrl+C to stop)
 ```
@@ -368,5 +368,5 @@ After any of these the window ends with:
 | `recover.bat` | `session.json`, `channels.json`, rebuilt lap records; on an old drive, removes stale lap files | Yes — that is its job. Copy the folder first if it matters. |
 | `dump.bat` | one `.bin` file, in the app folder unless you name another path | No |
 
-Chapter 14 describes the folders these files live in and what is safe to move or delete. If a tool
-prints something you cannot place, chapter 16 lists the failures and what to do about each.
+Chapter 15 describes the folders these files live in and what is safe to move or delete. If a tool
+prints something you cannot place, chapter 17 lists the failures and what to do about each.

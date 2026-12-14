@@ -242,8 +242,8 @@ rebuilds the drive from the rows, and says so on the console:
 ```
 
 After that the drive opens and reads like any other. Chapter 04 has the console lines for a
-repair that could not run, chapter 13 the `recover.bat` helper that repairs one folder by hand,
-and chapter 16 the list of what each line means.
+repair that could not run, chapter 14 the `recover.bat` helper that repairs one folder by hand,
+and chapter 17 the list of what each line means.
 
 ## What you should see after a drive
 

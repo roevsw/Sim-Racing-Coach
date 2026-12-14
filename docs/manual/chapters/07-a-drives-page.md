@@ -22,7 +22,7 @@ Sim Coach draws one frame around every page it shows — the front page, History
 
 ### The title
 
-The title line reads `Sim Coach` beside the logo, with `v0.3.36` after it in grey. The title is also a link: click it to go back to the front page.
+The title line reads `Sim Coach` beside the logo, with `v0.4.2` after it in grey. The title is also a link: click it to go back to the front page.
 
 ### The live line
 
@@ -36,7 +36,7 @@ Under the title there is a small line with a dot and some words. A freshly opene
 * `last crossing timed 41.467 s`, the last lap the recorder saw finish;
 * the game, the track and the car, as the source reports them;
 * `paused` when the game is paused;
-* `error:` and a short code, when there is a problem (chapter 16 lists the codes).
+* `error:` and a short code, when there is a problem (chapter 17 lists the codes).
 
 When there is nothing to say, the line reads `waiting for the game`. The dot beside it is green while a source is connected and grey while none is.
 
@@ -214,4 +214,4 @@ Three states are worth recognising here, because they are about the page rather 
 * The updating line is showing: the drive's stored answers are being rebuilt. Read what is there and come back — the numbers are not wrong, they are older.
 * `reading your laps…` stays on the screen for a long time: the drive is large, or the disk is busy. Nothing is lost by waiting; pressing Escape puts the note away, and it goes by itself after 20 seconds even if the page has not arrived.
 
-Everything else — a drive that will not open, a page that seems empty, an error you do not recognise — is in chapter 16, with the app's own words for each failure and what to do about it.
+Everything else — a drive that will not open, a page that seems empty, an error you do not recognise — is in chapter 17, with the app's own words for each failure and what to do about it.

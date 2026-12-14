@@ -1,9 +1,10 @@
-# 03. SimHub and the plugin
+# 03. SimHub and the plugins
 
 SimHub is a separate program that reads many racing games. Sim Coach can take its data from SimHub
-through a small plugin, which lets you record games that Sim Coach cannot read on its own. This
-chapter covers what the plugin is, how to build and install it, the order in which to start things,
-and what SimHub can and cannot give the app.
+through a small plugin, which lets you record games that Sim Coach cannot read on its own. A second
+plugin carries Sim Coach's values the other way, into SimHub, for the in-game overlay. This chapter
+covers what the two plugins are, how to build and install them, the order in which to start things,
+and what SimHub can and cannot give the app. The overlay itself is chapter 12.
 
 ## When you need SimHub
 
@@ -20,8 +21,10 @@ You need SimHub for two things:
   copy stays the record: the lap's type, its validity and the weather come from it, because the SimHub
   window cannot see them.
 
-If you drive AMS2 only and do not want the second copy, you can skip this chapter; the app records
-without SimHub.
+You also need SimHub for the **in-game overlay** (chapter 12), with AMS2 or any other game.
+
+If you drive AMS2 only and want neither the second copy nor the overlay, you can skip this chapter;
+the app records without SimHub.
 
 ## What the plugin is
 
@@ -44,9 +47,17 @@ sends what it sees to Sim Coach.
   0–100 % pedal positions become 0–1, and its accelerations become g — so a SimHub drive and a native
   drive of the same lap hold the same kinds of numbers.
 
-The plugin does **not come ready to run**. The `simhub\` folder holds its source, its project file and
-`build.bat`, and no DLL; you build it once, and `build.bat` writes
-`simhub\bin\Release\SimCoachBridge.dll`.
+### The second plugin: Sim Coach overlay
+
+The same folder holds a second plugin, **Sim Coach overlay** (`SimCoachOverlay.dll`). It records
+nothing: it asks Sim Coach for the values only Sim Coach knows — the corner ahead, the gap to a
+reference lap, the braking point — and hands them to SimHub's dashboards, and it adds a **Sim Coach**
+page to SimHub's left-hand menu. The two are separate files, so either can be switched off without
+touching the other. Chapter 12 covers the overlay plugin, its page and the dashboards.
+
+Neither plugin comes **ready to run**. The `simhub\` folder holds their source, their project files and
+`build.bat`, and no DLL; you build them once, and `build.bat` writes
+`simhub\bin\Release\SimCoachBridge.dll` and `simhub\bin\Release\SimCoachOverlay.dll`.
 
 ## Before you build: three things on the PC
 
@@ -61,44 +72,50 @@ The plugin does **not come ready to run**. The `simhub\` folder holds its source
    other install. Installing Visual Studio with the **"Desktop development with
    .NET"** workload is what `build.bat` itself suggests.
 
-## Building the plugin
+## Building the plugins
 
 Double-click **`simhub\build.bat`** inside the Sim Coach folder. A console window titled
-**Sim Coach - SimHub bridge build** opens and prints:
+**Sim Coach - SimHub plugin build** opens and prints:
 
 ```
-  Sim Coach SimHub bridge - build
-  ==============================
+  Sim Coach SimHub plugins - build
+  ================================
 
   SimHub:  C:\Program Files (x86)\SimHub
   MSBuild: C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\MSBuild\Current\Bin\MSBuild.exe
 ```
 
-(the two paths are the ones on your PC.) Then MSBuild's own output runs
-past, and at the end you should see:
+(the two paths are the ones on your PC.) Then it builds the two plugins one after the other: for each,
+`Building SimCoachBridge.csproj` (then `SimCoachOverlay.csproj`), MSBuild's own output, and a line
+`Built: <the app folder>\simhub\bin\Release\SimCoachBridge.dll` (then `…SimCoachOverlay.dll`). At the end:
 
 ```
-  Built: <the app folder>\simhub\bin\Release\SimCoachBridge.dll
+  Built both:
+    <the app folder>\simhub\bin\Release\SimCoachBridge.dll    records the drive
+    <the app folder>\simhub\bin\Release\SimCoachOverlay.dll   the Sim Coach page and the overlay values
 ```
 
-That line means the plugin exists. The script then prints the four installation
-steps and asks one question:
+The script then prints the four installation steps and asks one question:
 
 ```
-Copy it now? SimHub must be closed. [y/N]
+Copy both now? SimHub must be closed. [y/N]
 ```
 
-Type **y** and press Enter to let it copy the DLL into SimHub for you. It answers
-`Copied. Start SimHub and enable the plugin.`, or, if a Sim Coach bridge DLL is
-already there, `It is already there. SimHub may need administrator rights to replace it; copy by hand
-if it fails.` followed by `Replaced.` when the copy worked.
+Type **y** and press Enter to let it copy both DLLs into SimHub for you. It answers
+`Copied both. Start SimHub and switch the two plugins on.`; if the plugins were there already, it first
+says `Replacing the two DLLs that are already there.`
 
 Any other answer — including just Enter — copies nothing. The build itself is finished either way, and
 the window waits for a key press before it closes.
 
 `build.bat` does not start Sim Coach and does not start SimHub. It runs MSBuild and then, only if you
-answer **y**, copies one file. That is on purpose: a plugin must not install itself behind your back,
+answer **y**, copies two files. That is on purpose: a plugin must not install itself behind your back,
 so the copy is a question and never a side effect.
+
+Before it builds, `build.bat` may print one of two notes: `Note: no WPF reference assemblies in …; the
+overlay page will not build.` or `Note: no System.Web.Extensions.dll in …; the overlay cannot read Sim
+Coach's answer.` Each names a file the overlay plugin is built against that is missing from the
+.NET Framework 4.8 reference folder, and says which part of the overlay plugin cannot be built without it.
 
 ## Every message `build.bat` can stop with
 
@@ -155,37 +172,41 @@ The block begins `  Build failed. The MSBuild output above is the reason;` and m
 
 
 The reason is in the MSBuild lines above this block: an error number and the file
-it comes from. If it says `MSB3644`, the .NET 4.8 pack from the first block is what is missing.
+it comes from. If it says `MSB3644`, the .NET 4.8 pack from the first block is what is missing. The
+build stops at the first plugin that fails, so a failure in `SimCoachOverlay.csproj` leaves the bridge
+built and the overlay not.
 
 ### The copy failed
 
 ```
   Copy failed - usually administrator rights on Program Files.
-  Copy "<the DLL>" into "<the SimHub folder>" by hand, as administrator.
+  Copy "<the bridge DLL>" and "<the overlay DLL>"
+  into "<the SimHub folder>" by hand, as administrator.
 ```
 
 SimHub's folder is usually under Program Files, and copying into it needs administrator rights; the
 block's own words are "as administrator". Follow the next section.
 
-## Putting the DLL in SimHub by hand
+## Putting the DLLs in SimHub by hand
 
 If the copy did not happen, do it yourself. These four steps are the whole job:
 
 1. Close SimHub completely.
-2. Copy `simhub\bin\Release\SimCoachBridge.dll` into the SimHub folder — the path `build.bat` printed
-   after `SimHub:`.
-3. Start SimHub and switch on **Sim Coach bridge** (next section).
+2. Copy `simhub\bin\Release\SimCoachBridge.dll` and `simhub\bin\Release\SimCoachOverlay.dll` into the
+   SimHub folder — the path `build.bat` printed after `SimHub:`.
+3. Start SimHub and switch on **Sim Coach bridge** and **Sim Coach overlay** (next section).
 4. Start Sim Coach **first**, then SimHub, then the game.
 
-To copy the file, use File Explorer: copy `SimCoachBridge.dll` from the `simhub\bin\Release` folder
-into the SimHub folder. Copying into a folder under Program Files needs administrator rights.
+To copy the files, use File Explorer: copy the two DLLs from the `simhub\bin\Release` folder into the
+SimHub folder. Copying into a folder under Program Files needs administrator rights.
 
-## Turning it on in SimHub
+## Turning them on in SimHub
 
-With the DLL in SimHub's folder, start SimHub and click **Add/remove features** at the bottom left of
+With the DLLs in SimHub's folder, start SimHub and click **Add/remove features** at the bottom left of
 its window. A list headed **ENABLED FEATURES** opens. Find **Sim Coach bridge** in it — the search box
-at the top finds it — switch it on, and click **Ok**. The plugin has no page of its own in SimHub's
-left-hand menu, so this list is the one place it appears.
+at the top finds it — switch it on, do the same for **Sim Coach overlay** if you want the overlay, and
+click **Ok**. The bridge has no page of its own in SimHub's left-hand menu, so this list is the one place
+it appears; the **Sim Coach** entry in the left-hand menu belongs to the overlay plugin (chapter 12).
 
 ![SimHub: Add/remove features, with Sim Coach bridge switched on.](../images/03-simhub-plugins.png)
 
@@ -226,8 +247,8 @@ simcoach.bat --source simhub --port 8767 --no-browser
 In full:
 
 - `--source simhub` tells this window to record from the bridge, never from AMS2.
-- `--port 8767` gives it a page of its own at `http://127.0.0.1:8767/`, so the native window keeps
-  8765. If 8767 is taken, the window takes the next free port and prints
+- `--port 8767` gives it a page of its own at `http://127.0.0.1:8767/`, so the native window keeps 8765.
+  If 8767 is taken, the window takes the next free port and prints
   the address it uses.
 - `--no-browser` stops the SimHub window from opening a second browser tab.
 - Its own second screen — the read-only page for a tablet — sits at `8789` while the window is on
@@ -345,8 +366,11 @@ Two more places to look: `sessions\<the drive>\channels.json` records which chan
 and `"lap_validity"` for the drive, and SimHub's own log carries the
 plugin's lines.
 
-## Removing the plugin
+## Removing the plugins
 
 Close SimHub, delete `SimCoachBridge.dll` from the SimHub folder, and start SimHub again. Nothing
-else was installed: the plugin is one DLL, and it only sends messages — it writes no files of its own. Sim Coach keeps working; it simply has no SimHub source until you
+else was installed for the bridge: it is one DLL, and it only sends messages — it writes no files of its own. Sim Coach keeps working; it simply has no SimHub source until you
 build the plugin again.
+
+The overlay plugin is removed the same way, by deleting `SimCoachOverlay.dll`; its dashboards are
+separate folders in SimHub's `DashTemplates` (chapter 12 says which).

@@ -1,8 +1,8 @@
-# 12. Import, export and delete
+# 13. Import, export and delete
 
 A drive lives in one folder on your disk, and four controls on the History page decide what happens to that folder. `Export` turns it into one zip file you can send. `Import session…` turns such a zip back into a drive. `Delete session` removes the drive, and `delete single laps` removes single laps from it.
 
-This chapter says exactly what each of them does to your files, what each one refuses, and which of them cannot be undone. The page they sit on is chapter 06's subject; how the folders are laid out on the disk is chapter 14's.
+This chapter says exactly what each of them does to your files, what each one refuses, and which of them cannot be undone. The page they sit on is chapter 06's subject; how the folders are laid out on the disk is chapter 15's.
 
 ## Export: a drive in one file
 
@@ -34,7 +34,7 @@ The zip holds one folder, named exactly like the drive's folder, and inside it t
 
 Two things are never in the zip: the marker that says a drive is still being recorded, and the lock that says Sim Coach is using the folder. A zip you send therefore cannot claim that a finished drive was interrupted, and it cannot claim a folder.
 
-A drive recorded by Sim Coach v0.3.36 keeps its laps as the app's own record files and has no text file of its own. The text file of each such lap is written at the moment you press `Export`, so the zip always holds the lap as a readable table as well.
+A drive recorded by this version keeps its laps as the app's own record files and has no text file of its own. The text file of each such lap is written at the moment you press `Export`, so the zip always holds the lap as a readable table as well.
 
 There is nothing to configure and nothing to choose: one click writes one file. Send it the way you send any other file — by mail, on a memory stick, through a cloud folder. The person who receives it imports it as described below, and their Sim Coach then holds the same drive.
 
@@ -60,7 +60,7 @@ A click opens the file picker of your browser, which offers zip files. Pick the 
 
 The new drive appears in History with its own block and opens in all four tabs exactly like a drive recorded on this PC. Its folder name is the name inside the zip, never the name of the file you picked.
 
-The file goes from your browser to Sim Coach on the same PC, and no connection leaves your PC while it imports. It is unpacked into a temporary folder inside the Sim Coach folder, not into `sessions`. Chapter 15 says more about what the app does and does not reach.
+The file goes from your browser to Sim Coach on the same PC, and no connection leaves your PC while it imports. It is unpacked into a temporary folder inside the Sim Coach folder, not into `sessions`. Chapter 16 says more about what the app does and does not reach.
 
 ### What Import checks before anything is written
 
@@ -193,4 +193,4 @@ Both actions report their failure on the page.
 - An import that fails prints ` not imported: ` and the reason, and adds no folder to `sessions`.
 - A delete that fails prints `not deleted: ` and the reason under the drive's buttons, and the drive's block stays on the page. A delete the app refused leaves the drive exactly as it was.
 
-When the app has no sentence of its own for a failure, the line reads `not deleted: HTTP 500` or `not imported: HTTP 500`. That number means the app met something it could not explain, and it is the only description you will get on the page. After a failed import your files are as they were. After `not deleted: HTTP 500` on a whole drive, part of its folder may already be gone, for example when Windows would not let one file go: reload History to see whether the drive is still listed. Try once more, and if it keeps failing, chapter 16 has the steps.
+When the app has no sentence of its own for a failure, the line reads `not deleted: HTTP 500` or `not imported: HTTP 500`. That number means the app met something it could not explain, and it is the only description you will get on the page. After a failed import your files are as they were. After `not deleted: HTTP 500` on a whole drive, part of its folder may already be gone, for example when Windows would not let one file go: reload History to see whether the drive is still listed. Try once more, and if it keeps failing, chapter 17 has the steps.

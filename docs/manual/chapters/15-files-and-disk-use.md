@@ -1,4 +1,4 @@
-# 14. Where files live and disk use
+# 15. Where files live and disk use
 
 Sim Coach itself needs no installation and keeps no hidden database. Everything it records and works
 out is in files inside the folder you unpacked it into — only small page choices, such as the colour
@@ -28,14 +28,16 @@ letter that changes. Two conditions:
 |---|---|
 | `start.bat` | Starts Sim Coach. On the first run it builds `.venv\` and installs the packages; at every start it checks them against `requirements.lock`. |
 | `simcoach.bat` | The same start under a second name, for a Command Prompt that does not recognise `start.bat`. |
-| `replay.bat`, `check.bat`, `recover.bat`, `dump.bat` | The four helper tools; chapter 13. |
+| `replay.bat`, `check.bat`, `recover.bat`, `dump.bat` | The four helper tools; chapter 14. |
 | `sessions\` | Your drives, one folder each. This is the folder to back up. |
 | `exports\` | The zip files that Export makes, one per drive, named after the drive's folder. Made the first time you export. |
 | `.cache\` | The store: answers the app has already worked out. Safe to delete; see below. |
+| `overlay-settings.json` | Which lap the in-game overlay measures its gap against (chapter 12). Written the first time you press Save under **Overlay: which lap the gap is measured against**; without it the overlay uses this drive's best valid lap. |
 | `.venv\` | Sim Coach's own Python environment: the packages it needs, on top of the Python 3.12 you installed. Leave it alone. |
 | `requirements.lock` | The exact package versions, each with its checksum. `start.bat` looks for it at every start and does not start Sim Coach without it: `[Sim Coach] requirements.lock is missing from this folder, so nothing was installed.` |
 | `docs\` | The app's own reference notes and pictures. |
-| `core\`, `ingest\`, `laps\`, `analysis\`, `ideal\`, `coach\`, `simhub\`, `ui\`, `tools\` | Sim Coach itself. |
+| `core\`, `ingest\`, `laps\`, `analysis\`, `ideal\`, `coach\`, `ui\`, `tools\` | Sim Coach itself. |
+| `simhub\` | The two SimHub plugins' source with `build.bat` (chapter 03), and `install-overlays.bat` with the three overlay dashboards in `simhub\overlay\` (chapter 12). |
 
 Once `.venv\` is built, the app needs only the Python 3.12 you installed and this folder to run, and
 what it writes stays inside the folder. The one exception is the drive-conversion tool
@@ -87,11 +89,11 @@ A drive recorded by version 0.3.23 or earlier looks different, and the app reads
 
 Do not edit these files by hand. They are the drive itself; the app reads them and does not read anything
 else. If a drive was interrupted, its `session.inprogress` is still there — start Sim Coach once, which
-repairs it, or run `recover.bat` on the folder (chapter 13).
+repairs it, or run `recover.bat` on the folder (chapter 14).
 
 You can copy a drive's folder to an external disk as a backup, or back into `sessions\` to bring it
 back: History lists every folder directly under `sessions\` that holds a `session.json` and rows. A copy with a different folder name appears as a drive with that name. To
-move a drive to another PC as a single file, use Export and Import instead (chapter 12).
+move a drive to another PC as a single file, use Export and Import instead (chapter 13).
 
 ## How much space a drive takes
 
@@ -148,7 +150,7 @@ screenshot or a forum post.
 **The certificate.** If both `cert.pem` and `key.pem` are in `.cache\second_screen\tls\` and can be
 loaded, the second screen is served over https, and https is what lets the page ask the tablet to keep
 its screen on. The app does not make a certificate by itself; while the second screen runs without
-one, the console prints at every start the command that makes the pair (chapter 18). Run that command
+one, the console prints at every start the command that makes the pair (chapter 19). Run that command
 once, start the app again, and trust the certificate once on each device (chapter 11). The two files stay in `.cache\` across
 restarts; deleting the folder is what removes them.
 
@@ -162,6 +164,7 @@ restarts; deleting the folder is what removes them.
 | `exports\` | Yes | Yes — a zip is already a copy | Yes, the drive stays |
 | `.cache\` | No need | No | Yes, it is rebuilt — but deleting `second_screen\` in it unpairs every tablet and removes the certificate |
 | `.venv\` | With the app folder | No | Yes, `start.bat` builds it again |
+| `overlay-settings.json` | With the app folder | Yes | Yes — the overlay goes back to this drive's best valid lap |
 | `requirements.lock` | With the app folder | Yes | No — Sim Coach does not start without it |
 | Files inside a drive's folder | No | — | No |
 
@@ -180,12 +183,12 @@ If you see `Access is denied` or `[WinError 5]` in a tool's window, or an export
 not happen:
 
 * close Explorer's preview pane if it is showing a file of that drive;
-* close any helper-tool window that is open on the same drive (chapter 13);
+* close any helper-tool window that is open on the same drive (chapter 14);
 * wait a few seconds and try again — a Defender scan finishes on its own.
 
 A drive cannot be deleted while it is being recorded. The app refuses with
 `this session is being recorded right now (its in-progress marker is present)`;
 end the session first (chapter 04).
 
-Chapter 13 describes the helper tools that work on these folders, and chapter 16 lists what to do when
+Chapter 14 describes the helper tools that work on these folders, and chapter 17 lists what to do when
 a file or a folder does not behave as this chapter says.

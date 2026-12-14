@@ -15,8 +15,8 @@ asks you nothing while it works.
 - An internet connection for the first start. That is when the app's supporting packages are
   downloaded. While the app runs it sends nothing to the internet.
 - **Automobilista 2** (AMS2), if you want to record it directly.
-- Optionally **SimHub**, for games other than AMS2 and for a second copy of an AMS2 drive.
-  Chapter 03 covers it.
+- Optionally **SimHub**, for games other than AMS2, for a second copy of an AMS2 drive, and for the
+  in-game overlay. Chapter 03 covers SimHub and its plugins, chapter 12 the overlay.
 
 You do not need an account, and there is nothing to sign in to.
 
@@ -41,7 +41,7 @@ The app writes only inside its own folder: `.venv\` (the Python environment), `s
 folder per drive), `.cache\` (the store — the app's own folder of stored
 answers) and `exports\` when you export a drive. While an import is being checked it also uses a temporary folder under
 `.scratch\`. Outside its own folder it uses only the system's temporary folder (`%TEMP%`), for
-short-lived working files, and — only if you use the drive-conversion tool (chapter 13) — a folder of
+short-lived working files, and — only if you use the drive-conversion tool (chapter 14) — a folder of
 dated backups, `%LOCALAPPDATA%\sim-coach-backups`. Nothing in the app asks for administrator rights.
 
 ## Install Python 3.12
@@ -110,7 +110,7 @@ What the console does, in order:
 4. It starts the app, which prints:
 
    ```
-   [Sim Coach] 0.3.36 · contract 1.9
+   [Sim Coach] 0.4.2 · contract 1.9
    [Sim Coach] source: AMS2 shared memory
    [Sim Coach] open http://127.0.0.1:8765/  (Ctrl+C to stop)
    ```
@@ -130,7 +130,7 @@ console prints the address it actually uses — read it there.
 
 AMS2 can be closed; the page still opens. With AMS2 closed you should see:
 
-- The heading **Sim Coach v0.3.36**.
+- The heading **Sim Coach v0.4.2**.
 - A grey dot and the word **checking…**, which within a second or two turns into a line that names AMS2
   and ends with an error code. Which code depends on the PC: **AMS2 · error: no-section** means AMS2's
   shared memory is not there at all; **AMS2 · paused · error: stale** means the memory is still there
@@ -160,13 +160,13 @@ drive appears on this page and in `sessions\`.
 | `requirements.lock` | the list of packages and their checksums; needed on every start |
 | `.venv\` | the Python environment the first start built. Do not edit it; it can be rebuilt |
 | `sessions\` | one folder per drive. This is your data |
-| `.cache\` | the store: stored answers, rebuilt when needed (except the second screen's pairing token and certificate). Chapter 14 |
-| `exports\` | the zips written by Export. Chapter 14 |
+| `.cache\` | the store: stored answers, rebuilt when needed (except the second screen's pairing token and certificate). Chapter 15 |
+| `exports\` | the zips written by Export. Chapter 15 |
 | `core\`, `ingest\`, `laps\`, `analysis\`, `simhub\`, `docs\` | the app's own files |
 
 Do not delete `.venv\`, `requirements.lock`, `core\` or the other program folders to save space: the
 next start would either rebuild them (several minutes) or stop. `sessions\` and `.cache\` are the two
-you may move or delete, and chapter 14 says which is which.
+you may move or delete, and chapter 15 says which is which.
 
 ### What `requirements.lock` is
 
@@ -249,7 +249,7 @@ What to do, in order:
 [Sim Coach] The app stopped with an error. Copy the text above when reporting it.
 ```
 
-The lines above it are the reason. Copy them, and see chapter 16, which lists the
+The lines above it are the reason. Copy them, and see chapter 17, which lists the
 errors the app can print and what each one means.
 
 ### The `.venv` folder is rebuilt without asking
@@ -269,23 +269,23 @@ first start. Your drives are not touched: they are in `sessions\`, not in `.venv
 
 Three places say it:
 
-- the version line in the console: `[Sim Coach] 0.3.36 · contract 1.9`;
-- the heading of every page: **Sim Coach v0.3.36**;
+- the version line in the console: `[Sim Coach] 0.4.2 · contract 1.9`;
+- the heading of every page: **Sim Coach v0.4.2**;
 - the foot of every page: **contract 1.9 · lap files v1**.
 
-This manual describes version 0.3.36. If the heading shows another number, you have another version of
+This manual describes version 0.4.2. If the heading shows another number, you have another version of
 the app, and some sentences here may not match what you see.
 
 ## Removing Sim Coach
 
 Close the app (chapter 04 says how), then delete the app's folder. That is the whole uninstall: its
 Python environment, its store and every drive it recorded are inside that folder, so the folder's size
-is what you free. If you have used the drive-conversion tool (chapter 13), also delete its backups in
+is what you free. If you have used the drive-conversion tool (chapter 14), also delete its backups in
 `%LOCALAPPDATA%\sim-coach-backups`. Apart from that folder and short-lived files in the system's
 temporary folder (`%TEMP%`), the app writes nothing outside its own folder.
 
 **Deleting the folder deletes your drives.** If you want to keep them, use Export on the History page
-first — chapter 12 — or copy `sessions\` somewhere else.
+first — chapter 13 — or copy `sessions\` somewhere else.
 
 Python stays installed after this, and other programs may use it. Removing it is a separate job, done
 from Windows' own list of installed programs.

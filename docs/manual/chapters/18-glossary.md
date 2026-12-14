@@ -1,4 +1,4 @@
-# 17. Glossary
+# 18. Glossary
 
 Every term this manual uses, in the sense it uses it. Where a term also names something on a page, the
 page's own spelling is given in quotes.
@@ -35,8 +35,12 @@ and uses the native copy's lap.
 name (Hatzenbach, Parabolica, …) where a name table exists for that track. A corner has a braking point, an
 apex and an exit; the Report shows all three.
 
+**dashboard** — SimHub's word for a screen layout drawn by SimHub, such as the three Sim Coach overlays.
+SimHub edits and places them in **Dash Studio**.
+
 **delta** — the difference between two lap times, or between your lap and the ideal lap, at the same point of
-the track. On the Report it is the gap to the reference lap; on the second screen it is the gap to the ideal lap.
+the track. On the Report it is the gap to the reference lap; on the second screen it is the gap to the ideal
+lap; on the overlay ("VS BEST") it is the gap to the overlay's reference lap.
 
 **drive** — one recorded folder under `sessions\`: one car, one track, one layout, from the first frame to the
 end of the recording. Each drive is one row on the History page.
@@ -54,6 +58,9 @@ frames a second, and every page is built from them.
 
 **game's time** — the lap time the game itself reports, saved with each lap. Where it agrees with the app's
 time within 0.5 s, the game's time is the lap's time on every page.
+
+**ghost** — on the overlay's map, the violet dot that shows where the overlay's reference lap was at the
+same lap time as you.
 
 **grip circle** — the Session tab's plot of the reference lap's sideways acceleration against its forward and backward
 acceleration, drawn against the car's own envelope rather than a fixed 1.0 g circle. Also called the
@@ -104,6 +111,13 @@ source that carries the car's position on the track.
 when it is the first lap of a recording that began away from the start line, or the lap after a restart. It
 has a lap time, but it is not a timed lap and is not compared: the pages mark it "out".
 
+**overlay** — the in-game overlay: three SimHub dashboards drawn over the game while you drive, fed with Sim
+Coach's values by the **overlay plugin** (chapter 12).
+
+**overlay plugin** — the second SimHub plugin, "Sim Coach overlay". It asks Sim Coach for its values and
+hands them to SimHub's dashboards, and adds the **Sim Coach** page to SimHub's left-hand menu. It records
+nothing; recording is the **bridge**'s job.
+
 **PB** — the pages' short name for the **all-time best**: "PB 1:45.957", "+0.000 PB", "7 ★ PB". It is not the
 "★", which marks this drive's best valid timed lap.
 
@@ -111,7 +125,12 @@ has a lap time, but it is not a timed lap and is not compared: the pages mark it
 
 **reference lap** — the lap of a drive every other lap is measured against: its quickest valid timed lap, or,
 when it has none, its quickest complete lap. The Report names it on its details line ("reference lap 7"); some
-page texts call it "the best lap" ("vs best", "the first dot is the best lap").
+page texts call it "the best lap" ("vs best", "the first dot is the best lap"). The **overlay** has a reference
+lap of its own, chosen on Sim Coach's page: this drive's best valid lap (the default), your previous valid
+lap, or your all-time best.
+
+**shift lights** — the lights on a race car's wheel that climb with the revs. The overlay's map draws its
+track dots the same way: white, then blue, yellow and red as the revs near the limit, flashing red at it.
 
 **replay** — playing a recorded drive back through the app with no game running, at normal speed or faster.
 A replay records a new drive; the original is untouched.
@@ -133,7 +152,7 @@ tyre temperatures.
 (see **drive**). Its name is the date and time of the drive, the game, the track and the car.
 
 **SimHub** — a free companion app that reads many racing games. Sim Coach can record through it, so games
-other than Automobilista 2 can be recorded.
+other than Automobilista 2 can be recorded, and SimHub draws Sim Coach's in-game **overlay**.
 
 **SimHub source** — reading telemetry that SimHub forwards through the Sim Coach bridge plugin. It works for
 any game SimHub supports; for Automobilista 2 it does not carry the car's position, so the Lines tab's map

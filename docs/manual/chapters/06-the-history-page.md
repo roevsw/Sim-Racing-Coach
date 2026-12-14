@@ -2,7 +2,7 @@
 
 History lists the drives that are on your PC. One block stands for one drive, and a drive is one recorded folder: one car, one track, one layout, from the first frame to the end. History is where you find an older drive and open it, see your best lap on each track, free space on the disk, send a drive to somebody, and bring a drive back.
 
-This chapter goes through the page from the top down. What Export, Import and Delete do to your files is chapter 12.
+This chapter goes through the page from the top down. What Export, Import and Delete do to your files is chapter 13.
 
 ## Opening History
 
@@ -36,7 +36,7 @@ You see that sentence on a fresh installation, and you see it when every drive o
 
 ## What every page of Sim Coach carries
 
-The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.3.36`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
+The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.4.2`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
 
 The body of History starts with the `Import session…` button, which the front page carries as well. What `Hide invalid` does on this page, and what `Import session…` does, are described below.
 
@@ -67,7 +67,7 @@ Read it in pieces.
 - `2026-02-03T10:00:00Z` is when the drive started, in UTC — the `Z` at the end means UTC, so add or subtract your own offset to get the clock on your wall.
 - `best 1:41.517` is the quickest lap of that drive that can be counted: a whole lap, a timed lap, and a valid one. A drive with no such lap shows `best —` instead.
 - `-7.583 s vs the PB then` is how far that best was from the best lap that existed when the drive was made. A minus sign means the drive beat it. `then` is the point: the app compares a drive with the drives that were already on disk, so a faster lap driven tomorrow does not change what this drive was measured against. A drive with nothing earlier to compare against shows no gap at all rather than a zero.
-- The last item is the drive's folder name, the name you also see in `sessions\` and in the address of the drive's page. Chapter 14 explains the folder.
+- The last item is the drive's folder name, the name you also see in `sessions\` and in the address of the drive's page. Chapter 15 explains the folder.
 
 When a drive's laps were driven in more than one set of conditions, the line spells out a best for each of them, separated by `·`.
 
@@ -87,7 +87,7 @@ The newest drive is at the top, and the oldest at the bottom. The order comes fr
 
 Every block has a button marked `Export`. Click it, and the page says `exporting…` beside the button while it works, then `exported 1253 kB to ` and the path of the file it wrote. The file is one zip holding the drive's folder, and it lands in a folder called `exports` inside the Sim Coach folder.
 
-Export needs a finished drive, and chapter 12 gives the whole rule, the contents of the zip and the sentence the page prints when the drive is still being recorded.
+Export needs a finished drive, and chapter 13 gives the whole rule, the contents of the zip and the sentence the page prints when the drive is still being recorded.
 
 ## Delete session, and the space it frees
 
@@ -102,7 +102,7 @@ The box has two buttons, `Yes, delete` and `Cancel`. `Cancel` closes the box and
 
 While a drive is being recorded its `Delete session` button is greyed, and resting the mouse on it says `recording now`. If a delete is asked for anyway, the app refuses it with a line that starts `not deleted: ` and names the reason, and the drive stays.
 
-Deleting a drive cannot be undone, and it takes the drive's stored answers with it. Chapter 12 says exactly which files at which moment.
+Deleting a drive cannot be undone, and it takes the drive's stored answers with it. Chapter 13 says exactly which files at which moment.
 
 ## delete single laps
 
@@ -123,7 +123,7 @@ Three refusals are worth knowing here, because each one prints its reason on the
 - Every lap of the drive ticked: `that would delete every lap; use Delete session instead`.
 - A drive whose `raw.csv.gz` is damaged: `raw.csv.gz is damaged, so a lap cannot be removed from it safely: ` and the reader's own sentence about the damage. The reason is simple: rewriting the readable part of a damaged stream would throw the unreadable end away.
 
-Chapter 12 explains what a lap delete removes from the disk and why the numbers of deleted laps stay in `session.json`.
+Chapter 13 explains what a lap delete removes from the disk and why the numbers of deleted laps stay in `session.json`.
 
 ## The words in the validity column
 
@@ -161,7 +161,7 @@ The first control in the body of the page, above the All-time bests table, is `I
 
 Clicking it opens the file picker of your browser, which shows zip files. While the app checks the file the page says ` importing <the file's name>…`, and when the check has passed it prints one sentence, for example `imported 2026-02-01_1000_ams2_test-ring_f-hit-g1 — 3 lap(s), 9 file(s), 12.6 MB; it is in History`, and then opens History. A file that fails the check is refused with a sentence that says why, and nothing is added.
 
-The whole list of what Import accepts and refuses is in chapter 12.
+The whole list of what Import accepts and refuses is in chapter 13.
 
 ## When the page takes a while
 
@@ -173,4 +173,4 @@ Two kinds of folder never reach the list, and both are worth knowing before you 
 
 The first is a folder that is not a drive: it has no `session.json`, or it has one but no lap file and no `raw.csv.gz` either. Such a folder is what an empty session leaves behind — opened and ended before a lap landed — and the app does not count it as a drive.
 
-The second is a drive whose `session.json` cannot be read at the moment the page is drawn. That block is skipped and the rest of the page is drawn normally, so one unreadable drive never takes the whole page down. If a drive you know exists is missing, start Sim Coach again and look once more; if it is still missing, chapter 16 has the steps.
+The second is a drive whose `session.json` cannot be read at the moment the page is drawn. That block is skipped and the rest of the page is drawn normally, so one unreadable drive never takes the whole page down. If a drive you know exists is missing, start Sim Coach again and look once more; if it is still missing, chapter 17 has the steps.

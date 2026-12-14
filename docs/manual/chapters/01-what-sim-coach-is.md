@@ -59,6 +59,11 @@ There is also a **second screen**: a read-only page for a tablet, a phone or a s
 to your rig. It shows the lap you are on, the last lap, your best, the gap to your ideal lap, the sector
 and whether the recorder is writing; the speed and a few other items can be switched on. [Chapter 11](11-the-second-screen.md) covers it.
 
+And there is an **in-game overlay**, drawn over the game by SimHub while you drive: the corner ahead
+and its name, the gap to a reference lap, the distance to that lap's braking point, the pit lane, your
+pedals and speed against the reference lap's, and a map of the track whose dots light up like a
+wheel's shift lights. [Chapter 12](12-the-in-game-overlay.md) covers it.
+
 ## What it does not do
 
 Stated plainly, because a manual that oversells is worse than a short one:
@@ -66,15 +71,17 @@ Stated plainly, because a manual that oversells is worse than a short one:
 * **It does not send your drives anywhere.** No upload, no telemetry of its own, no account, no cloud.
   While it runs it sends nothing to the internet; the only things that go further are the package
   download when it installs (the first start, and after an update) and one optional corner-name tool you
-  start yourself (chapter 15). The app's
+  start yourself (chapter 16). The app's
   pages answer only your own computer. The second screen is the one thing that listens on your home
-  network, and it is read-only and needs a pairing token (chapter 11 and chapter 15).
+  network, and it is read-only and needs a pairing token (chapter 11 and chapter 16).
 * **It does not change the game.** Sim Coach only *reads* AMS2's shared memory: it opens the game's section
   for reading and never writes to it, and it never creates that section (a game that starts after Sim Coach
   finds the name free). It sends no inputs and installs nothing into the game.
 * **It does not coach you yet.** It tells you where the time went, corner by corner and in metres and
   seconds. Written coaching advice — which corner to brake later into, and by how much — is not in this version.
-* **It has no in-game overlay.** The pages are a browser away, on the PC or on the second screen.
+* **It does not draw over the game by itself.** The in-game overlay is drawn by SimHub, through a
+  second plugin and three dashboards that come with the app (chapter 12); without SimHub there is no
+  overlay, and the pages are a browser away, on the PC or on the second screen.
 * **It does not read other games directly.** Automobilista 2 has a native reader; any other game needs
   SimHub and the plugin.
 
@@ -86,11 +93,11 @@ Stated plainly, because a manual that oversells is worse than a short one:
   shows the exact message.
 * **Automobilista 2**, with the **Shared Memory** option set to **Project CARS 2** (chapter 02). Without that
   setting the game publishes nothing and Sim Coach sees nothing.
-* **SimHub** (free) and the Sim Coach bridge plugin, only if you want to record other games, or a second copy
-  of an AMS2 drive. Chapter 03 covers the plugin.
+* **SimHub** (free) and the Sim Coach plugins, only if you want to record other games, a second copy of
+  an AMS2 drive, or the in-game overlay. Chapter 03 covers the plugins, chapter 12 the overlay.
 
 About 1 GB of disk is comfortable to start with. A drive takes anything from a few kilobytes to around a
-hundred megabytes, depending on its length and how many laps it holds; chapter 14 says what is where and what
+hundred megabytes, depending on its length and how many laps it holds; chapter 15 says what is where and what
 is safe to delete.
 
 ## Everything stays on the PC
@@ -103,22 +110,22 @@ There is one exception to "nothing listens on the network", and it is on purpose
 listens on your home network so a tablet can reach it — over plain http at first, and over https once you
 have made a certificate for it (chapter 11). It refuses any address outside private networks, is read-only,
 and needs the pairing token shown as a QR code on the app's page. `SECURITY.md` in the app's folder states the
-same rules, and chapter 15 explains them in full.
+same rules, and chapter 16 explains them in full.
 
 ## How this manual is organised
 
 Chapters 02 to 05 get you installed and recording: Python, AMS2's shared memory, the first start, SimHub,
 the two windows, and what happens while you drive.
 
-Chapters 06 to 12 are the pages, one chapter per page or per group of actions: History, a drive's page, the
-Report, Graphs, Lines, the second screen, and import, export and delete.
+Chapters 06 to 13 are the pages, one chapter per page or per group of actions: History, a drive's page, the
+Report, Graphs, Lines, the second screen, the in-game overlay, and import, export and delete.
 
-Chapters 13 to 18 are the reference you will come back to: the helper tools, where files live, privacy and
+Chapters 14 to 19 are the reference you will come back to: the helper tools, where files live, privacy and
 security, troubleshooting, the glossary, and an appendix of ports, commands and file names.
 
 Terms are used the same way everywhere: a **drive** is one recorded folder, a **lap** is one crossing of the
 line, a **sector** is a 200 m piece of the track, and the **ideal lap** is the fastest of each sector added
-up. The glossary in chapter 17 defines all of them.
+up. The glossary in chapter 18 defines all of them.
 
-If you only read one chapter before your first drive, read chapter 04. If something does not work, chapter 16
+If you only read one chapter before your first drive, read chapter 04. If something does not work, chapter 17
 lists the messages you are most likely to meet and what to do about each.

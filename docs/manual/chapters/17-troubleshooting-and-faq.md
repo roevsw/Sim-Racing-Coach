@@ -1,4 +1,4 @@
-# 16. Troubleshooting and FAQ
+# 17. Troubleshooting and FAQ
 
 This chapter is for the moment something does not work: Sim Coach will not start, the game is running but nothing is recorded, a tablet will not show the second screen, a drive will not open. Every message below is quoted exactly as Sim Coach writes it, and every entry ends with what to do next. Where a subject is described in full somewhere else, this chapter points there rather than repeating it.
 
@@ -91,7 +91,7 @@ and then deletes the folder and builds it again. The only cost is the few minute
 
 `[Sim Coach] The Python environment is not built yet. Run start.bat once, then try again.` 
 
-Run `start.bat` once, close it, and run the helper again. When a helper stops for another reason it says so: `[Sim Coach] The check could not run. The text above says why.`, `[Sim Coach] Recovery could not finish. The text above says why.`, `[Sim Coach] The replay stopped with an error. The text above says why.`, `[Sim Coach] The capture failed. The text above says why.`. The text above is the reason each time. Chapter 13 describes what each helper is for.
+Run `start.bat` once, close it, and run the helper again. When a helper stops for another reason it says so: `[Sim Coach] The check could not run. The text above says why.`, `[Sim Coach] Recovery could not finish. The text above says why.`, `[Sim Coach] The replay stopped with an error. The text above says why.`, `[Sim Coach] The capture failed. The text above says why.`. The text above is the reason each time. Chapter 14 describes what each helper is for.
 
 ## The page does not open, or opens on an unexpected address
 
@@ -219,6 +219,37 @@ Run it once in the Sim Coach folder, then start the app again. It writes `.cache
 
 If `cert.pem` and `key.pem` are there but cannot be loaded, the second screen still starts, on http, and the console prints the certificate command again. Run it again to make a new pair, then start the app again.
 
+## The overlay shows nothing, or only part of it
+
+Start with the **Sim Coach** page in SimHub's left-hand menu (chapter 12): its first line says in one
+sentence whether Sim Coach is answering, and the lines under it say what is missing.
+
+- **There is no Sim Coach entry in SimHub's left-hand menu.** The overlay plugin is not loaded. Check
+  that `SimCoachOverlay.dll` is in SimHub's folder (`build.bat` copies it when you answer **y**) and that
+  **Sim Coach overlay** is switched on in **Add/remove features** (chapter 03).
+- **The three dashboards are not in Dash Studio.** Run `simhub\install-overlays.bat` as administrator
+  with SimHub closed, then start SimHub (chapter 12).
+- `Sim Coach is not running, or nothing is listening at that address. Start Sim Coach, then SimHub, then the game.`
+  — start Sim Coach. If it is running, check the address on the page: it must name the window that
+  records this game, `http://127.0.0.1:8765/api/overlay/state` for the native window or
+  `http://127.0.0.1:8767/api/overlay/state` for the SimHub window.
+- `Sim Coach is answering, but it is not recording: the game is off or it has not seen it yet.` — the
+  overlay shows SimHub's own numbers and `NOT RECORDING`. Drive out on track; recording starts by itself.
+- `That address cannot be used: …` after Save — the address must start with `http://`, be on this PC
+  (`127.0.0.1` or `localhost`) and name the overlay values, usually ending in `/api/overlay/state`. The
+  sentence says which of these failed, and the previous address stays in use.
+- **The gap, the braking point, the violet line and the ghost are empty**, and the page lists them under
+  `Sim Coach has no value yet for:`. There is no reference lap yet: on the first lap of a drive, or with
+  `my previous valid lap` chosen before a valid lap is finished. They appear once a lap that can be the
+  reference is complete.
+- **The map shows nothing.** The map's outline comes from SimHub's own map file for the layout, and SimHub
+  keeps those for AMS2. On a track it has no map file for, or in another game, there are no dots. The small
+  map on Sim Coach's own page then reads `this drive's outline` instead of `SimHub's track`.
+- **The shift-light dots stay white.** Neither the game's rev limit nor a red line for the car is known to
+  SimHub, so there is nothing to measure the revs against.
+- `Sim Coach has not answered for … s` — no answer within the stale limit on the page (2000 ms unless
+  you change it). Every Sim Coach value goes empty until a fresh answer arrives; nothing old is shown as
+  if it were new.
 
 ## A drive will not open
 
@@ -229,7 +260,7 @@ A folder inside `sessions\` is a drive only when it holds `session.json` **and**
 - If a second Sim Coach was already using the folder, this one says `[Sim Coach] skipped <name>: <reason> — another Sim Coach is using it` and moves on.
 - A page asked for a drive that is not in `sessions\` answers `no such session`.
 
-If History lists a drive but its page shows an error instead of opening, run `check.bat` on the drive's folder (chapter 13) and keep what it prints with the console's text.
+If History lists a drive but its page shows an error instead of opening, run `check.bat` on the drive's folder (chapter 14) and keep what it prints with the console's text.
 
 ## When there is no ideal lap
 
@@ -256,7 +287,7 @@ Each of the three draws its refusal on the page: `failed: …` under **Export**,
 - Deleting a drive that is being recorded: while the drive is live the **Delete session** button is disabled and its title reads `recording now`. If the request arrives anyway, the answer is `not deleted: <name>: this session is being recorded right now (its in-progress marker is present)` or `not deleted: <name>: Sim Coach pid <n> is using this folder`. End the session first.
 - Deleting every lap of a drive one at a time: `that would delete every lap; use Delete session instead`. Use **Delete session**.
 - Deleting single laps with nothing ticked: `tick the laps to delete first`. Tick the laps first.
-- Importing a zip that is refused: every sentence begins with the file's name. The common ones are `<file>.zip: that file is not a zip (<reason>); nothing was imported`, `<file>.zip: a session called <name> is already in the sessions folder; nothing was imported and the session already there was not changed`, and `<file>.zip: the zip holds 21,000 files, more than any session (at most 20,000); nothing was imported`. A zip exported by Sim Coach from another PC is fine; a zip that is something else is not. Chapter 12 has the full list.
+- Importing a zip that is refused: every sentence begins with the file's name. The common ones are `<file>.zip: that file is not a zip (<reason>); nothing was imported`, `<file>.zip: a session called <name> is already in the sessions folder; nothing was imported and the session already there was not changed`, and `<file>.zip: the zip holds 21,000 files, more than any session (at most 20,000); nothing was imported`. A zip exported by Sim Coach from another PC is fine; a zip that is something else is not. Chapter 13 has the full list.
 
 ## Two limits you may meet
 
@@ -272,13 +303,13 @@ Two smaller limits are worth knowing because you meet them on a page rather than
 Only to install its packages — on the first start, or when `.venv` is rebuilt — and when you run the optional corner-name tool (`python -m analysis.gazetteer add`), which asks OpenStreetMap for a new track's corner names. While it runs it sends nothing anywhere; every drive stays in its own folder on your PC.
 
 **Where are my drives?**
-Inside `sessions\` in the folder Sim Coach was unzipped into. Chapter 14 has the whole layout.
+Inside `sessions\` in the folder Sim Coach was unzipped into. Chapter 15 has the whole layout.
 
 **Can I use it with the game closed?**
 Yes. Every page works from what was recorded, so you can open a drive with AMS2 closed.
 
 **Which version do I have?**
-The page's title line reads `Sim Coach v0.3.36`, the console prints `[Sim Coach] 0.3.36 · contract 1.9` at every start (followed by the `source:` line), and the footer of every page reads `contract 1.9 · lap files v1`.
+The page's title line reads `Sim Coach v0.4.2`, the console prints `[Sim Coach] 0.4.2 · contract 1.9` at every start (followed by the `source:` line), and the footer of every page reads `contract 1.9 · lap files v1`.
 
 **Why does the time on the page differ from the time the game showed?**
 The game's own time is kept with every lap. It becomes the lap's time — the one every page shows — only when it agrees with the app's own measurement to within 0.5 s. When it does not, the app's measurement is used and the game's number is kept beside it. Chapter 05 explains when that happens.
@@ -286,10 +317,16 @@ The game's own time is kept with every lap. It becomes the lap's time — the on
 **Why is a lap marked invalid?**
 The reason is written on the row, in the app's words: `invalid – track limits`, `invalid – crashed (inferred)`, `invalid – pit entry` and so on. Chapter 05 lists every reason.
 
+**Does the overlay slow down the recording?**
+It is kept apart from it: the overlay plugin does nothing on SimHub's data update except count it, and
+asks Sim Coach on a thread of its own; Sim Coach works the overlay's values out on its own thread, twice
+a second. How much processor time it costs while you drive has not been measured yet. Chapter 12 says
+more.
+
 **How do I stop Sim Coach?**
 Press **End session** to close the drive and leave the app running, then `Ctrl+C` in the console window — or close that window — to stop the app. End the session first: a drive left open when the window closes is repaired at the next start, and a repair is a repair, not a recording.
 
 **Nothing in this chapter matches what I see.**
-Copy three things: the console window's text, the exact line the page or the second screen shows, and the name of the drive (at the end of the grey line under the track name on its History row, for example `2026-12-11_2214_ams2_monza_formula-hitech-gen1-model3`). Those three are what any answer needs. For a drive whose recording looks wrong, `check.bat` prints a report about it in its window — see chapter 13.
+Copy three things: the console window's text, the exact line the page or the second screen shows, and the name of the drive (at the end of the grey line under the track name on its History row, for example `2026-12-11_2214_ams2_monza_formula-hitech-gen1-model3`). Those three are what any answer needs. For a drive whose recording looks wrong, `check.bat` prints a report about it in its window — see chapter 14.
 
 For a security problem, use the private route in `SECURITY.md` rather than a public post: **Report a vulnerability** on the repository's Security tab, or the email address given there.

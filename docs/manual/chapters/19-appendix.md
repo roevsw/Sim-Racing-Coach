@@ -1,4 +1,4 @@
-# 18. Appendix: ports, commands, file names
+# 19. Appendix: ports, commands, file names
 
 This appendix is for looking things up, not for reading through: the ports Sim Coach uses, every command and option, and every file name a reader may meet. Where a chapter explains a subject in full, the row points to it.
 
@@ -8,7 +8,7 @@ Every port below is on your own PC. The pages are on `127.0.0.1`, which is this 
 
 | Port | What uses it |
 | --- | --- |
-| 8765 | The app's page, opened in your browser. Default for a normal start |
+| 8765 | The app's page, opened in your browser. Default for a normal start. The overlay plugin in SimHub asks it for the overlay's values (chapter 12) |
 | 8766 | The page of a replay, when one is running. A replay never takes the live port |
 | 8766 | The port the SimHub plugin sends its datagrams to, over UDP |
 | 8767 | The page of the SimHub window, when you start it with `--source simhub --port 8767` (chapter 04) |
@@ -64,7 +64,7 @@ simcoach.bat --source simhub --port 8767 --no-browser
 simcoach.bat --replay sessions\<session folder> --speed 4
 ```
 
-The first is a normal start. The second is the SimHub window: it records through SimHub and does not open a second browser tab. The third replays a recorded drive and re-records it into a new folder. Chapter 04 covers the two windows and chapter 13 covers replaying.
+The first is a normal start. The second is the SimHub window: it records through SimHub and does not open a second browser tab. The third replays a recorded drive and re-records it into a new folder. Chapter 04 covers the two windows and chapter 14 covers replaying.
 
 ### The four helper files
 
@@ -77,7 +77,16 @@ The first is a normal start. The second is the SimHub window: it records through
 | `recover.bat <folder>` | `python -m ingest.recover <folder>` | Rebuilds a drive's laps from its recorded rows after a crash. It prints `recovered <n> rows into <m> lap(s)` |
 | `dump.bat [out.bin]` | `python -m ingest.dump_shm <out> --seconds 5` | Copies five seconds of AMS2's raw shared memory to `shm_dump_ams2.bin` when no name is given, and prints `wrote <n> snapshots x 20700 bytes to <file>` |
 
-All four refuse to start before `.venv` exists: `[Sim Coach] The Python environment is not built yet. Run start.bat once, then try again.` Chapter 13 describes each one in full.
+All four refuse to start before `.venv` exists: `[Sim Coach] The Python environment is not built yet. Run start.bat once, then try again.` Chapter 14 describes each one in full.
+
+### The two SimHub files
+
+Both are in the app's `simhub\` folder, and both ask before they copy anything into SimHub's folder.
+
+| File | What it does |
+| --- | --- |
+| `simhub\build.bat` | Builds the two SimHub plugins, `SimCoachBridge.dll` and `SimCoachOverlay.dll`, and offers to copy both into SimHub. Chapter 03 |
+| `simhub\install-overlays.bat` | Copies the three overlay dashboards into SimHub's `DashTemplates` folder. Run as administrator, with SimHub closed. Chapter 12 |
 
 ### The certificate command
 
@@ -98,6 +107,8 @@ The app's own page is at the address the console prints. The addresses below the
 | `/api/live/state` | The recorder's state as a short document, including the sentence that goes with an error code |
 | `/api/health` | `ok`, `app_version`, `contract_version`, `format_version`, `uptime_s` |
 | `/api/session/end` | The answer to **End session** (POST only) |
+| `/api/overlay/state` | The overlay's values, read by the overlay plugin in SimHub. Read-only (chapter 12) |
+| `/api/overlay/settings` | Which lap the overlay's gap is measured against: read with GET, saved by the page's **Save** with POST |
 
 The second screen answers only these: the pairing page `/` and `/pair`, the live page `/live`, `/api/live/state`, `/api/second-screen`, the clip `/wake.mp4`, and — only when there is a certificate — `/setup.crt`, `/setup.cer` and `/setup.mobileconfig`; and `/forget`, the **forget all devices** button, which takes a POST from this PC only. Everything else answers `the second screen has no <path>. It serves the pairing page, /live, /api/live/state, /api/second-screen and /wake.mp4, and nothing else.`.
 
@@ -109,7 +120,7 @@ The second screen answers only these: the pairing page `/` and `/pair`, the live
 | --- | --- |
 | `start.bat`, `simcoach.bat` | The launchers (above) |
 | `replay.bat`, `check.bat`, `recover.bat`, `dump.bat` | The helper files (above) |
-| `sessions\` | One folder per drive. Chapter 14 |
+| `sessions\` | One folder per drive. Chapter 15 |
 | `exports\` | One zip per exported drive, written by **Export** |
 | `.venv\` | The private Python environment the app installed for itself, on top of the Python 3.12 you installed. The first start builds it |
 | `.cache\` | The store: the app's own stored answers, rebuilt when needed (except `second_screen\`). Never your drives |
@@ -118,6 +129,8 @@ The second screen answers only these: the pairing page `/` and `/pair`, the live
 | `requirements.txt` | The packages by name, without the checksums. Informational: `start.bat` installs `requirements.lock` |
 | `README.md`, `CHANGELOG.md`, `CONTRACT.md`, `SECURITY.md` | The app's own notes about itself |
 | `docs\` | The notes behind the app's readers, and the pictures used in them |
+| `overlay-settings.json` | The overlay's reference-lap choice, written by its **Save** (chapter 12) |
+| `simhub\` | The two SimHub plugins' source, `build.bat`, `install-overlays.bat`, and the dashboards in `simhub\overlay\` |
 
 ### In a drive's folder
 
@@ -146,7 +159,7 @@ The folder's name is the drive's name, and it is what History shows: `<date>_<ti
 | `.cache\second_screen\tls\cert.pem` and `key.pem` | The certificate that makes the second screen https, and its key |
 | `.cache\second_screen\tls\simcoach.cnf` | The configuration file the certificate is made with, written beside it |
 
-Nothing in `.cache\` is a drive. Deleting the stored answers costs time, not data: the app rebuilds what it needs. `second_screen\` is the exception: deleting it unpairs every tablet and removes the certificate (chapter 14). Deleting a drive removes its own stored folder along with it.
+Nothing in `.cache\` is a drive. Deleting the stored answers costs time, not data: the app rebuilds what it needs. `second_screen\` is the exception: deleting it unpairs every tablet and removes the certificate (chapter 15). Deleting a drive removes its own stored folder along with it.
 
 ### Files that appear only when something happens
 
@@ -164,9 +177,9 @@ Four places show the version.
 
 | Place | What it reads |
 | --- | --- |
-| The page's title line | `Sim Coach v0.3.36` |
+| The page's title line | `Sim Coach v0.4.2` |
 | The footer of every page | `contract 1.9 · lap files v1` |
-| The console window, at every start | `[Sim Coach] 0.3.36 · contract 1.9` |
+| The console window, at every start | `[Sim Coach] 0.4.2 · contract 1.9` |
 | `/api/health` | `app_version`, `contract_version`, `format_version` |
 
 So a screenshot of the page's title line, or the console's version line, always names the version you are running.
