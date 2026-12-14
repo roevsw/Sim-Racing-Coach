@@ -47,7 +47,7 @@ def _lap_state(entry: dict) -> str | None:
     One function for the tick boxes, the colour legend, the Session tab's strip and its table, from
     `laps.authority.lap_state` — the same answer History's and the Report's validity column print. A
     valid lap's `reason` key is never printed as its state: `crashed` alone on a lap the game accepted
-    is the defect the driver reported on 2026-12-01 (his ★ best lap read `8 ★ crashed` on Graphs and
+    is the defect the driver reported on 2026-12-01 (their ★ best lap read `8 ★ crashed` on Graphs and
     `valid` in the Report). The import is lazy because `core` imports nothing project-internal at
     import time (§12), and a build without `/laps` simply prints no sentence.
     """
@@ -1200,7 +1200,7 @@ if (window.simcoachCursor) {
 
 document.addEventListener('themechange', () => renderCharts());
 document.addEventListener('DOMContentLoaded', () => {
-  // G21 item 3: where the driver left the cursor on this session, if he pinned one there
+  // G21 item 3: where the driver left the cursor on this session, if the driver pinned one there
   if (window.simcoachCursor) {
     const restored = simcoachCursor.restore();
     if (restored !== null && restored >= DATA.from_m && restored <= DATA.to_m) lastFraction = fractionOf(restored);
@@ -2811,7 +2811,7 @@ def _ideal_legend_stub(ideal: Any, overlay: Any) -> dict:
 
     **`waiting`** (v0.3.30) is the note that stands in the row's number slot until the line
     arrives: the row's place and the row's clock are already known, so the only thing the driver does
-    not have yet is the line, and `IDEAL_WAITING` says which wait he is in. `_ideal_push_js` replaces
+    not have yet is the line, and `IDEAL_WAITING` says which wait the driver is in. `_ideal_push_js` replaces
     it with the row's own numbers, in the same slot, so nothing moves.
     """
     from laps.pb import _clock as clock
@@ -3144,7 +3144,7 @@ def _replay_panel(geometry: dict, replay: dict | None, best: int | None = None,
     length. A replay needs two driven laps; fewer than that disables Play and says why.
 
     G27 (driver, 2026-12-01): a gap is given only to a lap that is a **full lap**. The clocks say
-    how long a dot took to reach the line, not whether that distance was a lap: his native Sebring
+    how long a dot took to reach the line, not whether that distance was a lap: their native Sebring
     in-lap read `-37.450 s` because it turned into the pits, which reads as "37 s faster than the
     ★". So `answers` carries the Report's own rows for the ticked laps (`report["laps"]` plus
     `report["missing"]` — the same `type`/`valid`/`validity_text` every page prints), and a lap the

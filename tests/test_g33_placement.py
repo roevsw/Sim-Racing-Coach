@@ -1,6 +1,6 @@
 """G33's seven placements — the pages the driver approved on 2026-12-02, one test each.
 
-He approved, with his additions: (1) a "vs all-time best" column beside "vs best", a lap that beats
+The driver approved, with their additions: (1) a "vs all-time best" column beside "vs best", a lap that beats
 the PB marked; (2) the PB under the Report's title with **the date a link** that opens that lap; (3)
 the three ranked corners measurable against the drive's best or the all-time best; (4) the ideal lap
 under them, 200 m sectors, whole laps only, one drive once; (5) the PB as a tickable lap "PB, 1 Dec"

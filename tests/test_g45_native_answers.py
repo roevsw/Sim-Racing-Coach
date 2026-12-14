@@ -450,7 +450,7 @@ def test_the_report_prints_one_row_per_lap_the_window_recorded(evening) -> None:
 
     The 16:04 window recorded fourteen laps while the native window kept recording to seventeen, and
     `_with_record` wrote the record's laps 15–17 into a table of fourteen: the driver scrolled past
-    three laps his window never recorded. The record's answer replaces a row this window already has
+    three laps their window never recorded. The record's answer replaces a row this window already has
     and never adds one — this window has three.
     """
     first = evening["first"]

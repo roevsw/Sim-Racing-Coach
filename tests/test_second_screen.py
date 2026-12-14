@@ -1066,7 +1066,7 @@ def test_the_facts_say_which_address_a_tablet_should_use_and_whether_it_is_kept(
 
 
 def test_the_app_page_footer_is_the_rig_s_page_without_a_qr_for_loopback(monkeypatch):
-    """The rig's own symptom, on the page he was looking at: `D:\\sim-coach`'s footer said
+    """The rig's own symptom, on the page the driver was looking at: `D:\\sim-coach`'s footer said
     `second screen 127.0.0.1:8787` with a scannable QR code and no explanation. Rendered through the
     app's own `_page`, which is where the footer actually lives."""
     from core import serve

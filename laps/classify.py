@@ -177,7 +177,7 @@ def validity_stated(source: str | None) -> bool:
 
 #: G28: what a page prints beside a lap the game **accepted** and `analysis.crash` believes hit
 #: something. It is an explanation, never an invalidity — "crashed" alone on a valid lap is the defect
-#: the driver reported on 2026-12-01 (his Sebring ★ lap read `crashed` on Graphs and `valid` on the
+#: the driver reported on 2026-12-01 (their Sebring ★ lap read `crashed` on Graphs and `valid` on the
 #: Report) — and it is one sentence, used by every page (`state_sentence` below).
 IMPACT_TEXT = "hit something, lap still valid"
 

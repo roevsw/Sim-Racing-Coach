@@ -1,6 +1,6 @@
 """G21 item 10 — the live car dot: a small map of the track the car is on, while it records.
 
-The driver asked for a dot that shows where he is **while** a session is being recorded, on the run
+The driver asked for a dot that shows where the driver is **while** a session is being recorded, on the run
 page, without a second request per second. So:
 
 * the position and the outline the car has already drawn travel with the live values the page

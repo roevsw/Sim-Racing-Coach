@@ -2,12 +2,12 @@
 
 **Why this file exists.** The driver, v0.3.32: *"we can restart all tests again over and over ... what
 will happen when we reach version 5? i will have to sit whole day doing nothing waiting for the
-tests?"* The suite has grown 1,290 tests / 0:53 (v0.3.14) -> 2,245 / 2:58 (v0.3.31) on his PC, and the
-release's own additions are another 60 tests: at that rate the whole suite is an evening on his machine
+tests?"* The suite has grown 1,290 tests / 0:53 (v0.3.14) -> 2,245 / 2:58 (v0.3.31) on their PC, and the
+release's own additions are another 60 tests: at that rate the whole suite is an evening on their machine
 and nobody runs it. So there are two lists:
 
-* the **standing set** (`tests/rig-set.txt`) - the tests he runs after every install, with a
-  **ten-minute budget on his PC** that `tests/test_suite_budget.py` fails the suite over;
+* the **standing set** (`tests/rig-set.txt`) - the tests the driver runs after every install, with a
+  **ten-minute budget on their PC** that `tests/test_suite_budget.py` fails the suite over;
 * the **covering tests** (`--changed`) - the tests that touch the files a release changed, which is what
   actually needs running between releases, because they are the only ones the change can break.
 
@@ -70,11 +70,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 TESTS = REPO / "tests"
 PROFILE = TESTS / "rig-set-durations.json"        # every test's duration, the input to `select`
-MEASURED = TESTS / "rig-set-measured.json"        # the rig's own timing of the set, when he runs it
+MEASURED = TESTS / "rig-set-measured.json"        # the rig's own timing of the set, when the driver runs it
 RIG_SET = TESTS / "rig-set.txt"                   # the standing set: one nodeid a line
 MARKERS = TESTS / "markers.txt"                   # the marker policy, applied by tests/conftest.py
 
-#: The mark: the standing set has to finish inside ten minutes **on his PC**. The specification's number, and
+#: The mark: the standing set has to finish inside ten minutes **on their PC**. The specification's number, and
 #: the driver's patience, and the reason the set exists at all.
 BUDGET_S = 600.0
 

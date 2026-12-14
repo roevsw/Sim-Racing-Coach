@@ -638,7 +638,7 @@ def test_a_recorded_drive_only_makes_the_wheel_turn_faster() -> None:
     scene turns quicker while the car is on track — an addition, never a replacement.
 
     G18 (the three scenes, endlessly) and G24 (the ten-times growth on every cycle) are the driver's,
-    and `/` is the page he watches while recording, so neither may be turned off there. Measured on
+    and `/` is the page the driver watches while recording, so neither may be turned off there. Measured on
     the shipped script: the racing line and the car scenes are **identical** to the page that is not
     recording, the wheel is the same wheel (rim, hub, blue and red spokes, same dot count) turning
     `RECORD_SPIN` times as fast, and the growth layer still asks for its ten-times zoom.

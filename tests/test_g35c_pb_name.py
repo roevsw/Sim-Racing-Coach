@@ -4,7 +4,7 @@ not in — and it is not offered twice on its own drive.
 The driver's three measured faults:
 
 1. **the name.** On the 15:47 drive the replay said "one dot on ★ lap 2 and one on lap 4" and the
-   Graphs hover said "lap 4 -13.98 s". Lap 4 of that drive is a lap he **deleted**: the PB came from
+   Graphs hover said "lap 4 -13.98 s". Lap 4 of that drive is a lap the driver **deleted**: the PB came from
    the 19:55 drive, where it really is lap 4, and the page printed the PB's own number as though it
    were a lap of the drive on screen. The PB must read "PB" (or "PB 7:21.171") in the replay's
    sentences, in the hover box and in the readout.

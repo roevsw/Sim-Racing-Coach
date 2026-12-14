@@ -1,7 +1,7 @@
 """G48's rule: a sector is a best only when the lap it came from can be driven as part of the ideal.
 
 The ideal lap is the best 200 m of every part of the track added up, so it is an estimate of a lap —
-and the driver's decision of 2026-12-03 is that the estimate must be a lap he could drive. The rig's
+and the driver's decision of 2026-12-03 is that the estimate must be a lap the driver could drive. The rig's
 counter-example is Sebring's T9 (`..._1245_...-3`): the ideal took sector 14 (2 600–2 800 m) from
 **lap 3**, 4.253 s against the PB lap 8's 4.440 s — and that 4.253 s is the missing braking. Lap 3
 reached T9 at 136 km/h where the PB arrives at 105, did not brake, left the road at 2 792 m (dirt,
@@ -29,7 +29,7 @@ development machine rather than guessed. Where the car was: two laps of one driv
 wheel on tarmac are up to **18.3 m** apart at the same distance (Monza 2 200 m, the first chicane's
 exit, laps 5 and 20; 4.6 m on the 16:03 Nordschleife, 6.1 m on the 11:34, 6.7 m at Imola), while the rig's
 refused join is 23 m apart with the car off the road — so `JOIN_POS_M` = 20 m, above every line the
-driver really drove and below the one he did not. How fast: the chosen best sectors of the drives here
+driver really drove and below the one the driver did not. How fast: the chosen best sectors of the drives here
 are at most **34.4 km/h** apart in speed at their shared boundary (median 4.9 — at one point on the
 track two laps can be braking at different moments, so this bound is loose on purpose), and
 `JOIN_SPEED_KMH` = 40 km/h sits above that; at 30 km/h the rule refuses an honest Monza join and the

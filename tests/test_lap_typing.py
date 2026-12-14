@@ -371,9 +371,9 @@ def test_the_crash_drive_summarises_its_repeats_by_corner_name(crash_report) -> 
 
     v0.4.0 (G19): the denominator is the report's own count of flying laps — the timed laps it did
     not stand still inside — so it is 8 on the repository's 13-lap copy of the drive and 10 on the
-    rig's 17-lap copy (his laps 15 and 16 are two flying laps more; lap 14 is the 940 s stop in the
+    rig's 17-lap copy (their laps 15 and 16 are two flying laps more; lap 14 is the 940 s stop in the
     box and lap 17 the in-lap). The names, the laps they happened on and the sentence are the same
-    statement on both copies, and the widest repeat is still a mistake he made on most of his laps.
+    statement on both copies, and the widest repeat is still a mistake the driver made on most of their laps.
     """
     repeated = crash_report["repeated"]
     assert repeated, "no repeat was found on a drive of the same corners"
@@ -390,10 +390,10 @@ def test_the_crash_drive_summarises_its_repeats_by_corner_name(crash_report) -> 
                                     f"on {item['count']} of {item['of']} laps")
         assert set(item["laps"]) <= laps
         assert item["corner"] is None or item["corner"] == item["where"]
-    # the denominator is the laps he drove: the report's own flying laps, not the laps recorded
+    # the denominator is the laps the driver drove: the report's own flying laps, not the laps recorded
     assert {item["of"] for item in repeated} == {len(flying)}
     widest = max(repeated, key=lambda item: item["count"])
-    assert 2 * widest["count"] >= widest["of"], repeated      # on most of his laps, not on two
+    assert 2 * widest["count"] >= widest["of"], repeated      # on most of their laps, not on two
 
 
 @needs_crash

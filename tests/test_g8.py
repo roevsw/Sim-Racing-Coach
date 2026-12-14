@@ -267,7 +267,7 @@ def test_no_lap_of_the_16_03_drive_moves(crash_verdicts) -> None:
     v0.4.0 (G19): the table that stood here pinned 14 verdicts of the repository's 13-lap copy of the
     drive. The rig's copy is the same recording with four laps more — 17 laps, its lap 14 the
     940.568 s stop in the box and laps 15/16 both valid flying laps — and it reads as 18 segments,
-    so the table would fail on a drive the driver simply kept driving. A copy he deletes a lap from
+    so the table would fail on a drive the driver simply kept driving. A copy the driver deletes a lap from
     is different again. What does not move, and is what this test now asserts, is the relation
     between the reader and the recording:
 

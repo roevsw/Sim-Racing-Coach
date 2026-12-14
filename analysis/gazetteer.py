@@ -1853,7 +1853,7 @@ def _span_of(path: Path) -> float:
     Read the way the app reads a lap, not with `csv` (rig check 2026-12-05 §10): since v0.3.25
     the rig's drives are converted, so a lap is `laps/lap_NNN.colz` — the binary record — and
     `csv.DictReader` on it died with `UnicodeDecodeError: 'utf-8' codec can't decode byte 0x90`,
-    which is the driver adding a track from a drive he had just converted. `laps.columns.load` is
+    which is the driver adding a track from a drive the driver had just converted. `laps.columns.load` is
     the one reader that answers for all three shapes (a record, a store beside a CSV, a text CSV),
     and asking for the one column this needs keeps it to that column.
     """

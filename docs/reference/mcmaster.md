@@ -406,7 +406,7 @@ names the fixture and the command, and whether the figure is the test machine's 
    429 MB written by one page request is the same defect with a bigger number.
 3. **A3's lazy line** — 1,025 ms of every full store read.
 4. **The storage line and thinning** (§4) — 3.2 GB per 37-drive pool, and the driver has already said
-   the disk is the reason he worries about using the app.
+   the disk is the reason the driver worries about using the app.
 5. **Compression, only on the LAN listener, only if the tablet views pages** — 2.9× on Lines, 6.6× on
    History; nothing on loopback.
 6. **Nothing in the browser.** The McMaster techniques are done, or have nothing to apply to. The

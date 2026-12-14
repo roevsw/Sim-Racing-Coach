@@ -52,7 +52,7 @@ never presented as a measurement.
   `QueryPerformanceFrequency` and `QueryPerformanceCounter`."
 - **Confidence:** high.
 - **Driver must confirm:** from the session log, that `Stopwatch.IsHighResolution` is `true`, and that
-  `Stopwatch.Frequency` equals the value his own `QueryPerformanceFrequency` P/Invoke returns. The
+  `Stopwatch.Frequency` equals the value their own `QueryPerformanceFrequency` P/Invoke returns. The
   fallback branch of the quotation (no high-resolution counter → *system timer*, i.e. ~10–16 ms) is
   what makes this check worth doing rather than assuming.
 
@@ -104,7 +104,7 @@ never presented as a measurement.
   and "the process of synchronizing the time of an absolute clock can introduce phase and frequency shifts
   that increase the uncertainty of short term time-interval measurements."
 - **Confidence:** high.
-- **Driver must confirm:** whether his machine runs time synchronisation that could step the wall clock
+- **Driver must confirm:** whether their machine runs time synchronisation that could step the wall clock
   mid-session. It cannot move `t_s` (by the quotation), but it *will* move any `DateTime` column, which is
   the argument for keeping wall-clock anchors out of the frame table (D7).
 
@@ -116,7 +116,7 @@ never presented as a measurement.
   Universal Time (UTC) format."
 - **Confidence:** high for the API's resolution; the *accuracy* of the value is bounded by the machine's
   clock discipline, not by the API.
-- **Driver must confirm:** by sampling it at session start and end next to a QPC reading, he gets his
+- **Driver must confirm:** by sampling it at session start and end next to a QPC reading, the driver gets their
   machine's real frequency offset (§3.3) — the number that turns "±ppm on paper" into a measured ms/lap.
 
 ### C7 — `DateTime.Now`/`UtcNow` cannot be a timing source
@@ -149,7 +149,7 @@ never presented as a measurement.
   between one and two ticks, and so on." — and "The actual timeout might not be exactly the specified
   timeout, because the specified timeout will be adjusted to coincide with clock ticks."
 - **Confidence:** high.
-- **Driver must confirm:** the realised wait distribution on his machine (histogram of 10⁴ waits of
+- **Driver must confirm:** the realised wait distribution on their machine (histogram of 10⁴ waits of
   `1/60 s`), because the default tick is documented as a *range* (C10), not a number.
 
 ### C10 — The default system-timer resolution is ~10–16 ms; `timeBeginPeriod` stopped being a global lever in Windows 10 2004; Windows 11 withdraws it from background windows; and it never helped the performance counter anyway
@@ -200,7 +200,7 @@ never presented as a measurement.
   manufactured with a frequency tolerance of ± 30 to 50 parts per million, and rarely, crystals can be off
   by as much as 500 ppm." — and Microsoft's table row "1 hour | ± 36 milliseconds" for ±10 ppm.
 - **Confidence:** high for the tolerance range; **medium** that any given machine sits inside it.
-- **Driver must confirm:** his machine's actual offset (§3.3). Consequence to accept now: at 50 ppm a 400 s
+- **Driver must confirm:** their machine's actual offset (§3.3). Consequence to accept now: at 50 ppm a 400 s
   lap measured by our clock is off by 20 ms, i.e. ~1.4 m of travel at 250 km/h. Lap times must therefore
   come from the sim, not from `t_s` (D5).
 

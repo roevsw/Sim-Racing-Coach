@@ -14,7 +14,7 @@ The Import button needs three properties that are cheap to state and expensive t
   server turns into a status code (`exists` → 409, everything else → 400).
 * **An existing session is never overwritten or changed.** The name is the folder name the driver
   already sees in Files, so a clash is refused by name ("`<name>` is already in History") before
-  anything is written; the archive is not "merged", not renamed behind his back, and no lap of his is
+  anything is written; the archive is not "merged", not renamed behind their back, and no lap of theirs is
   replaced by one from the zip.
 * **Nothing is sent anywhere.** The bytes go from the browser to 127.0.0.1 and into `sessions/`; this
   module opens no socket and `ingest.*` has no network code.

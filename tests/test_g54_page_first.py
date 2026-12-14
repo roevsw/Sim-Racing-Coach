@@ -133,7 +133,7 @@ def test_the_ideal_row_says_what_the_page_is_waiting_for(tmp_path, monkeypatch):
     assert WAITING in row, "the ideal's row does not say what it is waiting for"
     assert "id='idealwait'" in row and "class='muted idealwait'" in row
     # the tick box is the page's control and keeps its own label, clock and all: the note is the
-    # legend's, so the driver never loses the number he was asking to draw
+    # legend's, so the driver never loses the number the driver was asking to draw
     ideal = overlay.ideal_lap(corner)
     assert ideal is not None
     assert f"ideal {overlay._clock(ideal.time_s)}" in shell

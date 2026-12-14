@@ -1,6 +1,6 @@
 # The overlay's formulas — what each form means, and what it does with no value
 
-The two Dash Studio overlays in `simhub/overlay/` are JSON whose visible behaviour is a set of strings
+The Dash Studio overlays in `simhub/overlay/` are JSON whose visible behaviour is a set of strings
 that SimHub evaluates. This page is the catalogue of those strings: the forms the files are written
 in, what the driver sees for each, and — the part that v0.4.0 got wrong twice — what happens when the
 value the formula reads is not there.
@@ -117,14 +117,13 @@ evaluated by the test in both states.
 | a mark's row (`pixel_or`) | `Top` | `12` | `-20` | the row Sim Coach published for one column of the strip's trace, and a row above the strip when that column has no value |
 | the bright part of a mark inside its rim (`pixel_or` with `inset_px`) | `Top` | `13` | `-19` | the same row one pixel lower: the colour sits inside the near-black rim whose top row the feed publishes |
 | a pedal's bar (`pedal_bar_width`) | `Width` | `126` | `2` | SimHub's pedal as a length: a 2 px sliver at rest, full at 100 % |
-| where on the LED ramp the car is (`led_stage`) | `FillColor` | `0.9` | `0` | the map's dots: white below the car's first shift light, azure at it, yellow at its second |
+| where on the LED ramp the car is (`led_stage`) | `FillColor` | `0.4` | `0` | the map's dots, in steps of the game's rev limit: white under 80 %, blue from 80 %, yellow from 88 % |
 | the pit lane's two colours (`led_stage`) | `FillColor` | `1.4` | `1.4` | in the pit lane the same dots alternate between the blue and the yellow stop |
-| the driver should have shifted (`led_shift_now`) | `Visible` | shown | hidden | at the second shift light or the red line, and never in the pit lane |
-| the flash switch for that yes (`blink_switch`) | `BlinkEnabled` | `1` | `0` | the red LED flashes rather than sitting still |
+| the red LED is lit (`led_shift_now`) | `Visible` | shown | hidden | from 95 % of the rev limit, and never in the pit lane |
+| the red LED flashes (`blink_switch` of `led_over_limit`) | `BlinkEnabled` | `1` | `0` | at the rev limit and above; below it the red LED is steady |
 
-Two of these are here for the driver's newer requests and are not yet in a shipped file — the flash
-and the pit forms — because the values they read are being added on the Sim Coach side first, or
-measured on the drives. The forms are tested; the data is the rig's to show.
+The pedal-bar form is the one the v0.4.1 strip used; since v0.4.2 the strip's bars are SimHub's own
+`LinearGaugeItem` (`tools/overlay/strip.py`), whose value is the pedal itself.
 
 **Two ways to flash, both of them in the driver's own HUD.** `blink(Redline, 250, <condition>)` inside a
 formula, bound there to a colour; and `BlinkEnabled` with a 0/1 formula, which flashes the whole
@@ -171,27 +170,30 @@ three braking windows.
 | strip | `brake plate` | `Visible` | shown | its window starts at the point itself (0 m) |
 | strip | `state` | `Text` | `SIM COACH CLOSED` with the plugin absent | the strip falls back to `IsLive = false` |
 
-The strip has drawn **no speed number and no gear number** since v0.4.2: the left of it is the trace
-and the three pedals, and a number the game already shows on the wheel was the least of what that strip
-had room for. The tower keeps both, and its rows above are unchanged. `Top` is a binding the shipped
-files did not use before the trace; installed dashboards do — the driver's own HUD binds it on five
-charts and a dial, and the map overlay binds `Left` and `Top` on its two dots.
+**These rows are the v0.4.1 layouts.** Since v0.4.2 the tower has no `speed label` or `gear label`
+(the numbers stayed), and the strip is a different file altogether: three SimHub `LinearGaugeItem`
+pedal bars and five `ChartItem` lines, written by `tools/overlay/strip.py` and described in
+`simhub/README.md`. The strip's rows above — the trace, the pedal widths, the corner note, the delta and
+the brake — describe the strip before that change; the plugin still publishes the trace's values.
+`Top` is a binding the shipped files did not use before the trace; installed dashboards do — the
+driver's own HUD binds it on five charts and a dial, and the map overlay binds `Left` and `Top` on its
+dots.
+
 **The map's LEDs are the same machinery, with a colour binding.** `Sim Coach map.djson` binds each
 outline dot's `FillColor` in **mode 4** — SimHub's colour fade, which the driver's own HUD uses 30
-times — and drives it with `led_stage`: one number that says where on a three-stop ramp the car is
-(white, azure, yellow). Red is not on that ramp: it is a second, plain-red ellipse over the same dot,
-shown while `led_shift_now` is true and flashed by a stored `BlinkEnabled`, which is how the installed
-dashboards flash an element. So the four colours the driver asked for cost one expression per dot and
-two items, and the flash's timing is SimHub's, as it is for every other flash in these files. What the
-numbers are, state by state, is in `tests/test_simhub_leds.py`; what the colours look like is
-`tools/overlay/map_proof.py`, which draws them from the file's own stops.
+times — and drives it with `led_stage`: one number that is exactly one of three stops (white, blue,
+yellow), stepped by the share of the game's rev limit (80 % and 88 %), never a value between them. Red
+is not on that ramp: it is a second, plain-red ellipse over the same dot, shown from 95 % of the limit
+(`led_shift_now`) and flashing at the limit and above, through `BlinkEnabled` bound to
+`blink_switch(led_over_limit())`. So the colours cost one expression per dot and two items, and the
+flash's timing is SimHub's, as it is for every other flash in these files. What the colours look like
+is `tools/overlay/map_proof.py`, which draws them from the file's own stops.
 
-**One difference between the two files, recorded rather than tidied.** The tower's guard is
-`isnull([IsLive], true) = false` and the strip's is `isnull([IsLive], false) = false`. With the plugin
-not loaded at all, the tower reads `true`, says nothing, and leaves speed, gear and no notice; the
-strip reads `false` and says `SIM COACH CLOSED`. If the tower should speak too, the word to change is
-that `true`, in both of its `isnull([IsLive], …)` guards. `test_the_tower_says_nothing_when_the_plugin
-_is_not_loaded_and_the_strip_does` is the row that says so.
+**The tower's guard when the plugin is not loaded.** The tower's guard is
+`isnull([IsLive], true) = false`: with the plugin not loaded at all it reads `true`, says nothing, and
+leaves speed, gear and no notice. The v0.4.1 strip used `isnull([IsLive], false) = false` and said
+`SIM COACH CLOSED`; the v0.4.2 strip has no line of words. If the tower should speak in that case, the
+word to change is that `true`, in both of its `isnull([IsLive], …)` guards.
 
 # 5. Adding an element, or a form
 

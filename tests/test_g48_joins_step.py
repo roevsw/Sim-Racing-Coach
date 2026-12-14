@@ -43,7 +43,7 @@ from core import ideal_overlay as overlay
 
 #: The rig's own threshold, in metres: a join may not move the pen further than this **across** the
 #: road. It is the value the driver's check measured with (`rig-steps-check.py` prints every join at
-#: 0.5 m and his message asks for 0.3), and `core.ideal_joins.JOIN_STEP_MAX_M` is the same number on
+#: 0.5 m and their message asks for 0.3), and `core.ideal_joins.JOIN_STEP_MAX_M` is the same number on
 #: the drawing side — this test is the page-side proof that the two agree.
 JOIN_STEP_MAX_M = 0.3
 

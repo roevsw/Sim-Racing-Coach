@@ -1,6 +1,6 @@
 """Why each lap is invalid, read **from a finished folder** — no re-recording, no write.
 
-The driver's problem (rig E3), in his words: a lap's reason exists only after the session closes,
+The driver's problem (rig E3), in their words: a lap's reason exists only after the session closes,
 a folder written before the classifier existed has none at all, and while recording a lap shows
 only `invalid`. This module is the missing half of `laps/classify.py`: that one answers the
 question when the rows are in hand and the session is the recorder's; this one answers it from

@@ -35,7 +35,7 @@ still counted.
 **Zone attribution is on the reference's boundaries.** The delta is divided at the *best* lap's
 turn-in, apex and throttle pick-up, because those are one fixed frame both laps can be compared in.
 The other lap's own braking point, apex speed, pick-up and gear are reported next to them, so the
-comparison reads "he braked 12 m later, apex 8 km/h slower, back on the throttle 30 m later" while the
+comparison reads "this lap braked 12 m later, apex 8 km/h slower, back on the throttle 30 m later" while the
 seconds stay consistent.
 
 Sign: `time_lost_s` is positive when the lap is slower than the reference. A zone where the lap

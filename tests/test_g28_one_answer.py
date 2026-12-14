@@ -1,6 +1,6 @@
 """G28 — one answer per lap, on every tab: a valid ★ lap can never read "crashed".
 
-THE DRIVER'S REPORT (2026-12-01, his Sebring drive, both sources). On **Graphs** the lap tick boxes
+THE DRIVER'S REPORT (2026-12-01, their Sebring drive, both sources). On **Graphs** the lap tick boxes
 read `3 crashed / 4 crashed / 5 crashed / 8 ★ crashed / 9 crashed` (SimHub copy) and `3 crashed`
 (native copy), while the Report of the same sessions listed those laps as **timed and valid** — so
 the ★ best lap wore "crashed" on one tab and "valid" on another. The driver's words: *"one answer
@@ -208,7 +208,7 @@ def _by_number(report: dict) -> dict[int, dict]:
 def _require_laps(folder: Path, rows: dict[int, dict], numbers: tuple[int, ...]) -> None:
     """Skip, naming the drive's own numbers, when a copy of the drive no longer has a pinned lap.
 
-    The driver deletes laps (G9), so a lap a test names by number can be gone on his machine — and a
+    The driver deletes laps (G9), so a lap a test names by number can be gone on their machine — and a
     test may not fail because of that (`tests/real_drives.py`, the rig check of v0.3.9). Everything a
     test does not need by number is read from the Report instead, so this is only reached for the
     laps that *are* the defect.

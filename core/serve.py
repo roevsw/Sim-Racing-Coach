@@ -423,7 +423,7 @@ async def import_one(request: Request, filename: str = "") -> dict:
 
     IMPORT_STAGING.mkdir(parents=True, exist_ok=True)
     # one folder per upload: the file keeps the driver's own name while it is checked (so a refusal
-    # quotes the file he picked), and removing the folder removes everything the import wrote
+    # quotes the file the driver picked), and removing the folder removes everything the import wrote
     work = IMPORT_STAGING / f"upload-{os.urandom(6).hex()}"
     work.mkdir(parents=True, exist_ok=True)
     upload = work / upload_name(filename)
@@ -2336,7 +2336,7 @@ def _motion_ask_js() -> str:
 
     It answers the same way when the switch is not on the page (an older page, a test that runs one
     block alone): `data-motion` on `<html>`, and `prefers-reduced-motion: reduce` never buying more
-    than `calm`. `off` still allows the one thing the driver asked for — the ghost replay when *he*
+    than `calm`. `off` still allows the one thing the driver asked for — the ghost replay when *the driver*
     presses Play — because that is not the page moving by itself.
     """
     return r"""
@@ -2355,7 +2355,7 @@ window.simcoachMotionOn = window.simcoachMotionOn || function (name, teaches) {
   if (reduce && mode === 'full') mode = 'calm';           // reduce asks for calm, never for less
   // `teaches` is the caller's own declaration ("calm keeps this one"), so the driver's list of four
   // lives where the four are drawn, not in this frame; the replay is the one `off` still allows,
-  // because there the driver has pressed Play himself.
+  // because there the driver has pressed Play themselves.
   if (mode === 'off') return name === 'replay';
   if (mode === 'calm') return !!teaches || name === 'replay';
   return true;
@@ -3088,7 +3088,7 @@ def _report_body(report: dict, lap_number: int | None, hide_invalid: bool = Fals
     release adds is the entrance script at the foot of the body (`_report_motion`), never a line in the
     frame — the Report is pinned byte for byte, and it stays that page. With the switch on `calm` or
     `off`, or with the OS asking for reduced motion, that script asks and is told no, and what the
-    driver has in front of him is the page complete, at once, with the same numbers.
+    driver has in front of them is the page complete, at once, with the same numbers.
     """
     return _report_html(report, lap_number, hide_invalid, pb=pb, vs=vs, folder=folder) + _report_motion()
 
@@ -3182,7 +3182,7 @@ def _report_html(report: dict, lap_number: int | None, hide_invalid: bool = Fals
             continue
         # G8 leftover: the driver's sentence, never the reader's exception — `EmptyLap:
         # D:\sim-coach\sessions\…\lap_011.csv` was printed here, path and all. The exception stays in
-        # `failure["error"]` for diagnosis; `sentence` is the same fact in his words.
+        # `failure["error"]` for diagnosis; `sentence` is the same fact in their words.
         size = f" ({failure['rows']:,} rows in the file)" if failure.get("rows") else ""
         rows.append((number, f"<tr class=bad><td>{number}</td><td>—</td><td>—</td><td>—</td><td>—</td>"
                              f"<td>unreadable</td><td>could not be read — "
@@ -5364,7 +5364,7 @@ def main() -> None:
     # v0.3.30 item 7 (A): the read-only second listener, in this process — one socket, one thread that
     # sleeps until a tablet asks, no new process. The address and its token are printed here because
     # this is the window the driver already reads; the same address is a QR code in the page's own
-    # footer (and bigger on its pairing page), so he never types an IP. `--no-second-screen` is for a
+    # footer (and bigger on its pairing page), so the driver never types an IP. `--no-second-screen` is for a
     # test or a measurement run; a port that is taken is said plainly and the app runs without it.
     screen = None
     if not args.no_second_screen:

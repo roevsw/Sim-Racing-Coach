@@ -120,7 +120,7 @@ def lap_answers(folder: str | Path, *, verdicts: Any = None, lean: bool = True,
 def lap_state(lap: Mapping[str, Any]) -> str | None:
     """**The one sentence a page prints beside a lap's number** — whichever page is asking (G28).
 
-    The driver's report of 2026-12-01: his ★ best lap read `8 ★ crashed` on Graphs and `valid` in the
+    The driver's report of 2026-12-01: their ★ best lap read `8 ★ crashed` on Graphs and `valid` in the
     Report, because `analysis.crash` *inferred* an impact and `analysis.report.apply_crash_labels`
     wrote that inference into the lap's `reason` key — the key that means "the game threw this lap
     away" — on a lap the game had accepted. `core.serve_tabs.lap_checkboxes` then printed `reason` as

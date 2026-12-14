@@ -32,9 +32,9 @@ RAW_CSV = "raw.csv.gz"
 #: The Report used to paste the reader's exception into the lap table —
 #: `— unreadable — could not be read — EmptyLap: D:\sim-coach\sessions\…\lap_011.csv: fewer than 3
 #: usable rows after the monotone cut` — three fragments of one fact, ending in a path the driver
-#: cannot use on a machine that is not his own, and an exception class he cannot read. The fact
-#: itself he must have: the lap has no rows, so nothing is compared for it. That is said once, in
-#: his terms; the exception stays in `unreadable[].error` as evidence for diagnosis, never
+#: cannot use on a machine that is not their own, and an exception class the driver cannot read. The fact
+#: itself the driver must have: the lap has no rows, so nothing is compared for it. That is said once, in
+#: their terms; the exception stays in `unreadable[].error` as evidence for diagnosis, never
 #: on a page.
 UNREADABLE_SENTENCE = "the file holds no usable rows"
 #: the same fact where it follows the lap's own sentence in the "what happened" column
@@ -316,7 +316,7 @@ def apply_crash_labels(report: dict) -> dict[int, dict]:
     * **the game accepted the lap** (G28, the driver's 2026-12-01 report): the inference is an
       **explanation and not a verdict**. It is written to `impact`/`state_text`
       (`laps.classify.IMPACT_TEXT`, the one sentence every page prints) and *never* to `reason` —
-      writing `crashed` there is what made the ★ best lap of his Sebring drive read `8 ★ crashed` on
+      writing `crashed` there is what made the ★ best lap of their Sebring drive read `8 ★ crashed` on
       Graphs and `valid` in the Report. `valid`, `validity_text` and the Report's validity column are
       untouched, and the corner and the sentence stay in `reason_detail` (and in the Report's own
       "crashed: lap N — …" note) so the impact is still shown and still explained.
@@ -1075,7 +1075,7 @@ def _read_report(folder: str | Path) -> dict[str, Any]:
                                if item.get("rows") else f"({UNREADABLE_SENTENCE})")
                             for item in unreadable))
         else:
-            # G8 leftover: no path and no exception text on the page — the driver is told what he
+            # G8 leftover: no path and no exception text on the page — the driver is told what the driver
             # can act on. The message (which may carry a path) goes to `errors`, which no page reads.
             report["errors"].append(f"{kind}: {exc}")
             report["notes"].append("the laps could not be read: the folder holds no lap file this "
@@ -1321,7 +1321,7 @@ def _read_report(folder: str | Path) -> dict[str, Any]:
             # the *file's* statement goes in the trace-note column (`not_a_lap`, which is also what
             # keeps a gap off a lap nobody read); the *lap's* sentence is the answer's.
             # G8 leftover: the file's statement is said **once**, in the driver's words, with no
-            # path and no exception name — and only when his own sentence has not already said it.
+            # path and no exception name — and only when their own sentence has not already said it.
             # A lap with no file at all says "no rows on disk for this lap: …" in the authority's
             # sentence, which the row prints; the Report used to add a second, differently worded
             # copy of the same fact after it (the old folder's laps 1–9 read it twice).

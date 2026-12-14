@@ -1255,7 +1255,7 @@ def repeated_mistakes(flags_by_lap: Mapping[int, Sequence[object]], *, of: int |
                       cost_laps: set[int] | None = None) -> list[dict]:
     """The mistakes that happened on many laps, by corner name (G3).
 
-    The driver's request, in his own sentence: *the page should say "you ran wide at Lesmo 1 on 9
+    The driver's request, in their own sentence: *the page should say "you ran wide at Lesmo 1 on 9
     of 20 laps"*. The per-lap findings were already there; what was missing was the count. A lap is
     counted once per group however many findings of that group it has (a wide line that also put a
     wheel on the grass is one lap, not two), and the group is `(what, where)` — so "ran wide at
@@ -1421,8 +1421,8 @@ def repeated_from_report(report: Mapping[str, object], *, table=None) -> list[di
     The evidence a summary needs is spread over the report — the per-lap findings live in
     `per_lap`, the lap types in `laps` — and the denominator is *the laps the driver drove*: a timed
     lap the recording did not stand still inside. A crash, a restart, a cut or a lap the game
-    invalidated is still a lap he drove, so it counts; a lap that is not pace is still *shown* (that
-    rule does not change), it is just not the denominator of a statement about his driving.
+    invalidated is still a lap the driver drove, so it counts; a lap that is not pace is still *shown* (that
+    rule does not change), it is just not the denominator of a statement about their driving.
 
     Laps whose findings the report could not price (`costs_meaningful` is false: the recording
     stalled or jumped inside them) count towards the laps but contribute no time: a +160 s "cost"

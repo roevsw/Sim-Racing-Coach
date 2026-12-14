@@ -19,7 +19,7 @@ recommendation and asked for **all the ways built, the others kept documented**
 
 This document is now the **reference for what was built**, then the how-to for C, then the other
 options kept on record, then **exactly what the rig must measure**. The full security check stays with
-the driver at the end (his decision); §3 says what there is to check.
+the driver at the end (their decision); §3 says what there is to check.
 
 ---
 
@@ -53,7 +53,7 @@ trusted once (§2.3).
 screen.** Three faults of v0.3.33, all three found on the rig on 2026-12-08:
 
 * **the certificate was one iOS refuses.** It asked for **10 years**, and iOS refuses any TLS server
-  certificate valid for more than **825 days** — including one from a root the driver installed himself —
+  certificate valid for more than **825 days** — including one from a root the driver installed themselves —
   as well as one without `extendedKeyUsage serverAuth`. §2.3 now follows Apple's own published rules, and
   the file is **read back** against them (`certificate_report`) instead of the command being trusted;
 * **the trust step had nothing to act on.** `/setup.crt` served PEM and iPadOS *displayed* it: no profile
@@ -153,7 +153,7 @@ leaks off the LAN stays valid across restarts until the button is pressed, where
 process. The file is in the driver's own `.cache` with the rest of the app's state, so a person who can
 read it can already read `sessions/`. If the driver would rather have a token that dies with the
 process, `start_in_process(persist_token=False)` is the whole change — and then paired devices need the
-code again after every start, which is the v0.3.30 behaviour he asked to be rid of.
+code again after every start, which is the v0.3.30 behaviour the driver asked to be rid of.
 
 **Private peers only.** The peer check is `ipaddress`, not a string prefix: loopback, 10/8, 172.16/12,
 192.168/16, link-local (169.254/16, fe80::/10) and IPv6 unique-local (fc00::/7) are answered; everything
@@ -225,11 +225,11 @@ private address, so a router that forwards the port from outside fails closed wi
 no home router in between; Windows Firewall had `python.exe` inbound Allow on Public, and the listener
 answered that public address with a **403**, which is the peer rule doing its job. The app had nothing to
 say about any of it: the footer and the QR said `http://127.0.0.1:8787/live?t=…`, the driver scanned it
-and typed it on the tablet, and nothing worked. It worked only once he **joined the PC to the home Wi-Fi
-as well** (192.168.1.155) — and, because v0.3.30 looked the address up once and drew the QR once, he had
+and typed it on the tablet, and nothing worked. It worked only once the driver **joined the PC to the home Wi-Fi
+as well** (192.168.1.155) — and, because v0.3.30 looked the address up once and drew the QR once, the driver had
 to **restart both windows** for the footer to change.
 
-**What the app does now, in the same order he hit it.**
+**What the app does now, in the same order the driver hit it.**
 
 1. **No QR for an address a tablet cannot use.** `tablet_address()` is empty when the machine has no
    RFC1918/ULA address, and then `qr_markup()` returns nothing at all — in the footer *and* on the pairing
@@ -248,7 +248,7 @@ to **restart both windows** for the footer to change.
    reloading an app page is the other half.
 4. **The console says it too**, instead of printing a loopback URL as if a tablet could open it.
 
-**The driver's workaround, written down** (he had to do it by hand on the rig, so it belongs here): on the
+**The driver's workaround, written down** (the driver had to do it by hand on the rig, so it belongs here): on the
 PC, **join the same Wi-Fi the tablet is on** — Windows' network flyout → the home network → Connect, and
 answer **Yes** to "make this PC discoverable" so the profile is **Private**, not Public. Then check
 `ipconfig` shows a `192.168.x.x` (or `10.x`) address on that adapter, and press **look again** in the app's
@@ -296,8 +296,8 @@ that answer is also what it sends to the listener (`holdState()` → `?hold=`), 
 `/api/second-screen` instead of asking the driver to describe a screen (§8 item 9).
 
 **v0.3.33 (the rig's B6b): the clip was the fault, and it is fixed.** The driver's words: *"this is a bad
-design … timeout is stupid non working waste of time"* — and he is right that the answer was in the page,
-not in his device. The cause was read out of **NoSleep.js's own source** (v0.12.0, 2026-12-08), not its
+design … timeout is stupid non working waste of time"* — and the driver is right that the answer was in the page,
+not in their device. The cause was read out of **NoSleep.js's own source** (v0.12.0, 2026-12-08), not its
 README: its fallback clip **carries an audio track** (`mp4a`/`soun` in its mp4, `A_VORBIS` in its webm), it
 plays **unmuted**, and its README requires the call **inside a user gesture**. Ours was a 1 619-byte clip
 with **no audio track** (`ffprobe`: one h264 stream, 16×16, 1 fps), played muted, started with no gesture —
@@ -343,7 +343,7 @@ prints) and puts them in the certificate; a list can be passed instead if the ma
 * it writes `.cache\second_screen\tls\cert.pem` and `key.pem` — a **self-signed** certificate, and every
   line of it is a rule a device enforces:
   * **825 days** — iOS refuses a TLS server certificate valid for longer, **including one from a root the
-    driver installed himself** (Apple: *"TLS server certificates must have a validity period of 825 days or
+    driver installed themselves** (Apple: *"TLS server certificates must have a validity period of 825 days or
     fewer"*, and *"connections to TLS servers violating these new requirements will fail"*). v0.3.33 asked
     for 3650, and that is the certificate the iPad would not trust. Asking for more is **clamped** to 825 and
     the answer says `clamped: true`;
@@ -447,9 +447,9 @@ per poll and never a heavy tab.
 | `state` | connected / paused / error, and the recorder's own message | off |
 | `screen` | whether the page can hold the screen: **hidden** while a wake lock is held, one line naming the device setting when it cannot (v0.3.32) | **on** |
 
-**"Offer many elements, and let the driver hide what he does not want"** (his standing rule): each one
+**"Offer many elements, and let the driver hide what they do not want"** (their standing rule): each one
 is a `<section>` with a checkbox in **"What to show"**, the set of hidden keys is kept in the browser's
-`localStorage` under `simcoach.live.hidden` — one key for every screen he opens, so hiding "speed" on
+`localStorage` under `simcoach.live.hidden` — one key for every screen the driver opens, so hiding "speed" on
 the tablet hides it on the DDU too. An address may carry `?hide=speed,where` to pin a set for that one
 window (the kiosk window then does not follow the laptop's choice, and never writes back).
 

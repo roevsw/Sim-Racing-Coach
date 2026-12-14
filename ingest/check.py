@@ -231,7 +231,7 @@ def main(argv: list[str]) -> int:
     verdicts.append(("C1", mark(bool(laps)), detail))
     if laps:
         # C1 of the rig's fix list: the driver wants to see the lap list with the reason a lap is
-        # invalid, in the same output he already sends back — not only on the page.
+        # invalid, in the same output the driver already sends back — not only on the page.
         listed = []
         for lap in laps:
             part = f"#{lap.get('number')} {lap.get('type')} {_fmt_seconds(lap.get('time_s'))}"

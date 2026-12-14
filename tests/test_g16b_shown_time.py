@@ -24,7 +24,7 @@ folder's own `session.json`, which is the authority.)
 Two different clocks are involved, and both are real:
 
 * **the recorded lap time** — `session.json`'s `time_s`, the number the game wrote down and the one
-  the driver saw on his screen. It is the number every page prints (`laps.classify.shown_lap_time`,
+  the driver saw on their screen. It is the number every page prints (`laps.classify.shown_lap_time`,
   reached by History through `classify.stated_lap` and by the Report through
   `analysis.report._shown_time` / `build_report`).
 * **the rows' clock** — `analysis.timeloss` times a lap by its samples, with the measured pauses

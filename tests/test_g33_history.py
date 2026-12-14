@@ -436,7 +436,7 @@ def test_history_prints_the_card_and_the_gap_and_asking_again_changes_nothing(
     """The driver's placement (2026-12-02): the card and the gap are **on** History now.
 
     This test used to assert the opposite — that no page had been given them, because the placement
-    was the driver's to approve. He approved it (one compact card per track and car, each drive's gap
+    was the driver's to approve. The driver approved it (one compact card per track and car, each drive's gap
     to the PB as it stood then), so it pins that History prints them and that asking a second time
     gives the identical page.
     """

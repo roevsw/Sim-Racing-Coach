@@ -7,7 +7,7 @@ below the 10 ms resolution. A phone or a tablet must not re-render the heavy tab
 and a screen beside the wheel has no mouse at all. So this page draws the live numbers and nothing
 else, from the same 2 s poll the app's own run page already makes (`core/serve.py:812`).
 
-**The driver's standing rule for displays is "offer many elements, and let him hide what he does not
+**The driver's standing rule for displays is "offer many elements, and let them hide what they do not
 want"** (2026-12-07). So every element is a `<section data-el="…">` of its own, the page carries a
 list of them, and the choice is kept in the browser's `localStorage` under `simcoach.live.hidden` —
 one key for every screen the driver opens, so hiding "speed" on the tablet hides it on the DDU too.
@@ -22,7 +22,7 @@ value is set through `textContent`, never as markup, so a track name can never b
 minutes mid-drive: *"the app is being seen as a normal webpage"*. v0.3.31 answered that with the
 **NoSleep** trick — a tiny muted looping video — and printed *"kept on — held by a muted looping video —
 plain http is enough"* when `video.play()` resolved. **That sentence was wrong, and the rig proved it on
-2026-12-08**: the driver's Android phone and his iPad went dark while the page read "kept on" and he did
+2026-12-08**: the driver's Android phone and their iPad went dark while the page read "kept on" and the driver did
 not touch them. A `play()` that resolves is a fact about a video element; it is not a fact about the
 screen, and no page can turn the first into the second. The driver's verdict on the sentence itself:
 *"why do we need to know that? … it is useless and serves no purpose, it is just taking useful space."*
@@ -73,8 +73,8 @@ import json
 from typing import Sequence
 
 #: Every element the page can draw, in the order it is drawn: (key, what it is, what it says when
-#: there is nothing yet). The keys are the driver's list of 2026-12-07 plus three he asked for
-#: elsewhere (the ideal's own number, speed, and where he is) — offered, and off until he turns them on.
+#: there is nothing yet). The keys are the driver's list of 2026-12-07 plus three the driver asked for
+#: elsewhere (the ideal's own number, speed, and where the driver is) — offered, and off until the driver turns them on.
 ELEMENTS: tuple[tuple[str, str, str], ...] = (
     ("light", "recording light", "not recording"),
     ("lap", "current lap", "—"),
@@ -402,7 +402,7 @@ poll();
 #:
 #: v0.3.33, the rig's B6b. v0.3.32 printed *"screen may sleep — set the device timeout (Auto-Lock / Screen
 #: timeout)"*, and the driver's answer was: *"this is a bad design … timeout is stupid non working waste
-#: of time."* He is right about where the fault is: the app's job is to hold the screen, not his.
+#: of time."* The driver is right about where the fault is: the app's job is to hold the screen, not theirs.
 #:
 #: Why the old hold did not count, read out of NoSleep.js's own source (v0.12.0, 2026-12-08) rather than
 #: its README: its fallback clip **carries an audio track** (its embedded mp4 has `mp4a`/`soun`, its webm
@@ -449,9 +449,9 @@ HELD_CLIP_LINE = "screen held — video clip"
 #: can *confirm* is `navigator.wakeLock`: its `request()` resolves with a sentinel object, and the
 #: sentinel is released when the browser takes the lock back — so "a sentinel is held right now" is a
 #: fact about the screen, and everything else is a fact about something else. A muted looping video that
-#: `play()`-ed is the clearest example of a fact about something else: the rig's driver watched his
-#: Android phone and his iPad go dark on 2026-12-08 while v0.3.31 printed "kept on — held by a muted
-#: looping video" (`core/live_page.py`'s header has his words about the sentence).
+#: `play()`-ed is the clearest example of a fact about something else: the rig's driver watched their
+#: Android phone and their iPad go dark on 2026-12-08 while v0.3.31 printed "kept on — held by a muted
+#: looping video" (`core/live_page.py`'s header has their words about the sentence).
 #:
 #: So:
 #:

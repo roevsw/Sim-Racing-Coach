@@ -3,7 +3,7 @@
 **The driver, v0.3.32:** *"we can restart all tests again over and over … what will happen when we
 reach version 5? i will have to sit whole day doing nothing waiting for the tests?"*
 
-He is describing a real curve. The suite on his PC:
+The driver is describing a real curve. The suite on their PC:
 
 | version | tests | suite | per test |
 |---|---|---|---|
@@ -40,17 +40,17 @@ Measured on the development machine (2026-12-08, 4 cores, `python tools/rig_set.
 | budget | 600 s |
 | profile scale across machines | 4.0 (the rig's 4.7 s per test against the development machine's 1.1 s) |
 
-So the projection for his PC is **389 s from the model, or about 490 s (8 minutes) if the model is as
+So the projection for their PC is **389 s from the model, or about 490 s (8 minutes) if the model is as
 optimistic there as it was here** — this set's real cost was 1.25× the model, because the model charges
 a test the suite never timed at 5 ms and a module fixture's setup belongs to whichever test ran first.
 Either number is inside the ten minutes; the second is why the budget is not treated as full. It is a
-projection, not a measurement: `--measure` on the rig replaces it with his own numbers (see §2). The
-4.0 is not a guess about his CPU; it is his own two suite times divided by the development machine's, and it is the reason
+projection, not a measurement: `--measure` on the rig replaces it with their own numbers (see §2). The
+4.0 is not a guess about their CPU; it is their own two suite times divided by the development machine's, and it is the reason
 the set is 400 tests and not 1,000.
 
 **What is in it.** Every item's acceptance test first (the version-key fixture and a lap's facts,
 the budget, the page store, the live page and second screen, the speed targets), the guard that a
-test run writes nothing of his (`test_isolation.py`), the contract and the encoding rule — and then
+test run writes nothing of theirs (`test_isolation.py`), the contract and the encoding rule — and then
 *one test per file per pass of the walk*, cheapest first, until the budget is full. Breadth on
 purpose: a regression shows up in the file whose code moved, and covering a fourth test in a file that
 is already covered is worth less than covering a file nothing covers.
@@ -60,7 +60,7 @@ costs a quarter of the budget is a *measurement*, and measurements are what `-m 
 exist for. Nothing marked `slow` or `load` (§4).
 
 **And what is in it although it never runs here:** all seven `windows-only` tests. They are skipped on
-Linux, so they cost the set nothing here, and on his PC they are the seven tests **nothing else can
+Linux, so they cost the set nothing here, and on their PC they are the seven tests **nothing else can
 run** — which is exactly how v0.3.30's three Windows failures sat in the tree for a release. They are a
 must-have by name (`select` adds them to `MUST`), not just by the walk: at the floor cost they would
 otherwise be squeezed out by a hundred tests tied with them (measured: one of seven got in).
@@ -71,7 +71,7 @@ otherwise be squeezed out by a hundred tests tied with them (measured: one of se
 .venv\Scripts\python.exe tools\rig_set.py --measure
 ```
 
-It runs `pytest -q -m rig --durations=0`, writes `tests\rig-set-measured.json` (his machine, his
+It runs `pytest -q -m rig --durations=0`, writes `tests\rig-set-measured.json` (their machine, their
 numbers, per test and the wall clock), and **fails if the set is over ten minutes**, printing the ten
 most expensive tests to move out. Then:
 

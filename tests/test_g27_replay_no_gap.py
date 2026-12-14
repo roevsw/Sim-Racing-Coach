@@ -1,6 +1,6 @@
 """G27 — the replay gives a gap only to a lap that is a full lap.
 
-The driver's report (2026-12-01, his native Sebring `…1245…-3`): with laps 6, 7, 8 and 9 ticked on
+The driver's report (2026-12-01, their native Sebring `…1245…-3`): with laps 6, 7, 8 and 9 ticked on
 Lines, the replay's closing sentence read
 
     finished — lap 6 -37.450 s, lap 7 +8.235 s, lap 9 +1.032 s, ★ lap 8
@@ -23,9 +23,9 @@ What is pinned here:
 
 * a full-lap replay's sentence is byte for byte v0.3.13's — the same literal with the Report's rows
   passed in as without them;
-* the driver's own Sebring sentence, built from the clocks he reported, reads "lap 7 +8.235 s,
+* the driver's own Sebring sentence, built from the clocks the driver reported, reads "lap 7 +8.235 s,
   lap 9 +1.032 s, ★ lap 8; lap 6 is an in-lap, no gap" where it used to read "lap 6 -37.450 s";
-* a half-hour in-lap (his 1067 s standstill) gets no number at all;
+* a half-hour in-lap (their 1067 s standstill) gets no number at all;
 * two laps that are not full laps are one clause ("… so neither gets a gap"), not a list with a
   hole in it, and a ★ that is not a full lap gives no gap to anyone;
 * on real drives (Imola native 9 laps, the 16:03 Nürburgring 13 laps) every number the sentence
@@ -135,10 +135,10 @@ def test_a_full_lap_sentence_is_byte_for_byte_v0313() -> None:
 
 
 def test_the_drivers_sebring_sentence_names_the_in_lap_and_gives_it_no_gap() -> None:
-    """His sentence, to the letter: the in-lap is named where it used to read `-37.450 s`.
+    """Their sentence, to the letter: the in-lap is named where it used to read `-37.450 s`.
 
-    The Sebring copy is not in the development checkout, so the clocks are his: ★ lap 8 reached the line at
-    135.400 s, lap 6 at 97.950 s (his in-lap, which the sentence used to print as `-37.450 s`),
+    The Sebring copy is not in the development checkout, so the clocks are theirs: ★ lap 8 reached the line at
+    135.400 s, lap 6 at 97.950 s (their in-lap, which the sentence used to print as `-37.450 s`),
     lap 7 at 143.635 s and lap 9 at 136.432 s.
     """
     geometry = _geometry([6, 7, 8, 9])
@@ -155,7 +155,7 @@ def test_the_drivers_sebring_sentence_names_the_in_lap_and_gives_it_no_gap() -> 
 
 
 def test_a_half_hour_in_lap_gets_no_number() -> None:
-    """The 1067 s of standing still inside his in-lap: a dot that takes half an hour gets no gap."""
+    """The 1067 s of standing still inside their in-lap: a dot that takes half an hour gets no gap."""
     geometry = _geometry([3, 6])
     clocks = _clocks({3: 120.0, 6: 1780.0})
     _bar, payload = serve_tabs._replay_panel(

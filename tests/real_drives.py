@@ -134,7 +134,7 @@ def needs(folder: Path | str, what: str) -> pytest.MarkDecorator:
 # What a drive is *made of*: the shape a test needs, and the skip when the drive is not in it
 # ------------------------------------------------------------------------------------------------
 #
-# Rig check 2026-12-05 §10: the driver converted 33 of his drives with v0.3.25's own conversion
+# Rig check 2026-12-05 §10: the driver converted 33 of their drives with v0.3.25's own conversion
 # (`ingest.convert`), so on the rig a lap is `laps/lap_NNN.colz` — the binary record — and, for a
 # drive whose stream was intact, there is no `raw.csv.gz` at all. **72 tests failed** there, nearly
 # all of them because they opened `lap_NNN.csv` or `raw.csv.gz` by hand. A test may only use a drive
@@ -150,7 +150,7 @@ def needs(folder: Path | str, what: str) -> pytest.MarkDecorator:
 #     `needs_text_laps` / `require_text_laps` and skips on a converted drive.
 #
 # A drive in a shape the test cannot use is a **skip**, never a failure: the driver's pool changes
-# under a test, and `ingest.convert` is the app doing what he asked, not a fault.
+# under a test, and `ingest.convert` is the app doing what the driver asked, not a fault.
 
 #: The stream's name, spelled as `core.session.RAW_CSV` and every reader spells it.
 STREAM_NAME = "raw.csv.gz"

@@ -2,8 +2,8 @@
 
 **The driver, v0.3.32:** *"we can restart all tests again over and over ... what will happen when we
 reach version 5? i will have to sit whole day doing nothing waiting for the tests?"* The suite is
-2,245 tests and 2:58 on his PC, it has gained about 60 tests and seven minutes a release since v0.3.14,
-and the answer of v0.3.32 is two lists: `tests/rig-set.txt` (what he runs on every release, **under
+2,245 tests and 2:58 on their PC, it has gained about 60 tests and seven minutes a release since v0.3.14,
+and the answer of v0.3.32 is two lists: `tests/rig-set.txt` (what the driver runs on every release, **under
 ten minutes**, selected from measurements by `tools/rig_set.py`) and `--changed` (what a release's
 diff needs). This file is the *budget*, and it is the reason the set cannot quietly grow back to three
 hours: the arithmetic is checked by the suite on every run, for the price of reading two JSON files.
@@ -30,7 +30,7 @@ hours: the arithmetic is checked by the suite on every run, for the price of rea
 
 **What it cannot assert.** Whether the ten minutes hold on the rig: these are one machine's seconds,
 scaled by the profile's own factor (4.0 - the rig's 4.7 s per test against the development machine's 1.1 s), and
-`python tools/rig_set.py --measure` on his PC replaces the estimate with the number he measured. The
+`python tools/rig_set.py --measure` on their PC replaces the estimate with the number the driver measured. The
 rig's run is the only thing that can say yes to the ten minutes; what is checked here is that the set
 is inside them on the arithmetic we have, and that nothing can grow it without being noticed.
 """
@@ -64,7 +64,7 @@ def profile() -> dict:
 
 @pytest.fixture(scope="module")
 def measured() -> dict | None:
-    """The rig's own timing of the set, when he has run `--measure` there."""
+    """The rig's own timing of the set, when the driver has run `--measure` there."""
     path = REPO / "tests" / "rig-set-measured.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
@@ -73,7 +73,7 @@ def test_the_standing_set_fits_in_its_ten_minutes(profile: dict, measured: dict 
     """The rig set's own time, and the sentence to read when it does not fit.
 
     The numbers: the set's recorded durations (or the rig's measurement of the set, when the file is
-    his), plus `STARTUP_S` - pytest's start, the collection and the session fixture, which are 4 s
+    theirs), plus `STARTUP_S` - pytest's start, the collection and the session fixture, which are 4 s
     here and are budgeted at 30 because the rig's disk is not this one's. Over the budget, the ten
     most expensive tests are printed with their seconds: moving *those* out is the whole fix, and
     `--drop` does it in one command.

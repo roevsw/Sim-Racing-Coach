@@ -1,7 +1,7 @@
 """Deleting sessions and laps from disk (G9), and the checks that keep a folder readable.
 
 The driver asked for a Delete next to Export: old sessions take disk space and make History long, and
-a bad lap he does not want to compare against is worth removing too. Two levels, both irreversible,
+a bad lap the driver does not want to compare against is worth removing too. Two levels, both irreversible,
 both behind a confirmation that says what goes and how much it frees.
 
 Rules this module keeps, and the reasons:

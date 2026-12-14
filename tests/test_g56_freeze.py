@@ -31,7 +31,7 @@ Nothing here claims Windows works: the Windows-only tests skip on Linux, and the
 
 **G56, v0.3.28 — this file starts processes, and every one of them must be windowless.** The rig's
 v0.3.27 suite *"opened terminal and python windows and took the focus 5 times"* in its last hour, and
-a suite that takes the focus while the driver is on track pauses his game exactly as the app did
+a suite that takes the focus while the driver is on track pauses their game exactly as the app did
 (`paused_frames` in every freeze). The spawn sites in this file are the ones the shared helper
 (`core/no_window.py`, the rig's L22) has to cover — all of them, because a test is a process the app
 started as far as AMS2's focus is concerned (line numbers at `4a731b5`, before this file's v0.3.28
@@ -1385,7 +1385,7 @@ def _held_hog_skips(result: dict, measured: str) -> None:
     the cleanup is the rig's v0.3.27 result (`test_g56_freeze.py:933`/`:944`) and it is the wrong
     answer twice over: it turns a green arm red, and it says nothing about the lap. A skip is the
     right answer: the numbers are printed, the file is named, and the driver reads one line about
-    his disk instead of a traceback about a handle he does not own.
+    their disk instead of a traceback about a handle the driver does not own.
     """
     if not result.get("leftover"):
         return
@@ -2055,7 +2055,7 @@ def test_an_arm_whose_hog_file_is_still_held_skips_and_says_why(tmp_path: Path,
     exact route the rig's v0.3.27 run took — `_arm`'s `finally`, the result dict, the cleanup test —
     with one thing changed: it must end in a **skip that names the file**, not in the
     `PermissionError` that ended the rig's run. `_held_hog_skips` is what makes that so, and the
-    printed sentence is the one the driver will read next to his passing numbers.
+    printed sentence is the one the driver will read next to their passing numbers.
     """
     said = ("linux-arm-held-hog.bin is still held after 20 tries over 1.00 s "
             "(PermissionError 32: the file is being used by another process); it was truncated to "

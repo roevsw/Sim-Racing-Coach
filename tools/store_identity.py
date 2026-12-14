@@ -18,7 +18,7 @@ merge's job, not this tool's. `--verify` prints, per drive, which name answers a
 holds, and exits 1 while any drive still answers from the old name.
 
 **`--cleanup` is the only step that deletes**, and it deletes **three** kinds of folder and nothing else
-(v0.3.35, the driver's rule: the rig backs up `.cache` and runs the delete only with his OK):
+(v0.3.35, the driver's rule: the rig backs up `.cache` and runs the delete only with their OK):
 
 * **empty** folders — a container with no readable record and not one byte of file in them;
 * **test-drive** folders — the synthetic fixtures' own name, `2026-01-01_0000_ams2_…`, from every test

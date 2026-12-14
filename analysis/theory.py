@@ -9,7 +9,7 @@ micro-sector, each taken from the lap that drove it fastest.
 **What it is not.** It is not a lap. No lap file on disk holds those numbers, nobody drove it, and it
 can never be a PB or a reference: `TheoreticalBest.as_dict()` says `"estimated": True,
 "driven": False` and every sentence it prints says *estimated*. It is an estimate of what the
-driver's own measurements say his best possible lap is, and nothing more.
+driver's own measurements say their best possible lap is, and nothing more.
 
 **Where the sector times come from.** The same measurement `analysis.series.colour_grid_series`
 makes for the Session tab (CONTRACT §7: one micro-sector per 200 m, timed from `t_s` at the sector
@@ -18,7 +18,7 @@ metre short of the line). The work is done once per lap by `laps.facts`, from th
 same bounds, and `tests/test_k1_facts.py` pins the two against each other on a real drive: every
 cell the grid measures is the cell the facts measure, to a tenth of a millisecond. A second
 implementation would drift from the grid the driver reads, and then the ideal lap and the purple
-cells on his screen would disagree about the same corner; a stored one would drift too if nothing
+cells on their screen would disagree about the same corner; a stored one would drift too if nothing
 compared them, so the comparison is a test and not a hope.
 
 **Which laps may contribute.** The same rule as the all-time best lap, imported from `laps.pb` and
@@ -77,7 +77,7 @@ lap may still be a PB and hold the record while one of its sectors is not drivab
 (`TheoreticalBest.trusted`): every sector measured, fewer than half of them measured on one lap only
 (a "best" of a single measurement is not a best of anything), and a total no more than
 `MAX_GAIN_FRAC` (20 per cent) under the best lap the driver drove — because the number is meant to be
-the driver's own best sectors added up, and a sum far under a lap he drove is a measurement fault
+the driver's own best sectors added up, and a sum far under a lap the driver drove is a measurement fault
 rather than a lap. That threshold is a **backstop and not the fix**: it has to sit above every honest
 answer (the worst on this machine is Imola's 4.3 per cent, and a drive 12 per cent slower than a
 quicker one on the same track legitimately gives away 11.9 per cent), and the number the rig saw on
@@ -702,8 +702,8 @@ def _trusted(time_s: float, used: int, total: int, thin: Sequence[int],
       time: the sum then leans on a single measurement where it claims to be the best of several.
       When half or more of the sectors are like that — the whole track driven once, or the other
       copy the only one that measured it — the number is not an ideal lap, it is a lap.
-    * **it is implausibly far under the best lap the driver drove.** The sum is his own best sectors
-      added up, so it can be a little quicker than the lap he drove — `MAX_GAIN_FRAC` of it at most.
+    * **it is implausibly far under the best lap the driver drove.** The sum is their own best sectors
+      added up, so it can be a little quicker than the lap the driver drove — `MAX_GAIN_FRAC` of it at most.
       The threshold is measured, not guessed: on this machine the honest drives give away 0 to 4.3
       per cent (Imola), and a drive 12 per cent slower than a quicker one on the same track gives
       away 11.9 per cent (a fixture), so 20 per cent is the loosest a net can be without refusing

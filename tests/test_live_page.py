@@ -1,8 +1,8 @@
 """v0.3.30 item 7 — the small-screen live page: one column, big type, no hover, per-element choice.
 
 The driver's list (2026-12-07): *"current lap, last, best, delta to the ideal, the sector being driven,
-a big recording light"*, and his standing rule for displays: **"offer many elements and let him hide
-what he does not want"**. So this file checks both halves of that — that each of the six is drawn, and
+a big recording light"*, and their standing rule for displays: **"offer many elements and let them hide
+what they do not want"**. So this file checks both halves of that — that each of the six is drawn, and
 that each of the ten offered elements can be hidden on its own and is remembered.
 
 What makes a page *for a tablet* is not its size but what it does not have, and those are the checks
@@ -446,8 +446,8 @@ def test_a_muted_clip_is_not_evidence_and_the_one_touch_makes_the_page_quiet():
 def test_the_one_line_asks_for_the_touch_and_never_names_a_device_setting():
     """One short line, and it asks for an **action of the app's**, not a change to the driver's device.
 
-    His words on v0.3.32's answer (2026-12-08): *"this is a bad design … timeout is stupid non working
-    waste of time."* The line that named Auto-Lock is gone; what is left says what he can do for the
+    Their words on v0.3.32's answer (2026-12-08): *"this is a bad design … timeout is stupid non working
+    waste of time."* The line that named Auto-Lock is gone; what is left says what the driver can do for the
     page, and after that touch it says nothing at all.
     """
     context = _run(live_page.render())
@@ -586,7 +586,7 @@ def test_turning_the_switch_off_releases_the_clip_and_is_remembered():
     context.eval("keepStart();")
     assert context.eval("wakeNode.paused") is False
     context.eval("var box = node('keepawake'); box.checked = false; box.listeners['change']();")
-    assert prop(context, "el-screen", "hidden") is True, "he turned it off: there is nothing to say"
+    assert prop(context, "el-screen", "hidden") is True, "the driver turned it off: there is nothing to say"
     assert context.eval("wakeNode.paused") is True, "an off switch that leaves the clip playing holds nothing"
     assert context.eval("localStorage.getItem('simcoach.live.keep')") == "0"
 

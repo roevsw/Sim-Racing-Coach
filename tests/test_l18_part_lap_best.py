@@ -1,6 +1,6 @@
 """Local fix L18 (rig, 2026-12-01) — a part-lap the game calls valid is never the drive's best.
 
-The driver's 15:47 Nordschleife drive: on lap 4 he crashed on the grass at 22.5 km of 25.4 km and
+The driver's 15:47 Nordschleife drive: on lap 4 the driver crashed on the grass at 22.5 km of 25.4 km and
 AMS2 sent the car to the pits. The rows cover 2 m to 22,664 m — 89 % of the lap — but AMS2 kept
 `lap_valid = 1`, so `session.json` says `timed, valid`. The reader was right (it typed the lap `in`,
 "the rows cover 89 % of the lap, not a whole lap") and the Report gave it no ★; History was not: no

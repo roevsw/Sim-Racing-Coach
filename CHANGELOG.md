@@ -6,36 +6,40 @@
 untouched; the only change near it is a freshness question made readable (`tools/sweep_reasons.py`),
 which reads and writes nothing on the recording path.*
 
-**The map's dots are LEDs, driven by the car's own shift lights.** White below the first shift light,
-azure at it, green through the climb, yellow at the second, and **red, flashing**, when the wheel says
-shift; an upshift drops the revs and the dots are white again with no state of their own. In the pit
-lane they alternate yellow and blue. Each dot is three 3.2 px items — a borderless body whose fill is
-one three-stop colour fade, a red LED over it that flashes, and a white gloss — and the two markers
-move on top: the car white, the ghost **violet**, because amber against the LED's yellow measured
-1.01 : 1. 174 dots, 524 items, `611 347` bytes; the rig's CPU with the map on and off is the step that
-decides whether that stands.
+**The map's dots are LEDs that step with the revs.** Their colour follows the engine speed against the
+game's own rev limit (`MaxRpm`, or the car's SimHub red line when the game reports none): white under
+80 %, blue from 80 %, yellow from 88 %, a red LED lit steady from 95 %, and **red, flashing** at the
+limit and above. On the rig's best Nordschleife lap that is white 30 %, blue 21 %, yellow 25 %, steady
+red 20 % and flashing 3.5 % of the lap, so every colour holds long enough to be seen. An upshift drops
+the revs and the dots are white again; in the pit lane they alternate blue and yellow; a car with no
+known limit keeps them white. Each dot is three 3.2 px items — a borderless body, a red LED over it, and
+a white gloss — and the two markers move on top: the car white, the ghost **violet**, because amber
+against the LED's yellow measured 1.01 : 1.
 
-**The strip is a speed trace and three pedal bars.** Its speed and gear numbers are gone: the left of it
-draws **this lap's speed over the reference lap's** in a window that moves with the car (250 m behind,
-60 m ahead, eighteen columns a line, the same x axis for both by construction), and beside it the
-throttle, clutch and brake as bars. SimHub *does* have a `ChartItem` — the driver's own HUD uses five —
-but it plots one value against *time*, and two series against distance cannot share one; the columns
-are why. The live line is this process's own samples, so it fills over the first 250 m of a lap rather
-than inventing history, and the block costs 29.7 µs a request with no file opened.
+**One map that follows the track.** `Sim Coach map.djson` is one dashboard for every track, with 216 LED
+slots (650 items). Sim Coach finds SimHub's own map file for the track being driven by its length, fits
+the outline into the map and sends the dots; the plugin publishes them as `MapDot1X` … `MapDot216Y`. A
+track SimHub has no map file for gets no dots. The per-track map dashboards of the first 0.4.2 build
+are gone: delete their `Sim Coach map - <track>` folders from `DashTemplates`.
+`python -m tools.overlay.make_map_overlay --follow` writes the dashboard.
 
-**The corner overlays lost their words and gained a blink.** `KM/H` and `GEAR` are off both layouts —
-the numbers stayed where they were. `PIT LIMITER` flashes while the limiter is on, through SimHub's own
-`BlinkEnabled`, and the two 7.9 px labels that shared their size (`VS BEST`, `BRAKE`) are now fully
-opaque because the rig's own fonts measured them under 4.5 : 1 at 88 %.
+**The strip is pedals and speed, as lines.** Its speed and gear numbers are gone. It is 640 × 64 and
+eight items: three vertical pedal bars (clutch, brake, throttle) and five SimHub `ChartItem` lines, each
+holding its last 150 points — the reference lap's speed at the car's own metre (violet, from the new
+`ReferenceSpeedKmh`), the car's speed (white), and the clutch, brake and throttle. A `ChartItem` plots one
+live value against time, so the reference line is the reference lap's speed *at the car's metre*, which
+puts both speed lines on the same moments. `python -m tools.overlay.strip` writes it. The plugin still
+publishes the 18-column speed trace (`TraceLive1`…, `TraceRef1`…) for a dashboard of one's own.
 
-**One map dashboard per track.** `python -m tools.overlay.make_map_overlay` writes a
-`Sim Coach map - <track>` for every map file SimHub has, and the driver opens the one for the track he
-is driving. The plain `Sim Coach map.djson` of v0.4.1 is gone: delete its folder from `DashTemplates`.
-A track SimHub has no map file for has no entry and no dots, and says so.
+**The corner card lost two words.** `KM/H` and `GEAR` are off it — the numbers stayed where they were —
+and the two 7.9 px labels that shared their size (`VS BEST`, `BRAKE`) are now fully opaque because the
+rig's own fonts measured them under 4.5 : 1 at 88 %. The pit limiter's word does not flash yet.
 
 **The browser's map draws the track from the first metre**, from SimHub's own map file for the layout,
 thinned to 159 points within 0.89 px of the file's line, with the drive's own outline as the fallback
-when there is no file. The title says which of the two is on screen.
+when there is no file. The title says which of the two is on screen. SimHub's map files hold AMS2's `z`
+with the opposite sign, so the outline is turned into the game's frame before it is drawn: measured on
+the rig, a native drive's path lay 68 m to 3.1 km off the outline as stored, and 3.6–28 m off it turned.
 
 **What the rig's check found is fixed:** the install script's `%%~nD` (the rig's own fix) and a count
 instead of the words "two dashboards"; `BaseWidth`/`BaseHeight` written as whole numbers from the
@@ -1717,7 +1721,7 @@ instead of assuming equal counts; and the 15:47 test looks for the drive by its 
 
 **Open, found here.** `terrain` code **17 (dirt)** is not among `analysis.offtrack`'s off-road surfaces
 (7 grass, 8 gravel, 26, 46, 47, 49): the rig read 17 as dirt from AMS2's shared-memory enum, and the
-mapping is not confirmed against the game. It stays out until the driver confirms it on a lap he knows
+mapping is not confirmed against the game. It stays out until the driver confirms it on a lap the driver knows
 put a wheel on dirt. G48 does not depend on it: Sebring's T9 sector is refused by the grass inside the
 run-in and by the 23 m join.
 
@@ -2798,7 +2802,7 @@ every tab is rendered and every script parsed by a JS engine in the suite, but t
 the check. The Monza anchor is the **rig's** measurement, adopted as-is; there is no Monza session in
 the development copy, so the names are proved against the table and the page, not re-anchored here. The
 progress fold that merges a native and a SimHub recording of one drive is proved on a synthetic pair
-of the driver's shape — his own 14:37/14:38 folders are not in the development copy. G5c's timings are
+of the driver's shape — their own 14:37/14:38 folders are not in the development copy. G5c's timings are
 Linux; nothing in that change is platform-specific. `analysis/series.py::_lap_times` still reads a
 lap's type and validity from `session.json` for folders written by an older build (the page's own lap
 strip does not use it, so nothing on screen is wrong), and a paused lap prints its reason in both the
@@ -3091,7 +3095,7 @@ FIX-LIST's, reproduced on injected rows; the restart logic was re-measured on th
 contains one. The classifier's crash inference is calibrated on one crash. Corner names rest on one
 drive of one layout (a same-length re-cut would go unnoticed). The page is checked as HTML, not in a
 browser. The splitter still suppresses a wrap at a counter decrease — cutting there changes the
-out-lap time the driver has already seen, so that change waits for his word.
+out-lap time the driver has already seen, so that change waits for their word.
 
 304 tests.
 ## 0.3.0 — the first analysis: which corners cost the time, and what went wrong

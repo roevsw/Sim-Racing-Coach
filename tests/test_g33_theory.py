@@ -68,7 +68,7 @@ def _retard(rows: list[dict], lo_m: float, hi_m: float, extra_s: float) -> list[
 
     The extra time ramps in over `[lo_m, hi_m)` and stays for the rest of the lap, so the lap is
     `extra_s` slower as a whole and its time inside that sector is `extra_s` slower — the shape a
-    driver produces when he loses a tenth in one corner and carries it to the line.
+    driver produces when the driver loses a tenth in one corner and carries it to the line.
     """
     out = []
     for row in rows:
@@ -142,7 +142,7 @@ def split(tmp_path) -> dict:
 
     Both are the same simulated afternoon written twice, one second apart in the sectors: nothing
     about their *measurement* is planted, only the recorded clock — exactly what a driver does when
-    he gains a second in one corner and loses it in another.
+    the driver gains a second in one corner and loses it in another.
     """
     base = tmp_path / "sessions"
     base.mkdir()

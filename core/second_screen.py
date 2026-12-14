@@ -992,7 +992,7 @@ _ADDRESSES_AT = 0.0
 
 #: The one sentence a page carries when this PC has no address a tablet can reach. In *one sentence*:
 #: what is wrong, and what to do. The rig's driver spent a release on this — the footer said
-#: `http://127.0.0.1:8787/live?t=…` with no explanation, and `127.0.0.1` is this PC, not his tablet.
+#: `http://127.0.0.1:8787/live?t=…` with no explanation, and `127.0.0.1` is this PC, not their tablet.
 NO_TABLET_ADDRESS = (
     "This PC has no private-network address{extra}, so a tablet or phone cannot reach the second "
     "screen — join the Wi-Fi the tablet uses on this PC, then press \u201clook again\u201d (no restart "
@@ -1003,7 +1003,7 @@ def no_tablet_address_sentence() -> str:
     """`NO_TABLET_ADDRESS`, naming the address that is not one when something was found at all.
 
     The public address is worth naming: *"203.0.113.191 is not one"* is a fact the driver can act on
-    (that is his cable, and the tablet is on the Wi-Fi), while *"no private address"* alone reads like a
+    (that is their cable, and the tablet is on the Wi-Fi), while *"no private address"* alone reads like a
     bug in the app.
     """
     other = other_addresses()
@@ -1119,7 +1119,7 @@ def set_token_directory(directory: str | Path | None) -> None:
 #
 # The listener is the half of that this file owns: two PEM files in the install's own `.cache`, found
 # automatically, and `https` in every address the app prints. Nothing is generated here — a certificate
-# is a decision about the driver's own machine and his devices, and Python's standard library has no
+# is a decision about the driver's own machine and their devices, and Python's standard library has no
 # key generation (the alternative was a new package; the driver wants fewer, not more). `make_certificate`
 # below is the one command, run only when someone asks for it, and it uses `openssl` if the machine has
 # one (Git for Windows ships it; Windows 11 itself does not).
@@ -1131,7 +1131,7 @@ TLS_DIRECTORY: Path | None = None
 #: with id-kp-serverAuth **and have a validity period of 825 days or fewer**, sign with SHA-2, use an RSA
 #: key of at least 2048 bits, and present the name in the Subject Alternative Name (a CommonName is not
 #: trusted). "Connections to TLS servers violating these new requirements will fail", with no way past
-#: it in Safari. The 398-day rule for *public* CAs has a carve-out for a root the driver added himself;
+#: it in Safari. The 398-day rule for *public* CAs has a carve-out for a root the driver added themselves;
 #: **this one has none** — a private root's leaf is refused at 826 days and accepted at 825.
 MAX_TLS_DAYS = 825
 
@@ -2394,7 +2394,7 @@ def start_in_process(*, port: int = DEFAULT_PORT,
 
     **The certificate is looked for only when the app itself starts** (v0.3.32: the app's own call is
     the one that passes `persist_token` on, so the rule is the same one and the same reason). A driver
-    who wants `navigator.wakeLock` on his tablet (and therefore a screen that stays awake) puts
+    who wants `navigator.wakeLock` on their tablet (and therefore a screen that stays awake) puts
     `cert.pem` and `key.pem` in `.cache/second_screen/tls/` and restarts; nothing in this file
     generates a key on its own, and a test never picks up a certificate it did not ask for.
     """
@@ -2426,7 +2426,7 @@ def stop_current() -> None:
 def chrome() -> str:
     """The app's own page footer: one click to the kiosk window, and the address/QR page.
 
-    This is the **E1** the driver asked for ("a one-click way to open it from the app") and the way he
+    This is the **E1** the driver asked for ("a one-click way to open it from the app") and the way the driver
     never types an IP. It returns nothing when the listener is not running, so every page of a test
     client (and of an app whose port was taken) is byte for byte the page it was before.
 
@@ -2466,7 +2466,7 @@ def chrome() -> str:
                 f'<a href="{pair}" target="_blank" rel="noopener">look again</a>'
                 '</details>')
     # The address is the footer's own text and the QR code is right behind it: the driver's browser
-    # window shows both, so a tablet's camera reads the code without him typing an IP. It is a
+    # window shows both, so a tablet's camera reads the code without them typing an IP. It is a
     # `<details>` (no script, no layout shift until it is opened) and the symbol is pasted from
     # `qr_markup()`, drawn once per **address** — so a machine that changes network cannot keep showing
     # the symbol of an address it has left. The pairing page is the same thing bigger, and is also the

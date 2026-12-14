@@ -8,7 +8,7 @@ is written against the cause and not against the symptom:
   writer under `tools/overlay/` is held to that;
 * `python -m tools.overlay.ncalc --check` printed `◄` and died — `UnicodeEncodeError: 'charmap' codec
   can't encode character '\\u25c4'` — on a console that is not UTF-8, which is the driver's console
-  unless he changed it. The command reconfigures its stdout, and the test runs it in a child process
+  unless the driver changed it. The command reconfigures its stdout, and the test runs it in a child process
   whose stdout is cp1252, which is the fault itself;
 * `installer/release_check.py --tree` scanned MSBuild's own `simhub\\obj\\Release\\*.g.cs` and reported
   46 "bad escape" problems on any PC that had built the plugin. The gate skips the build's folders,

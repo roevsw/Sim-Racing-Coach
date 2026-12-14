@@ -10,7 +10,7 @@ and `analysis.offtrack` already knows which of those codes mean "off the road".
 So the band is measured, not assumed: take the points of the laps where **all four wheels were on the
 road**, express each as a signed lateral offset from the reference line (`analysis.charts`' own
 `_lateral`, the sign the coaching uses: positive = outside), and keep the smallest and largest offset
-seen at each distance. The result is the corridor the driver has actually driven within — his own
+seen at each distance. The result is the corridor the driver has actually driven within — their own
 evidence of where the car fits, kerbs included where a wheel touched one and the rest of the car
 stayed on the road.
 

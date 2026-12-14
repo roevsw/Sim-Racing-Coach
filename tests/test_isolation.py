@@ -228,7 +228,7 @@ def test_the_guard_sees_an_added_a_removed_and_a_changed_path(tmp_path) -> None:
 def test_a_new_drive_folder_is_reported_and_not_a_change() -> None:
     """A folder that **appears** under `sessions/` is the app's, and reported apart.
 
-    The driver may start a session while the suite runs (`RIG-STEPS.md` step 9 asks him not to, but a
+    The driver may start a session while the suite runs (`RIG-STEPS.md` step 9 asks them not to, but a
     snapshot cannot be trusted to notice only tests): a new `sessions/<drive>/` is named, and
     everything under it belongs to that drive. A change inside a drive folder that was **already**
     there — the rig's own finding — is a change and fails.

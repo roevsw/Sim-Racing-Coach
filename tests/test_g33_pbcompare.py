@@ -1,7 +1,7 @@
 """G33 (d) and (e) — the all-time best beside the drive's best, and "where the time went" vs the PB.
 
 Two numbers are built here and nothing is printed with them: where the column and the list go is the
-driver's placement decision. What the tests pin, in his terms:
+driver's placement decision. What the tests pin, in their terms:
 
 * **the gap is the gap to the PB, on the Report's own clock.** `pb_gap_s` is the lap's "vs best"
   number measured against the PB lap instead of the drive's reference — the same rule
@@ -449,7 +449,7 @@ def real(shared_report):
 @needs_1134
 @needs_1603
 def test_the_real_pb_is_another_drives_lap_and_the_gap_is_the_laps(real) -> None:
-    """11:34's laps against the 16:03 lap that beat them: +29.304, and nothing of his beats it."""
+    """11:34's laps against the 16:03 lap that beat them: +29.304, and nothing of theirs beats it."""
     report, cross, own = real
     assert cross is not None and cross.lap == 10
     # the 16:04 folder is the SimHub copy of the same afternoon: `laps.pb` counts one drive once and
@@ -645,7 +645,7 @@ def test_the_report_prints_the_two_numbers_now_the_driver_placed_them() -> None:
     """The driver placed the column and the PB comparison (2026-12-02): the Report uses them.
 
     This test used to assert the opposite, that no page imported `pbcompare` — the data was built
-    before the placement was approved. He approved it (a "vs all-time best" column beside "vs best",
+    before the placement was approved. The driver approved it (a "vs all-time best" column beside "vs best",
     and the three ranked corners measurable against the PB), so this pins that the Report asks for
     them and that the column is in the table it draws.
     """

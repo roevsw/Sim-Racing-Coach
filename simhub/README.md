@@ -26,10 +26,11 @@ canonical channel names only.
 
 ### Build and install (on the rig)
 
-1. `simhub\build.bat` — it stops with an explanation if the .NET 4.8 Developer Pack, SimHub or MSBuild
-   is missing. The rig has all three since 2026-11-29.
-2. Close SimHub, let `build.bat` copy `SimCoachBridge.dll` into `C:\Program Files (x86)\SimHub\`, then
-   start SimHub, click **Add/remove features** (bottom left) and switch on **Sim Coach bridge**.
+1. `simhub\build.bat` — it builds both plugins, and stops with an explanation if the .NET 4.8
+   Developer Pack, SimHub or MSBuild is missing. The rig has all three since 2026-11-29.
+2. Close SimHub, let `build.bat` copy `SimCoachBridge.dll` and `SimCoachOverlay.dll` into
+   `C:\Program Files (x86)\SimHub\`, then start SimHub, click **Add/remove features** (bottom left) and
+   switch on **Sim Coach bridge**, and **Sim Coach overlay** for the overlay.
 3. Start Sim Coach **before** SimHub, then the game: the receiver binds 8766 at startup, and a
    datagram sent before that is simply lost.
 
@@ -242,8 +243,9 @@ speed element can use SimHub's own speed next to `[SimCoachOverlay.CornerEntryKm
 An overlay fires its gear hint on `GearHint` alone. `CornerGear` is the reference lap's gear for the
 corner and is safe to *display*; it is not the warning.
 
-The strip's speed trace is one number per column per line, and eighteen of anything is a list rather
-than eighteen table rows: the names are `TraceLive1`, `TraceLive2`, `TraceLive3`, `TraceLive4`,
+The speed trace is one number per column per line, and eighteen of anything is a list rather than
+eighteen table rows. The shipped strip no longer draws it (it draws SimHub's own charts, below), but the
+plugin still publishes it for a dashboard of your own: the names are `TraceLive1`, `TraceLive2`, `TraceLive3`, `TraceLive4`,
 `TraceLive5`, `TraceLive6`, `TraceLive7`, `TraceLive8`, `TraceLive9`, `TraceLive10`, `TraceLive11`,
 `TraceLive12`, `TraceLive13`, `TraceLive14`, `TraceLive15`, `TraceLive16`, `TraceLive17`,
 `TraceLive18` for the lap being driven, and `TraceRef1`, `TraceRef2`, `TraceRef3`, `TraceRef4`,
@@ -252,46 +254,31 @@ than eighteen table rows: the names are `TraceLive1`, `TraceLive2`, `TraceLive3`
 the reference lap. Each is a pixel row in the strip's own coordinates, and empty where that column has
 nothing to draw.
 
-## The two overlays
+## The three overlays
 
-`simhub/overlay/` carries one dashboard per track SimHub has a map file for, two more, and
-everything SimHub needs beside them:
+`simhub/overlay/` carries three dashboards and everything SimHub needs beside them:
 
 | File | What it is |
 | --- | --- |
-| `Sim Coach overlay.djson` | the layout for the corner of a screen: 305 × 335 |
-| `Sim Coach overlay-2.djson` | one strip along the bottom of the screen: 1010 × 136 |
-| `Sim Coach map - <layout>.djson` | one track's outline, the car on it and the ghost: 200 × 200 |
+| `Sim Coach overlay.djson` | the corner card: speed, gear, the corner, the gap, the brake, the pit lane: 305 × 335 |
+| `Sim Coach overlay-2.djson` | the strip: three pedal bars and five lines: 640 × 64 |
+| `Sim Coach map.djson` | the map that follows the track, with the car and the ghost: 200 × 200 |
 | `<name>.djson.metadata` | the title, description, category, size and preview index SimHub lists it under |
 | `<name>.djson.png` | the picture in SimHub's dashboard list, drawn at the dashboard's own size |
 | `<name>.djson.00.png` | the same picture for screen 0: the name SimHub's own dashboards carry |
 
-### The strip's speed trace and its pedal bars
+### The strip: pedal bars and five lines
 
-The left of the strip is this lap's speed drawn over the reference lap's in a window that moves with
-the car — 250 m of road it has already covered and 60 m it has not, so a corner appears in the
-reference's line before the car is in it — and the three bars under it are SimHub's own throttle,
-brake and clutch.
-
-**Why the line is eighteen columns and not a chart.** Dash Studio does have an item that draws a line:
-`ChartItem`, which the driver's own HUD uses five times for its throttle, brake, clutch, steering and
-handbrake traces. It plots **one** value against time — `CurrentValue` bound to a live number,
-`PointsCount` 150 deep, one `LineColor` — so it can hold this lap's speed against a clock and it cannot
-hold the reference lap's at all, because the reference is not a live value. Two lines on different x
-axes drawn over each other would mean nothing, so both have to be the same series: speed against
-**distance**. That series is what Sim Coach publishes — eighteen numbers per line per request — and
-the overlay draws each column as a thin rectangle whose `Top` is that number
-(`isnull([SimCoachOverlay.TraceLive7], -20)`: the row Sim Coach sent, or a row above the strip when
-there is none) and whose `Visible` is "is there a number". The line moves when the numbers do, which is
-when the poller asks: four times a second at the default period, five at the shortest one the page
-allows.
-
-What it costs: **36 numbers of the reply** (574 B for a full window, 698 B for an empty one, measured in
-`tests/test_overlay_trace.py`); **29.5 µs of Sim Coach's time per request** on a reference lap of
-12 696 rows, the size of the rig's 12 December drive (measured, same deck); and **72 rectangles for
-SimHub to move**, each with two formulas. The driver's own dashboard moves 750 points of its five
-charts every 60 ms, so this is a tenth of what that already costs, at a sixteenth of the rate. The
-marks carry no shadow, no blur and no border, which are the effects that cost WPF.
+`python -m tools.overlay.strip` writes it: eight items, nothing else. On the left, three vertical bars,
+SimHub's `LinearGaugeItem`, for the clutch (`#00BFFF`), brake (`#FFA500`) and throttle (`#98FB98`), each
+from 0 to 100. Beside them five lines, SimHub's `ChartItem`, drawn over each other, each holding its
+last 150 points (`PointsCount` 150, redrawn at most every 60 ms): back to front, the reference lap's
+speed at the car's own metre (`[SimCoachOverlay.ReferenceSpeedKmh]`, violet `#9B4DFF`, hidden while
+there is no reference lap), the car's speed (white, 0 to 320 km/h), then the clutch, the brake and the
+throttle in the bars' colours. A `ChartItem` plots one live value against time, which is why the
+reference line is the reference lap's speed *at the car's own metre*: both speed lines then share the
+same moments, and where the white line runs under the violet one the car is slower than the reference
+at that point of the track.
 
 ### Installing one: copy the files into the folder SimHub reads
 
@@ -315,23 +302,26 @@ dashboard installed by an older version keeps its folder; copying the same names
 A dashboard without its picture is listed with an empty space, which is what the rig saw. SimHub does
 not draw those pictures, so they are files here.
 
-### One map dashboard per track, and which one to run
+### One map that follows the track
 
-The map's outline is a baked set of dots — SimHub draws nothing of ours at run time — and an outline
-is one track's shape. So there is one file per track, named after the layout as SimHub spells it in
-the map file's own name: `Sim Coach map - Nurburgring_2020-Nordschleife_2025_24hr.djson`. The car's
-dot and the ghost are the same two elements in every one of them; only the shape differs.
+`Sim Coach map.djson` is one dashboard for every track. It holds 216 LED slots, and Sim Coach places
+them: it finds SimHub's own map file for the track being driven by the track's length
+(`PluginsData\Automobilista2\MapRecordsCloud`, then `MapRecords`, in SimHub's folder; read only), fits
+its outline into the map's 200 × 200 pixels, and sends the dots as `map` `dots`, which the plugin
+publishes as `MapDot1X` … `MapDot216Y`. A slot the track does not use is empty and not drawn. The car
+(`MapLiveX`, `MapLiveY`, white) and the ghost (`MapGhostX`, `MapGhostY`, violet) move on top.
 
-    python -m tools.overlay.make_map_overlay              # every track SimHub has a map file for
-    python -m tools.overlay.make_map_overlay --maps "<folder with .shtl files>"
+    python -m tools.overlay.make_map_overlay --follow     # writes Sim Coach map.djson
 
-Run that once on the PC that has SimHub (it reads
-`C:\Program Files (x86)\SimHub\PluginsData\Automobilista2\MapRecordsCloud` by itself), then
-`install-overlays.bat` as administrator, then start SimHub and pick the map entry for the track you
-are driving under **Sim Coach** in Dash Studio. On a track SimHub has no map file for there is no
-entry to pick, and Sim Coach sends no dot for it either, so the map overlay shows no dot at all. The
-live map on Sim Coach's own page says which outline it is drawing: `SimHub's track`, or `this drive's
-outline` when there was no map file for the layout.
+Each slot is three items: the LED body, a red LED over it, and a white gloss speck. The body's colour
+steps with the engine speed against the game's own rev limit (`MaxRpm`; below 1 000 it counts as not
+reported and the car's SimHub red line is used): white under 80 %, blue from 80 %, yellow from 88 %.
+The red LED is lit, steady, from 95 % and flashes at the limit and above. In the pit lane the dots
+alternate between blue and yellow instead, and a car with no known limit keeps them white.
+
+On a track SimHub has no map file for, Sim Coach sends no dots and no car, so the map shows nothing.
+The live map on Sim Coach's own page says which outline it is drawing: `SimHub's track`, or `this
+drive's outline` when there was no map file for the layout.
 
 ### The pictures are drawn from the `.djson` files
 
@@ -347,8 +337,10 @@ fonts are DejaVu's rather than Consolas and Segoe UI, and SimHub's shadow is app
 right is what a list picture is for — the dashboard's size, where every item sits, its colours and its
 wording, taken from the same JSON SimHub reads. A dashboard whose `.djson` has changed and whose
 picture has not is what `tests/test_overlay_plugin.py` fails on, with the command above in the message.
+The renderer draws text and rectangles; it does not draw SimHub's chart, gauge and LED items, so it
+cannot draw the strip's lines or the map's dots.
 
-### Cost and limits, and what was not measured here
+### Cost and limits
 
 - **SimHub's data update**: one `Interlocked.Increment` of a counter, and nothing else. No request, no
   reading, no string, no lock, no allocation. The page turns the counter into "SimHub data updates:
@@ -368,15 +360,13 @@ picture has not is what `tests/test_overlay_plugin.py` fails on, with the comman
   the names Sim Coach has no value for change; one more for a slow answer (at most every ten
   seconds); and one at unload with the counts.
 - **A reply is read up to 64 KiB** and no further, so a runaway page cannot grow the plugin's memory.
-- **The strip's trace costs SimHub 72 rectangles and 144 formulas a refresh**, all of them plain
-  rectangles with no shadow, blur or border. What has not been measured is SimHub's own frame time with
-  the strip on screen: this machine cannot run it. The numbered step in `RIG-STEPS.md` is where that
-  number comes from.
+- **What SimHub draws:** the strip is 8 items (3 bars, 5 charts redrawn at most every 60 ms); the map
+  is 650 items (216 slots of 3, plus the car and the ghost), whose LED colours are worked out again at
+  most 20 times a second. SimHub's own frame time with them on screen has not been measured.
 - **The pedals are SimHub's** (`DataCorePlugin.GameData.NewData.Throttle`, `.Brake`, `.Clutch`), read as
   percentages: the bridge divides by 100 to record them, which is what the 2026-11-29 comparison of the
-  bridge and the native reader measured. A bar is full at 100 and a 2-pixel sliver at rest.
+  bridge and the native reader measured. A bar is full at 100.
 - The page's own refresh is a timer that runs only while the page is open, and it never makes a
   request: it reads what the poller last left.
-- **No timing of this code was measured on Windows from here** — this machine has no C# compiler and
-  no SimHub, so the plugin has never been built or run. What was measured here, and how, is in
-  `REPORT.md` beside the numbered rig steps. The first rig run is where these numbers become real.
+- **Measured on the rig** (SimHub 9.13.11, 2026-12-13): 286 asks and 0 failures at the default 250 ms,
+  about 1.2 ms a request.

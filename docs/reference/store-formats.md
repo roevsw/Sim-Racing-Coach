@@ -105,12 +105,12 @@ Those are the specification's own seek figure (10 ms) applied to the files-opene
 **What the rig must show**: `rig-reports` timing of a first visit after a reboot (or after the game has
 pushed the files out of memory) on `D:`, e.g. History and one drive's Report with `.cache` intact, and
 the same store copied to `C:` (NVMe) — that is the only way to price moving the derived store to the
-fastest disk, which is the driver's decision and needs his numbers, not this machine's SSD.
+fastest disk, which is the driver's decision and needs their numbers, not this machine's SSD.
 
 Since the store is an acceleration and can always be rebuilt, **moving it to `C:` is safe to offer as
 a setting** (`SIMCOACH_STATE_ROOT` already names the root; a `store_root` setting would use it). It is
-not switched on by default: the recordings stay where he keeps them, and a second copy of the answers
-on another disk is a decision about *his* disk, not about correctness.
+not switched on by default: the recordings stay where the driver keeps them, and a second copy of the answers
+on another disk is a decision about *their* disk, not about correctness.
 
 ## The remaining text
 

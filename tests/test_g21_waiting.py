@@ -1,9 +1,9 @@
 """G21 item 13 — the waiting note: "reading your laps…" when the server is the slow part.
 
-The driver asked for a small overlay with the logo while a page he asked for is being built, so that
+The driver asked for a small overlay with the logo while a page the driver asked for is being built, so that
 a slow tab is not a blank window. The rule that makes it safe is the one this file pins:
 
-* it is armed by *his* click (or a form submit) and appears only after 600 ms, so a page that arrives
+* it is armed by *their* click (or a form submit) and appears only after 600 ms, so a page that arrives
   in the usual 80 ms shows nothing at all;
 * it is taken away when the page goes away, on Escape, on a 20 s safety timer, and the moment the
   page becomes hidden — **no timer is left running on a page nobody is looking at**;

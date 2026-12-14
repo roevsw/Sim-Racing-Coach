@@ -4,7 +4,7 @@ The rig's 15:47 drive keeps one lap — its lap 3, the invalid one — and the l
 drive. With that lap and the PB ticked, the coloured map was measured against the only lap it had,
 so the page read **"Time gained and lost — lap 3 against lap 3"**: a lap compared with itself, the
 whole map neutral grey and an elapsed zero it never drove. The driver's sentence: *it should say
-"against the PB"* — and the colouring has to be the comparison he asked for, or the heading would be
+"against the PB"* — and the colouring has to be the comparison the driver asked for, or the heading would be
 the only thing that changed.
 
 So the analysis layer can now be given the reference from **another drive** (`charts.gain_map(...,

@@ -1,7 +1,7 @@
 """History's two new numbers (G33 items i and j): the PB card, and every drive's gap to the PB it faced.
 
 The driver compares laps inside one drive; the fastest lap of a car on a track is usually in an
-**earlier** drive. History is where he goes to see that, and it asks this module two questions:
+**earlier** drive. History is where the driver goes to see that, and it asks this module two questions:
 
 * **(i) "what is the best lap I have ever driven here?"** — `pb_card` answers with one card per car +
   track + layout (+ condition key): the time, the date it was driven, and a **link that opens that
@@ -396,7 +396,7 @@ def pb_history(folders: Sequence[Path] | None = None) -> list[dict[str, Any]]:
     with `pb_then_s` and `gap_s` of None and `was_pb` False: there was nothing to beat.
 
     The order is the folder-name order History already sorts by, earliest first, so the list reads as
-    the trend: `[row["gap_s"] for row in rows]` is the history of the driver's gap to his own best.
+    the trend: `[row["gap_s"] for row in rows]` is the history of the driver's gap to their own best.
     """
     rows: list[dict[str, Any]] = []
     standing: dict[tuple[str, str, str, str], PersonalBest] = {}

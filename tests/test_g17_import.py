@@ -130,7 +130,7 @@ def test_import_refuses_a_file_that_is_not_a_zip(monkeypatch, tmp_path) -> None:
                          params={"filename": "holiday-photo.zip"})
     assert answer.status_code == 400
     assert "not a zip" in answer.json()["detail"]
-    assert "holiday-photo.zip" in answer.json()["detail"], "the sentence names the file he picked"
+    assert "holiday-photo.zip" in answer.json()["detail"], "the sentence names the file the driver picked"
     assert _tree(sessions) == before, "a refusal must not touch sessions/"
     assert not any((tmp_path / "staging").glob("**/*.zip")), "the upload was left behind"
 

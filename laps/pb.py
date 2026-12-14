@@ -470,7 +470,7 @@ def _runs(left: list[tuple[int, float | None, Any]], right: list[tuple[int, floa
     crossing, so the same physical lap can be native lap 13 and SimHub lap 3 — the *lap numbers'*
     offset is what a run holds constant, and a run has no gap in it — and a lap the driver **deleted**
     from both folders
-    (`real_drives.pinned` exists because he does) breaks neither: the numbers jump by the same amount
+    (`real_drives.pinned` exists because the driver does) breaks neither: the numbers jump by the same amount
     on both sides, which is what `k` allows. Longest run first, so the caller reads the best evidence
     the two folders have.
     """

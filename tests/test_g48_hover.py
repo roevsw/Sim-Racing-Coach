@@ -543,7 +543,7 @@ def test_a_kink_measured_over_ten_metres_is_not_excused_by_a_bend_measured_over_
     through untouched: on the rig's Sebring T9 a 15.5° kink sat in a bend that turns the same 15.5°
     over 30 m — the whole corner at one point, which is exactly the corner the driver saw. Read over
     the same 10 m, that bend turns 5.2°, the kink is 10° over, and the rule refuses it — and the
-    payload then says why (`rule_note`), because a refusal the driver cannot read is one he reports.
+    payload then says why (`rule_note`), because a refusal the driver cannot read is one the driver reports.
 
     On this shape: the old rule (`angle <= road over 30 m + the jitter floor`) accepts, the new one
     (`angle <= road over 10 m + CROSSING_ALLOWANCE_DEG`) refuses, and the answer names both numbers.
