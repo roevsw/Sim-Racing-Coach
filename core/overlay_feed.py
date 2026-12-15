@@ -104,6 +104,9 @@ SCHEMA = "simcoach.overlay/1"
 #: number twenty times.
 REFRESH_S = 0.5
 
+#: How long a plan build that failed waits before it is tried again for the same drive and lap files.
+RETRY_FAILED_BUILD_S = 30.0
+
 #: A snapshot older than this is handed over marked `stale`. Four refreshes missed is not a slow
 #: machine; it is a thread that stopped.
 STALE_AFTER_S = 2.0
@@ -1585,8 +1588,26 @@ class Feed:
                  sessions_dir: Callable[[], Path] | None = None,
                  table_for: Callable[[Mapping[str, Any]], CornerTable] | None = None,
                  refresh_s: float = REFRESH_S,
-                 settings: Callable[[], Mapping[str, Any]] | None = None) -> None:
+                 settings: Callable[[], Mapping[str, Any]] | None = None,
+                 background_builds: bool = False) -> None:
         self._read_state = read_state
+        #: **Build the next plan beside the refresh, not inside it** (rig 2026-12-14). With the all-time
+        #: best chosen a plan takes 3–4 s to build, and a refresh that waited for it left the overlay
+        #: without values for 8–11 s at every lap change (measured on the driver's drive). With this
+        #: on, the refresh keeps showing the plan it has and swaps in the new one when it is ready. The
+        #: app's feed turns it on (`start`); a test that wants the plan at once leaves it off.
+        self.background_builds = bool(background_builds)
+        self._builder: threading.Thread | None = None
+        #: the build that failed last, held back until `RETRY_FAILED_BUILD_S` has passed
+        self._failed: tuple | None = None
+        #: the folder the recorder is writing now: a build finished for another drive is not shown.
+        #: The lock makes "is this still the drive?" and "show its plan" one step, against the refresh
+        #: dropping the plan in between.
+        self._wanted_folder: Path | None = None
+        self._plan_lock = threading.Lock()
+        #: the drive whose build failed: its reason is not said about another drive
+        self._error_folder: Path | None = None
+        self.build_error: str | None = None
         self._sessions_dir = sessions_dir
         self._table_for = table_for
         #: the driver's choice (`read_settings` in the app, anything a test likes): read once per
@@ -1662,22 +1683,34 @@ class Feed:
             wanted = clean_settings(self._settings() or {})
             folder = self.folder_for(state)
             stamp = _stamp_of(folder) if folder is not None else None
-            if folder is None:
-                if self._plan.session_id is not None:
+            with self._plan_lock:
+                self._wanted_folder = folder
+                if folder is None and self._plan.session_id is not None:
                     self._plan = Plan()
-            elif (folder != self._plan.folder or stamp != self._plan.stamp
-                    or wanted != self._plan.settings):
-                #: the all-time best is the one kind that reads other drives; the default choice never
-                #: walks the store
-                folders = (self.pool_folders() if wanted["reference"] == ALL_TIME_PB else None)
-                self._plan = _build_plan(folder, table_for=self._table_for, settings=wanted,
-                                         folders=folders)
-                self._plan.folder, self._plan.stamp = folder, stamp
-            snapshot = build_snapshot(state, self._plan, now_s=now_s)
+                if folder is None:
+                    #: a failed build of a drive that is over is over
+                    self.build_error = self._error_folder = None
+                current = self._plan                 # one plan for the whole question below
+            stale = folder is not None and (folder != current.folder or stamp != current.stamp
+                                            or wanted != current.settings)
+            if stale and self.background_builds:
+                self._build_beside(folder, stamp, wanted)
+            elif stale:
+                self._plan = self._build_plan_now(folder, stamp, wanted)
+            shown = self._plan                       # the builder may replace it at any moment
+            snapshot = build_snapshot(state, shown, now_s=now_s)
+            failed = self.build_error
+            if failed and folder is not None and self._error_folder == folder:
+                #: a build that failed beside the refresh keeps the plan on screen, and the overlay
+                #: must say so: a build that failed *inside* the refresh always put its reason in the
+                #: note (the `except` below), and values kept from before a change must not pass for
+                #: values of after it
+                snapshot["note"] = (f"Sim Coach could not work out its overlay values after the last "
+                                    f"change: {failed}; what is shown is from before it")
             self._snapshot = snapshot
             self._built = float(now_s if now_s is not None else time.time())
             self.last_error = None
-            self.last_build_ms = self._plan.build_ms
+            self.last_build_ms = shown.build_ms
         except Exception as exc:                 # a feed that cannot work is a state, never a crash
             self.last_error = f"{type(exc).__name__}: {exc}"
             previous = dict(self._snapshot)
@@ -1686,6 +1719,72 @@ class Feed:
         self.refreshes += 1
         self.last_ms = round((time.perf_counter() - started) * 1000.0, 2)
         return self._snapshot
+
+    def _build_plan_now(self, folder: Path, stamp: Any, wanted: Mapping[str, Any]) -> Plan:
+        """One plan, inside **one look at the disk** (rig 2026-12-14).
+
+        The all-time best is the one choice that reads other drives, and every drive's answer used to
+        list the whole pool again and stat every folder (`summary` → `record_answers` →
+        `_native_signature` / `_record_candidates` → `summary` …), the chain History was cured of in
+        v0.3.31. On the rig's 144 drives one build took 500 s and 525 s (py-spy: the overlay thread in
+        `_folders_on_disk` and `_folder_key_on_disk`), and the overlay showed nothing meanwhile.
+        `one_walk` is the same cure: one listing and one identity per folder for this build — measured
+        3.24 s, and 0.07 s when the drives' answers are already in memory.
+        """
+        from core import session as core_session
+
+        with core_session.one_walk():
+            folders = (self.pool_folders() if wanted["reference"] == ALL_TIME_PB else None)
+            plan = _build_plan(folder, table_for=self._table_for, settings=wanted, folders=folders)
+        plan.folder, plan.stamp = folder, stamp
+        return plan
+
+    def _build_beside(self, folder: Path, stamp: Any, wanted: Mapping[str, Any]) -> None:
+        """Start the next plan in a thread of its own, one at a time, and keep the current one meanwhile.
+
+        A plan of **another drive** is not kept: what it says (its laps, its reference, its corners)
+        is about that drive, so a new drive shows no plan until its own is ready. A lap change or a
+        changed choice keeps the drive's own plan on screen until the new one replaces it.
+        """
+        key = (folder, stamp, tuple(sorted(wanted.items())))
+        with self._plan_lock:
+            #: first, and whatever else is going on: a build still running for the drive the recorder
+            #: has left must not keep that drive's plan on screen for the new one
+            if self._plan.folder is not None and folder != self._plan.folder:
+                self._plan = Plan()
+            if self._error_folder is not None and self._error_folder != folder:
+                self.build_error = self._error_folder = None   # the failure was another drive's
+        if self._builder is not None and self._builder.is_alive():
+            return                                   # one build at a time; the next refresh asks again
+        if key == self._failed:
+            return                                   # this very build failed a moment ago
+
+        def work() -> None:
+            try:
+                plan = self._build_plan_now(folder, stamp, wanted)
+                with self._plan_lock:
+                    if self._wanted_folder == folder:  # the recorder may have moved on meanwhile
+                        self._plan = plan
+                self.build_error = self._error_folder = None
+                self._failed = None
+            except Exception as exc:                  # the plan on screen stays; the reason is said
+                self.build_error = f"{type(exc).__name__}: {exc}"
+                self._error_folder = folder
+                #: asked again after `RETRY_FAILED_BUILD_S`, not at every refresh: a build that keeps
+                #: failing must not run back to back beside the recorder. Only a **failed** build is
+                #: held back: one that succeeded is asked for again whenever its plan is not the one on
+                #: screen (the drive's folder was unreadable for a moment and the plan was dropped).
+                self._failed = key
+                retry = threading.Timer(RETRY_FAILED_BUILD_S, self._forget_failed, args=(key,))
+                retry.daemon = True
+                retry.start()
+
+        self._builder = threading.Thread(target=work, name="simcoach-overlay-plan", daemon=True)
+        self._builder.start()
+
+    def _forget_failed(self, key: tuple) -> None:
+        if self._failed == key:
+            self._failed = None
 
     # -- the answer ----------------------------------------------------------------------------
     def answer(self, now_s: float | None = None) -> dict[str, Any]:
@@ -1719,18 +1818,19 @@ class Feed:
         snapshot["car"] = car
         #: the plan's own `where`, not the snapshot's: a refresh that swapped the plan between the two
         #: reads would otherwise pair this lap's reference with the previous one's track length
-        snapshot["map"] = map_block(self._plan, live, getattr(self._plan, "where", None) or {})
+        plan = self._plan                           # one plan for this whole answer: it can be replaced
+        snapshot["map"] = map_block(plan, live, getattr(plan, "where", None) or {})
         #: the trace is read from the same state and the history this request is already paying for:
         #: a sample of where the car is now, then 36 lookups on rows already in memory
         self.history.take(live)
-        snapshot["trace"] = trace_block(self._plan, live, self.history)
+        snapshot["trace"] = trace_block(plan, live, self.history)
         #: the reference lap's speed **at the car's own metre**, worked out per request like the `car`
         #: block, so a SimHub chart sampling it beside the car's own speed draws the two lines aligned
         #: by place, the way the Graphs tab does. One lookup on rows already in memory; `None` when
         #: there is no reference lap or no distance yet.
         if isinstance(snapshot.get("reference"), dict):
             reference_now = dict(snapshot["reference"])
-            curve = getattr(self._plan, "reference", None)
+            curve = getattr(plan, "reference", None)
             speed_here = None
             if curve is not None and distance is not None:
                 try:
@@ -1751,7 +1851,9 @@ class Feed:
         snapshot["health"] = {"refreshes": self.refreshes,
                               "last_ms": self.last_ms,
                               "last_build_ms": self.last_build_ms,
-                              "error": self.last_error}
+                              "error": self.last_error,
+                              "building": bool(self._builder is not None and self._builder.is_alive()),
+                              "build_error": self.build_error}
         return snapshot
 
     # -- the thread ----------------------------------------------------------------------------
@@ -1767,7 +1869,14 @@ class Feed:
         if self._thread is not None and self._thread.is_alive():
             return self
         self._stop.clear()
-        self.refresh()                            # so the first request is answered with numbers
+        #: so the first request is answered with numbers: the first plan is built here, at once, even
+        #: when later ones are built beside the refresh (a window started while nothing records has
+        #: no plan to build, so this costs a start nothing)
+        background, self.background_builds = self.background_builds, False
+        try:
+            self.refresh()
+        finally:
+            self.background_builds = background
         self._thread = threading.Thread(target=self._loop, name="simcoach-overlay", daemon=True)
         self._thread.start()
         return self
@@ -1800,7 +1909,7 @@ def start(read_state: Callable[[], Mapping[str, Any]],
     with _LOCK:
         if _FEED is not None:
             return _FEED
-        _FEED = Feed(read_state, sessions_dir, settings=settings).start()
+        _FEED = Feed(read_state, sessions_dir, settings=settings, background_builds=True).start()
         return _FEED
 
 

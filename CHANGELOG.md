@@ -70,6 +70,20 @@ whose laps are all invalid untouched, keeps a copy of what its first removing ru
 144 drives: invalid laps are 299 MB of 669 MB (45 %); compressing the lap files instead would save 6 %,
 because they are already compressed, so that was not built.
 
+**The overlay no longer goes blank with "your best lap ever" chosen.** With that reference the overlay
+reads every earlier drive of the car and track, and each drive's answer listed the whole pool again: on
+the rig's 144 drives one build of the overlay's plan took 500 s and 525 s, and the map and the gap showed
+nothing meanwhile. The build now takes one look at the disk (`one_walk`, History's cure of v0.3.31):
+3.24 s measured, and 0.07 s once the drives' answers are in memory. And the app's overlay builds its next
+plan beside the refresh, not inside it (`Feed(background_builds=True)`): a lap change keeps the
+drive's current values on screen until the new plan replaces them, where a refresh that waited left the
+overlay without values for 8 to 11 s at a lap line on the rig's drive. A new drive never shows the
+previous drive's plan, one build runs at a time, and a build that fails keeps the values, says so in the
+overlay's note (`… could not work out its overlay values after the last change: …; what is shown is from
+before it`) and in the answer's `health` block (`build_error`, beside the new `building`), and is tried
+again after 30 s. On the rig's next drive the plan took 4.3 s to build and no stall longer than 5 s was
+logged.
+
 ## 0.4.1 — the overlay the driver asked for: no plates, the pits, a map and a ghost
 
 *Version note: 0.4.1 follows 0.4.0 and carries the six fixes the rig made to it. The recording is

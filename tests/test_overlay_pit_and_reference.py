@@ -375,7 +375,9 @@ def _widest_answer() -> dict:
                           key=lambda block: len(json.dumps(block).encode("utf-8")))
     answer.update({"age_s": 0.123, "stale": True, "refresh_hz": 2.0,
                    "health": {"refreshes": 999999, "last_ms": 12.34, "last_build_ms": 34.56,
-                              "error": "TypeError: expected a string, got NoneType"}})
+                              "error": "TypeError: expected a string, got NoneType",
+                              "building": True,
+                              "build_error": "TypeError: expected a string, got NoneType"}})
     #: a plan's own note is a *different* answer from a corner's, so the widest of the two stands in
     answer["note"] = max(answer["note"], plan.note, key=len)
     return answer
@@ -470,6 +472,40 @@ def test_the_all_time_best_comes_from_an_earlier_drive(tmp_path: Path) -> None:
     assert answer["reference"]["lap"] == 2, answer["reference"]
     assert answer["reference"]["time_s"] == pytest.approx(448.277, abs=0.001)
     assert feed._plan.reference_folder == earlier, "the ghost is the earlier drive's lap"
+
+
+def test_the_all_time_best_takes_one_look_at_the_pool(tmp_path: Path, monkeypatch) -> None:
+    """With the all-time best chosen, one plan build lists the drives once (rig 2026-12-14).
+
+    Without one walk, every drive's answer listed the whole pool again and stat'ed every folder: on
+    the rig's 144 drives one build took 500 s and 525 s, and the overlay showed nothing meanwhile.
+    Here six drives of the same car and track stand in for the pool, and the number of listings is
+    counted while the plan is built.
+    """
+    from core import session as core_session
+
+    source = _drive(NATIVE)
+    pool = tmp_path / "sessions"
+    earlier = _copy_drive(source, pool / NATIVE, [2], date_utc="2026-12-12T03:35:46Z")
+    for index, number in enumerate((3, 4, 6, 7)):
+        _copy_drive(source, pool / f"{NATIVE}-{index}", [number],
+                    date_utc=f"2026-12-12T0{4 + index}:00:00Z")
+    today = _copy_drive(source, pool / f"{NATIVE}-today", [5], date_utc="2026-12-12T09:00:00Z",
+                        live=True)
+    listings = []
+    real = core_session._folders_on_disk
+
+    def counted(base):
+        listings.append(str(base))
+        return real(base)
+
+    monkeypatch.setattr(core_session, "_folders_on_disk", counted)
+    feed = _feed(today, _state(today), _settings(feed_module.ALL_TIME_PB))
+    feed.refresh()
+
+    assert feed.answer()["reference"]["time_s"] == pytest.approx(448.277, abs=0.001)
+    assert feed._plan.reference_folder == earlier
+    assert len(listings) == 1, f"the pool was listed {len(listings)} times for one plan"
 
 
 def test_a_change_of_the_choice_rebuilds_the_plan_and_needs_no_new_lap() -> None:
