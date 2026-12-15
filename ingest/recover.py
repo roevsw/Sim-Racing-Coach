@@ -290,6 +290,9 @@ def _recover_locked(folder: Path) -> dict:
                 meta.warnings.append("sample_hz_inferred")
     if not kept_laps:
         meta.laps = laps
+        if meta.lap_length_m <= 0:
+            # where the finish is not the start, the rebuilt lap files say how far a timed lap runs
+            meta.lap_length_m = _finish_of(folder, laps)
     meta.format_version = FORMAT_VERSION
     if "recovered" not in meta.warnings:
         meta.warnings.append("recovered")
@@ -304,6 +307,17 @@ def _recover_locked(folder: Path) -> dict:
     return {"laps": len(meta.laps), "rows": len(rows), "damaged": stream.damaged,
             "unreadable_bytes": stream.unreadable_bytes,
             "stream": stream.sentence()}
+
+
+def _finish_of(folder: Path, laps: list) -> float:
+    """Where the first link of these laps begins (`laps.classify`), metres; 0.0 when none is a link."""
+    from laps import columns as lap_columns
+
+    for lap in laps:
+        if lap.type == "link":
+            _names, rows = lap_columns.rows_for(folder / "laps" / f"lap_{lap.number:03d}.csv")
+            return float(rows[0]["lap_dist_m"])
+    return 0.0
 
 
 def recover_records(folder: Path) -> dict:
@@ -396,12 +410,15 @@ def recover_records(folder: Path) -> dict:
                 row["t_s"] = float(row["t_s"]) + base      # classify wants one clock for the lap
         lap_type, valid, time_s = classify(rows, length, is_first=(number == 1),
                                            is_final=(number == last_number))
-        verdict = classify_lap(rows, number=number, track_length_m=length, is_first=(number == 1),
+        verdict = classify_lap(rows, number=number, track_length_m=length,
+                              lap_length_m=meta.lap_length_m, is_first=(number == 1),
                               is_final=(number == last_number), previous_reason=previous_reason,
                               ends_in_restart=False)
         previous_reason = verdict.reason
         if verdict.readable:
             lap_type, valid = verdict.type, verdict.valid
+        if lap_type == "link" and meta.lap_length_m <= 0:
+            meta.lap_length_m = float(verdict.evidence["link"]["finish_m"])
         # a lap whose record has no trailer is the lap the kill cut short: it did not reach the
         # line, and the type must say so (G57 — it was written as `timed, valid`, and only the
         # reader's own sentence kept it out of the best). `classify(..., is_final=True)` is the

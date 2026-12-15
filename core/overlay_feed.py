@@ -123,7 +123,9 @@ COVERAGE_MIN = 0.97
 
 #: The columns a curve needs. The pedal and gear channels are asked for as well and simply answer
 #: `None` on a recording that does not carry them.
-CURVE_COLUMNS: tuple[str, ...] = ("lap_dist_m", "t_s", "speed_kmh", "gear", "brake")
+#: ...the last two say where the game was paused.
+PAUSE_COLUMNS: tuple[str, ...] = ("paused_frames", "game_state")
+CURVE_COLUMNS: tuple[str, ...] = ("lap_dist_m", "t_s", "speed_kmh", "gear", "brake") + PAUSE_COLUMNS
 
 #: What `reference.kind` says: which completed lap the delta is measured against. The driver picks on
 #: the app's page, and each kind is a different answer to "what am I chasing".
@@ -258,12 +260,35 @@ def write_settings(payload: object, path: str | Path | None = None) -> dict[str,
 
 
 # --------------------------------------------------------------------------------------- one lap
+def _paused_before(store: Any, keep: Sequence[int]) -> list[float]:
+    """Seconds the game had been paused in this lap up to each kept row.
+
+    The app's own rule for a pause and where it was (`analysis.timeloss.pause_intervals_from_columns`),
+    asked of **every** recorded row, as the lap's time is (`laps.split.paused_seconds`): the row that says
+    the game was paused can be one the curve leaves out, because the car had not moved.
+    """
+    from analysis.timeloss import pause_intervals_from_columns
+
+    columns = {name: store.values(name) for name in ("t_s", "lap_dist_m", "speed_kmh") + PAUSE_COLUMNS
+               if store.has(name)}
+    pauses = pause_intervals_from_columns(columns, row_count=store.rows)
+    total, out, waiting = 0.0, [], iter(pauses)
+    pause = next(waiting, None)
+    for row in keep:
+        while pause is not None and pause.row <= row:
+            total += pause.seconds
+            pause = next(waiting, None)
+        out.append(total)
+    return out
+
+
 class Curve:
     """One completed lap as *clock at a distance*, with the channels read at the same places.
 
-    The clock is the lap's own recorded `t_s`, which is the clock `session.json` states as the lap's
-    time: on a drive, the last row's `t_s` equals the lap time to the
-    microsecond, so there is no second clock to reconcile.
+    The clock is the lap's own recorded `t_s` **with its pauses taken out** (`_paused_before`), which is
+    how the lap's time is measured and what the live lap clock shows. `t_s` itself runs on while the game
+    is paused: 25 of the 271 comparable laps on the rig hold more than a second of it (up to 23 s, and
+    once 44 minutes), and against such a lap every gap after the pause was wrong by that much.
 
     Rows are used in the order the car drove them, and a row that does not move the distance forward
     is left out (a re-reported sample, or the car going backwards and coming back), so the curve is
@@ -456,9 +481,13 @@ class Curve:
             return None
         distances = store.float_array("lap_dist_m")
         times = store.float_array("t_s")
+        from analysis.timeloss import monotone_kept
+
         keep: list[int] = []
         previous = -math.inf
-        for index in range(store.rows):
+        #: without the rows that say where the car is not: a SimHub lap can begin with the previous lap's
+        #: last distance, and one such row would leave every later one out
+        for index in monotone_kept(store.values("lap_dist_m"), store.values("speed_kmh")):
             distance = float(distances[index])
             clock = float(times[index])
             if not math.isfinite(distance) or not math.isfinite(clock) or distance <= previous:
@@ -467,9 +496,10 @@ class Curve:
             keep.append(index)
         if len(keep) < 2:
             return None
+        paused = _paused_before(store, keep)
         channels: dict[str, Sequence[float | None]] = {}
         for name in CURVE_COLUMNS:
-            if name in ("lap_dist_m", "t_s") or not store.has(name):
+            if name in PAUSE_COLUMNS or name in ("lap_dist_m", "t_s") or not store.has(name):
                 continue
             try:
                 values = store.float_array(name)
@@ -479,7 +509,7 @@ class Curve:
                               else float(values[index]) for index in keep]
         return cls(number, source or str(path),
                    [float(distances[index]) for index in keep],
-                   [float(times[index]) for index in keep], channels)
+                   [float(times[index]) - gone for index, gone in zip(keep, paused)], channels)
 
 
 def _interp(xs: Sequence[float], ys: Sequence[float | None], x: float) -> float | None:
@@ -626,7 +656,7 @@ def measured_corners(folder: Path, row: Mapping[str, Any], where: Mapping[str, A
     labels: list[str | None] = [None] * len(windows)
     try:
         namer = names.namer(where.get("game"), where.get("track"), where.get("layout"),
-                            length_hint_m=length_m or None)
+                            length_hint_m=where.get("track_length_m") or None)
         labels = list(namer.apply(windows)["names"])
     except Exception:                      # names are a convenience, the geometry is the point
         pass
@@ -839,7 +869,7 @@ def _build_plan(folder: Path, *,
     rows = [row for row in (answer.get("lap_details") or []) if isinstance(row, Mapping)]
     plan.laps = int(answer.get("laps") or len(rows))
     plan.timed = sum(1 for row in rows if row.get("type") == "timed")
-    length = answer.get("track_length_m")
+    length = core_session.lap_length_m(answer)      # what a reference lap has to reach
     make_table = table_for or (lambda where: CornerTable.for_track(
         where.get("game"), where.get("track"), where.get("layout")))
     plan.table = make_table(plan.where)
@@ -1152,6 +1182,9 @@ def map_block(plan: Plan, live: Mapping[str, Any], where: Mapping[str, Any]) -> 
         return block
     if clock is None:
         block["note"] = "no lap clock yet, so the ghost has no moment to stand at"
+        return block
+    if live.get("link"):
+        block["note"] = "from the finish to the start: the ghost waits for the next lap"
         return block
     at = reference.distance_at(float(clock))
     if at is None:
@@ -1480,6 +1513,8 @@ def build_snapshot(state: Mapping[str, Any], plan: Plan, *,
         note = note or "Sim Coach is not recording"
     elif distance is None or lap_clock is None:
         note = note or "no lap in progress: the car is not on track"
+    elif live.get("link"):
+        note = "from the finish to the start: the next lap has not begun"
     elif reference is None:
         note = note or "no completed lap of this drive to compare with yet"
     else:

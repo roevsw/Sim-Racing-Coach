@@ -143,8 +143,8 @@ same gain — under the sentence that says why there is no line.
 - **Sector grid** (graph 10): `analysis.series.sector_grid`, 200 m micro-sectors (CONTRACT §7),
   purple / green / yellow. On the 11:34 drive the reference lap's 127 sector times sum to 482.1993 s
   against its measured 482.1996 s.
-- **Progress** (graph 11): `analysis.series.progress` — best lap per session for this track and car,
-  from the sibling folders.
+- **Progress** (graph 11): `analysis.series.progress` — best lap per drive for this car, track
+  and layout, from the sibling folders: the best lap `core.session.summary` states, as on History.
 - **Grip circle** (graph 12), **shift rpm** (graph 13), **tyre temperatures** (graph 14):
   `analysis.charts`. Tyre columns are read from the lap CSV because the traces do not carry them;
   `tyre_temp_*_mid_c` is empty in every recorded row and is named missing, never drawn as 0 °C.

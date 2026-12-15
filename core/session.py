@@ -229,6 +229,37 @@ def read_json(path: Path) -> Any:
     return json.loads(text)
 
 
+def lap_length_m(payload: Any) -> float:
+    """How far a timed lap of this drive runs, metres; 0.0 when the drive does not say.
+
+    `payload` is a `session.json`. The track's length is the answer on every layout whose finish is
+    its start. On one where they are two places the timed lap is shorter than the track, and the
+    recording says how far it runs (`SessionMeta.lap_length_m`): every question about a **whole lap**
+    is asked of this number. What is asked of the track itself (its map, its corner names) keeps
+    `track_length_m`.
+    """
+    if not isinstance(payload, dict):
+        return 0.0
+    for name in ("lap_length_m", "track_length_m"):
+        value = payload.get(name)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+            return float(value)
+    return 0.0
+
+
+def is_invalid_lap(lap: dict[str, Any]) -> bool:
+    """Is this row a lap that does not count? A `link` is not valid either, and it is not a lap."""
+    return not lap.get("valid") and lap.get("type") != "link"
+
+
+def row_class(lap: dict[str, Any]) -> str:
+    """The class of a lap's table row: none for a valid lap, `bad` for an invalid one, `link` for the
+    road between a layout's finish and its start."""
+    if lap.get("valid"):
+        return ""
+    return " class=bad" if is_invalid_lap(lap) else " class=link"
+
+
 def meta_to_dict(meta: SessionMeta) -> dict[str, Any]:
     return {
         "track": meta.track,
@@ -240,6 +271,8 @@ def meta_to_dict(meta: SessionMeta) -> dict[str, Any]:
         "source": meta.source,
         "sample_hz": meta.sample_hz,
         "track_length_m": meta.track_length_m,
+        # only on a layout whose finish is not its start: every other drive's file is what it was
+        **({"lap_length_m": meta.lap_length_m} if meta.lap_length_m > 0 else {}),
         "format_version": meta.format_version,
         "laps": [
             {
@@ -308,6 +341,7 @@ def meta_from_dict(payload: dict[str, Any]) -> SessionMeta:
         warnings=list(payload.get("warnings") or []),
         channels_source=payload.get("channels_source", "measured"),
         recorder_stats=dict(payload.get("recorder_stats") or {}),
+        lap_length_m=float(payload.get("lap_length_m") or 0.0),
     )
 
 
@@ -723,7 +757,7 @@ def _summary_on_disk(folder: Path) -> dict[str, Any]:
     folder = Path(folder)
     payload = read_json(folder / SESSION_JSON)
     laps_payload = [lap for lap in (payload.get("laps") or []) if isinstance(lap, dict)]
-    length = float(payload.get("track_length_m") or 0.0)
+    length = lap_length_m(payload)
     answer = _reader_answer(folder, laps_payload, length, best_stated_lap=best_stated_lap,
                             impossible_lap_time=impossible_lap_time)
     return _with_record(folder, {
@@ -736,6 +770,7 @@ def _summary_on_disk(folder: Path) -> dict[str, Any]:
         "date_utc": payload.get("date_utc"),
         "source": payload.get("source"),
         "track_length_m": payload.get("track_length_m"),
+        **({"lap_length_m": payload["lap_length_m"]} if payload.get("lap_length_m") else {}),
         "laps": len(laps_payload),
         "conditions": sorted({
             (lap.get("conditions") or {}).get("label") for lap in laps_payload

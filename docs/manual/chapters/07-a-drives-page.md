@@ -54,7 +54,7 @@ The second control in that line is `Hide invalid`. Rest the mouse on it and the 
 
 Pressing it takes the invalid laps off the page. The button then reads `Show all (4 hidden)` and a note appears beside it: ` — 4 invalid lap(s) hidden, one click away`. The number is always the number of laps this tab can hide, counted by Sim Coach itself, so the button and the note cannot disagree. On the Report, a line above the lap table repeats the count with a link back: `4 invalid lap(s) hidden — show all`.
 
-What counts as an invalid lap for this button is exact: a lap the app has marked invalid, or one whose file could not be read. A lap whose validity the source could not judge stays on the page — the app says `validity not known` on its row rather than hiding it. A clean drive's out-laps and in-laps are valid and stay on the page. That is deliberate: the filter is about mistakes, not about laps that are merely incomplete.
+What counts as an invalid lap for this button is exact: a lap the app has marked invalid, or one whose file could not be read. A lap whose validity the source could not judge stays on the page — the app says `validity not known` on its row rather than hiding it. A clean drive's out-laps and in-laps are valid and stay on the page, and so does a link, which is not a lap. That is deliberate: the filter is about mistakes, not about laps that are merely incomplete.
 
 The analysis does not change when the filter is on. The best lap, the reference lap, the deltas and the corner losses are all worked out from every lap, exactly as they are with the filter off. Only the rows go away.
 
@@ -180,7 +180,7 @@ Rest the mouse on a cell and it reads out, for example, `lap 3 sector 5 (800–1
 
 ### Progress — best lap per session
 
-A table of every drive of this track and this car in the sessions folder, oldest first, with the columns `session`, `best lap`, `vs best`, `laps` and `folder`. The quickest lap of the lot wears the `★`. The caption is `every session of this track and car in the sessions folder, oldest first`.
+A table of every drive of this car, track and layout in the sessions folder, oldest first, with the columns `session`, `best lap`, `vs best`, `laps` and `folder`. The quickest lap of the lot wears the `★`. The best lap is the one History shows for that drive, and a drive with no such lap is left out. The caption is `every drive of this car, track and layout in the sessions folder, oldest first`.
 
 Read it top to bottom and you are reading your own progress on this track, one drive per row.
 

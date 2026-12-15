@@ -375,26 +375,17 @@ def test_lap_times_names_every_invalid_lap_on_the_crash_drive() -> None:
 
 
 def _page_best_lap(folder: Path) -> tuple[int, float]:
-    """The lap number and time the Progress row for `folder` must show — from the drive itself.
+    """The lap number and time the Progress row for `folder` must show: the best lap History shows.
 
-    The page's rule, restated on the drive's own `session.json` so the test needs no number from
-    another copy of the drive: a lap shorter than half the longest timed lap is read as a truncated
-    one and does not set the drive's best (`analysis.series`, the progress series). It is why the
-    16:03 drive's row is **lap 10 at 471.5952 s on the rig's 17-lap copy**: lap 14 is the 940.568 s
-    stop in the box, which raises that guard above 470 s and drops the four laps under it, where
-    the repository's 13-lap copy has no such lap and reports 452.9204 s. The row is the drive's own
-    answer on both, and the test asserts the relation, not the number.
+    The page once had a rule of its own, read from `session.json`: a timed lap under half the longest one
+    was a truncated one. On the rig's 17-lap copy of the 16:03 drive the longest is a 940.568 s stop in the
+    box, so four whole, valid laps fell under it and the row read 471.5952 s where the drive's best lap is
+    lap 10 at 452.9204 s.
     """
-    from core.session import read_json
+    from core.session import summary
 
-    laps = read_json(Path(folder) / "session.json").get("laps") or []
-    timed = [lap for lap in laps if lap.get("type") == "timed" and lap.get("time_s")]
-    assert timed, f"{folder} records no timed lap"
-    longest = max(float(lap["time_s"]) for lap in timed)
-    kept = [lap for lap in timed
-            if lap.get("valid") and float(lap["time_s"]) >= 0.5 * longest]
-    assert kept, f"{folder} records no valid timed lap"
-    best = min(kept, key=lambda lap: float(lap["time_s"]))
+    best = summary(Path(folder))["best_lap"]
+    assert best, f"{folder} has no best lap"
     return int(best["number"]), float(best["time_s"])
 
 
@@ -408,9 +399,9 @@ def test_progress_finds_both_rig_sessions_in_date_order(graph) -> None:
     statement about a folder, and each row's numbers are a statement about its own drive.
 
     v0.4.0 (G19): the two numbers used to be pinned (482.1996 s and 452.9204 s, measured on the
-    repository's copies). The rig's 16:03 copy has four laps more and its row reads 471.5952 s — the
-    same drive, a longer one — so each row is now checked against the drive it names: the time is
-    the best lap that drive's own recording sets under the page's rule, and the "laps driven" column
+    repository's copies). The rig's 16:03 copy is the same drive with four laps more, so each row is
+    checked against the drive it names: the time is the best lap History shows for it, and the "laps
+    driven" column
     is the number of laps it recorded.
     """
     from core.session import read_json

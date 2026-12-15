@@ -26,8 +26,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Stre
 from core.contract import CONTRACT_VERSION, FORMAT_VERSION
 from core import memory, map_view, overlay_feed, state
 from core import verdicts as verdict_cache
-from core.session import (forget_stored_answer, list_session_folders, one_walk, read_json,
-                          stored_answer, stored_only, stored_ok,
+from core.session import (forget_stored_answer, is_invalid_lap, list_session_folders, one_walk,
+                          read_json, row_class, stored_answer, stored_only, stored_ok,
                           summary)
 from laps import factstore
 
@@ -1153,13 +1153,13 @@ def _session_blocks(entries: list[dict], *, live_id: str | None,
         except (OSError, json.JSONDecodeError):
             continue
         laps = entry.get("lap_details") or detail.get("laps", [])
-        invalid_rows += sum(1 for lap in laps if not lap.get("valid"))
+        invalid_rows += sum(1 for lap in laps if is_invalid_lap(lap))
         rows = []
         # G8d: the list asks `core.session.summary` — the same authority the Report uses — instead
         # of reading `session.json` itself. Two places reading one file two ways is how History came
         # to call a lap `timed` that the Report calls `out`.
         for lap in laps:
-            flag = "" if lap.get("valid") else " class=bad"
+            flag = row_class(lap)
             rows.append(
                 f"<tr{flag}><td>{lap.get('number')}</td><td>{lap.get('type')}</td>"
                 f"<td>{_clock(lap.get('time_s'))}</td>"
@@ -1322,7 +1322,7 @@ def _delete_controls(entry: dict) -> str:
             size = 0
         # L10 (rig, driver's decision): on History the lap list lives only inside the
         # "delete single laps" expander, closed by default, one row per lap with its tick box.
-        flag = "" if lap.get("valid") else " class=bad"
+        flag = row_class(lap)
         lap_rows.append(
             f"<tr{flag}><td><input type='checkbox' name='lap' value='{number}' "
             f"aria-label='lap {number}'></td><td>{number}</td><td>{lap.get('type') or ''}</td>"
@@ -1391,6 +1391,7 @@ async function poll() {{
     if (s.track) bits.push(s.track);
     if (s.car) bits.push(s.car);
     if (s.paused) bits.push('paused');
+    if (s.changed) bits.push(s.changed);
     if (s.error) bits.push('error: ' + s.error);
     document.getElementById('livetext').textContent = bits.length ? bits.join(' · ') : 'waiting for the game';{live_map_hook}
     // a lap finished, or a new drive opened: the page is now stale
@@ -2713,6 +2714,8 @@ def _page(body: str, script: str, *, hidden: int = 0, hide_key: str | None = Non
  table {{ border-collapse: collapse; width: 100%; margin-top: .5rem; }}
  td, th {{ text-align: left; padding: .3rem .5rem; border-bottom: 1px solid var(--border2); }}
  tr.bad td {{ color: var(--bad); }}
+ /* the road from a layout's finish to its start: not a lap, so neither good nor bad */
+ tr.link td, .laprow.link {{ color: var(--muted); }}
  #live {{ font-size: .85rem; color: var(--muted); }}
  .rec {{ font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #fff;
         background: var(--good); border-radius: 999px; padding: .1rem .45rem; vertical-align: middle; }}
@@ -3089,12 +3092,12 @@ def hidden_lap_numbers(report: dict) -> tuple[int, ...]:
     numbers: list[int] = []
     for lap in report.get("laps") or []:
         number = lap.get("number")
-        if number is None or (lap.get("valid") and lap.get("readable", True)):
+        if number is None or (not is_invalid_lap(lap) and lap.get("readable", True)):
             continue
         if number not in numbers:
             numbers.append(number)
     for lap in report.get("missing") or []:
-        number, valid = lap.get("number"), bool(lap.get("valid"))
+        number, valid = lap.get("number"), not is_invalid_lap(lap)
         if number is not None and not valid and number not in numbers:
             numbers.append(number)
     for failure in report.get("unreadable") or []:
@@ -3179,8 +3182,7 @@ def _report_html(report: dict, lap_number: int | None, hide_invalid: bool = Fals
         number = lap.get("number")
         readable = lap.get("readable", True)
         # a lap no trace reaches is grey whatever the recording claims: there is nothing to compare
-        css = ("" if lap.get("valid") and readable and not lap.get("missing")
-               else " class=bad")
+        css = row_class(lap) if readable and not lap.get("missing") else " class=bad"
         # G25: the ★ marks the lap to chase, and only a valid timed lap is one — the reference can
         # be an out-lap of the pits while it is the only lap there is (`best_lap_number`)
         # G21 item 4: the ★ is wrapped so the shared stylesheet can glint it once — the class and
@@ -3257,6 +3259,10 @@ def _report_html(report: dict, lap_number: int | None, hide_invalid: bool = Fals
                   or (broken or chosen_lap).get("error") or "no lap file on disk")
         parts.append(f"<p class=\"muted\"><b>lap {chosen} could not be read</b> — {detail}. "
                      "Nothing is compared for it; the other laps above are untouched.</p>")
+        return _with_ideal(parts, ideal)
+    if chosen_lap.get("type") == "link":
+        parts.append("<p class=\"muted\">This is the road from the layout&rsquo;s finish to its start. "
+                     "It is not a lap, so there is nothing to compare it with.</p>")
         return _with_ideal(parts, ideal)
     if chosen_lap and not chosen_lap.get("valid"):
         # item 2, second half: the lap may still be inspected, but the page says what it is before
@@ -3728,6 +3734,8 @@ def _happened_cell(report: dict, lap: dict) -> str:
     # G10b: a paused lap's standstill is already in the validity sentence, with its own number
     if str(lap.get("reason") or "") == "paused":
         return _fmt_flags(_ranked_for(report, lap.get("number")))
+    if lap.get("type") == "link":
+        return ""                          # its validity cell has said what it is
     note = str(lap.get("not_a_lap") or "")
     # G16b: when the *time column's* note is the standstill itself, that is where the fact belongs
     # (one fact, one place on the row). A jump sentence is a different fact and does not hide the

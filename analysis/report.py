@@ -23,7 +23,7 @@ from typing import Any
 
 from core import memory
 from core.csvio import clear_raw_cache, read_raw_stream
-from core.session import read_json
+from core.session import lap_length_m, read_json
 
 SESSION_JSON = "session.json"
 RAW_CSV = "raw.csv.gz"
@@ -668,7 +668,7 @@ def apply_folder_facts(traces, facts: FolderFacts) -> dict[int, tuple[str, str]]
         if number is None:
             continue
         lap_type = facts.types.get(number)
-        if lap_type in ("in", "out") and getattr(trace, "lap_type", None) == "timed":
+        if lap_type in ("in", "out", "link") and getattr(trace, "lap_type", None) == "timed":
             trace.lap_type = lap_type
             changes[number] = ("timed", lap_type)
         if facts.validity.get(number) is False and getattr(trace, "valid", False):
@@ -982,6 +982,8 @@ def _read_report(folder: str | Path) -> dict[str, Any]:
         "car_class": meta.get("car_class"),
         "date_utc": meta.get("date_utc"),
         "track_length_m": _number(meta.get("track_length_m")),
+        # only where the finish is not the start: how far a timed lap runs (`core.session.lap_length_m`)
+        **({"lap_length_m": _number(meta["lap_length_m"])} if meta.get("lap_length_m") else {}),
         "laps": [],
         "reference_lap": None,
         "corners": [],
@@ -1024,7 +1026,7 @@ def _read_report(folder: str | Path) -> dict[str, Any]:
         # G16a: even a build without the corner analysis states each lap the way History does —
         # `lap_table` asks `laps.authority.lap_answers` for the type, validity and sentence.
         report["laps"] = lap_table(recorded, _with_record(
-            _lap_answers(folder, FolderFacts(), recorded, report["track_length_m"] or 0.0), record))
+            _lap_answers(folder, FolderFacts(), recorded, lap_length_m(report)), record))
         report["reference_lap"] = (reference_lap(recorded) or {}).get("number")
         report["notes"].append("the corner analysis is not installed in this build")
         return report
@@ -1047,7 +1049,7 @@ def _read_report(folder: str | Path) -> dict[str, Any]:
             number = int(digits) if digits else 0
             try:
                 trace = timeloss.LapTrace.from_csv(
-                    path, number=number, track_length_m=report["track_length_m"] or 0.0)
+                    path, number=number, track_length_m=lap_length_m(report))
                 # the individual path has no session.json next to it, so the type and validity that
                 # only the file knows are folded back in here.
                 traces.append(trace.with_summary(recorded_by_number.get(number, {})))
@@ -1083,7 +1085,7 @@ def _read_report(folder: str | Path) -> dict[str, Any]:
     report["unreadable"] = unreadable
     if not traces:
         report["laps"] = lap_table(recorded, _with_record(
-            _lap_answers(folder, FolderFacts(), recorded, report["track_length_m"] or 0.0), record))
+            _lap_answers(folder, FolderFacts(), recorded, lap_length_m(report)), record))
         report["reference_lap"] = (reference_lap(recorded) or {}).get("number")
         report["notes"].append("this session has no readable lap file yet")
         return report
@@ -1110,7 +1112,7 @@ def _read_report(folder: str | Path) -> dict[str, Any]:
     #: on the 11:34 recording, so the length the laps themselves measured is the fallback — the same
     #: number `timeloss.complete_laps` compares a lap's span with, and the same one `analysis.series`
     #: reports, so the Report tab and the Session tab cannot disagree about a lap's coverage.
-    length = report["track_length_m"] or max((trace.span_m for trace in traces), default=0.0)
+    length = lap_length_m(report) or max((trace.span_m for trace in traces), default=0.0)
     # G16a: **the one answer per lap**, from the one function (`laps.authority.lap_answers`), the
     # same one `core.session.summary` asks History with — type, validity, the reason key and the
     # validity sentence below come from here and nowhere else. The read is the one already paid for
@@ -1413,6 +1415,10 @@ def _read_report(folder: str | Path) -> dict[str, Any]:
     types = {lap["number"]: lap["type"] for lap in report["laps"]}
     for trace in traces:
         entry: dict[str, Any] = {"number": trace.number, "corners": [], "flags": []}
+        if types.get(trace.number) == "link":
+            entry["note"] = "the road from the layout's finish to its start: not a lap"
+            report["per_lap"].append(entry)
+            continue
         if types.get(trace.number) != "timed" and trace.number != reference.number:
             entry["note"] = ("an out- or in-lap is not compared corner by corner: it includes the pit "
                              "lane, which no flying lap has")

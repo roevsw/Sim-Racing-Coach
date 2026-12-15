@@ -302,6 +302,29 @@ def asked_per_second(period_s: float, quantum_s: float) -> float:
     return 1.0 / max(float(period_s), float(quantum_s), 1e-6)
 
 
+#: How long a **paused** game must name another track before the open session is closed for it. While
+#: the car drives, the first frame that names another track ends the session; a paused frame used to
+#: be dropped before that question was asked, so the old drive stayed open until the car moved on the
+#: new track. A source fills its names one by one while a track loads, so one reading is not enough.
+TRACK_CHANGE_S = 3.0
+
+#: What the page says between the two.
+TRACK_CLOSED_SENTENCE = ("the track changed: the last session is closed, and a new one starts when the "
+                         "car drives")
+
+#: How long the page says that a new session started because the track or the car changed.
+CHANGED_NOTICE_S = 120.0
+
+
+def changed_sentence(before: tuple | None, after: tuple) -> str:
+    """"track changed: a new session started", from two session keys; "" when neither changed."""
+    if not before or before == after:
+        return ""
+    what = " and ".join(name for name, moved in (("track", before[:3] != after[:3]),
+                                                 ("car", before[3:] != after[3:])) if moved)
+    return f"{what} changed: a new session started"
+
+
 def identity_missing(status) -> list[str]:
     """Which parts of the session's identity the source has not named yet (G8c).
 
@@ -362,6 +385,13 @@ class RecorderService(threading.Thread):
         #: G8c: the identity fields a source has not named yet while frames are arriving. Empty
         #: means "not holding anything back". Set and cleared by the frame thread under `_lock`.
         self._identity_hold: list[str] = []
+        #: the identity of the session before the open one, and what the page says when it was another
+        #: track or car: `(the sentence, when the new session opened)`
+        self._previous_key: tuple | None = None
+        self._changed: tuple[str, float] = ("", 0.0)
+        #: another track named while the game is paused: `((game, track, layout), since when)`
+        self._other_track: tuple[tuple, float] | None = None
+        self._closed_for_track = False
         self._live = LiveTracker()
         # §16 N2, folded across the frames the paused gate throws away: `_ev_writes` counts writer
         # updates since the last row that reached the file, `_ev_paused` how many of the frames in
@@ -443,6 +473,8 @@ class RecorderService(threading.Thread):
                 self._consume(frame, evidence[index] if index < len(evidence) else None)
             paused = bool(self.adapter.status().paused)
             self._live.poll(time.perf_counter(), paused)
+            if paused:
+                self._close_for_another_track(time.perf_counter())
             self._reap_idle(frames)
             # G56: an empty ask three times running means this source is slower than this loop (the
             # game publishes at 37–60 Hz against a 1 ms poll), so wait longer — a frame puts it back
@@ -687,6 +719,28 @@ class RecorderService(threading.Thread):
         return (f"{why} ({where}): nothing is recorded until the car moves {REOPEN_MOVE_M:.0f} m "
                 f"from there or the session changes ({stopped['held']} frame(s) held so far)")
 
+    def _close_for_another_track(self, now: float) -> None:
+        """Close the open session once a paused game has named another track for `TRACK_CHANGE_S`.
+
+        Only the track (game, track and layout). Another **car** still ends the session, on the first
+        frame the car drives: a menu can show a car that is never driven.
+        """
+        with self._lock:
+            status = self.adapter.status()
+            place = (status.game, status.track, status.layout)
+            if (self._recorder is None or self._key is None or not status.paused
+                    or place == self._key[:3] or identity_missing(status)):
+                self._other_track = None
+                return
+            if self._other_track is None or self._other_track[0] != place:
+                self._other_track = (place, now)
+                return
+            if now - self._other_track[1] < TRACK_CHANGE_S:
+                return
+            self._other_track = None
+            self._closed_for_track = True
+            self._close_current_soon()
+
     def _reap_idle(self, frames: list[Frame]) -> None:
         """Close the session when the game stops delivering frames (quit, stale section).
 
@@ -839,7 +893,11 @@ class RecorderService(threading.Thread):
                 #: page shows says the thing the driver needs to know first.
                 "message": (_holding_message(self._identity_hold)
                             or (GAME_GONE_SENTENCE if gone else self._stopped_message())
+                            or (TRACK_CLOSED_SENTENCE if self._closed_for_track else None)
                             or status.message),
+                #: "track changed: a new session started", for `CHANGED_NOTICE_S` after it did
+                "changed": (self._changed[0] if self._recorder is not None and
+                            time.perf_counter() - self._changed[1] < CHANGED_NOTICE_S else ""),
                 "identity_missing": missing,
                 "run_sessions": list(self._run_sessions),
                 # v0.3.30: the session the driver ended, and why nothing is being written since —
@@ -998,6 +1056,8 @@ class RecorderService(threading.Thread):
         self._run_sessions.append(self._recorder.folder.name)
         self._live = LiveTracker()
         self._key = key
+        self._changed = (changed_sentence(self._previous_key, key), time.perf_counter())
+        self._closed_for_track = False
         self._stopped = None           # a folder is open again: there is nothing left to hold back
         self._identity_hold = []
         self._frames_written = 0
@@ -1155,7 +1215,7 @@ class RecorderService(threading.Thread):
         if self._recorder is None:
             return None
         recorder, self._recorder = self._recorder, None
-        self._key = None
+        self._previous_key, self._key = self._key, None
         self._live = LiveTracker()        # no session, no live lap clock
         self._last_folder = recorder.folder.name
         return recorder

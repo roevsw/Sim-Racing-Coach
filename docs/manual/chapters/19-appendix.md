@@ -77,6 +77,8 @@ The first is a normal start. The second is the SimHub window: it records through
 | `recover.bat <folder>` | `python -m ingest.recover <folder>` | Rebuilds a drive's laps from its recorded rows after a crash. It prints `recovered <n> rows into <m> lap(s)` |
 | `dump.bat [out.bin]` | `python -m ingest.dump_shm <out> --seconds 5` | Copies five seconds of AMS2's raw shared memory to `shm_dump_ams2.bin` when no name is given, and prints `wrote <n> snapshots x 20700 bytes to <file>` |
 
+One tool has no helper file: `.venv\Scripts\python.exe -m ingest.links` lists the drives recorded on a layout whose finish is not its start before Sim Coach knew such layouts, and `--apply <backup folder>` corrects them. Chapter 17 says when you need it.
+
 All four refuse to start before `.venv` exists: `[Sim Coach] The Python environment is not built yet. Run start.bat once, then try again.` Chapter 14 describes each one in full.
 
 ### The two SimHub files

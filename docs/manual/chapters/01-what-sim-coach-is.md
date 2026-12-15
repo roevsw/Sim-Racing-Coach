@@ -15,7 +15,7 @@ a **drive** — a folder under `sessions\` in the app's own folder. A drive hold
 
 * **the frames**: speed, throttle, brake, clutch, steering, gear, rpm, the car's position on the track, the
   lap distance, tyre temperatures and wear, fuel, the session's conditions;
-* **every lap**: its time, its type (out-lap, timed lap, in-lap), whether it is valid and if not why, and
+* **every lap**: its time, its type (out-lap, timed lap, in-lap or link), whether it is valid and if not why, and
   the conditions it was driven in;
 * **the game's own lap time** beside Sim Coach's own measurement, where AMS2 reports one.
 

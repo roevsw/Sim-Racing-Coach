@@ -89,9 +89,10 @@ from analysis import timeloss
 # shapes drifting apart is how two pages start printing one corner two ways (§13 D2)
 from analysis.report import _corner_row
 from core import memory
-from core.session import sessions_dir, summary
+from core.session import lap_length_m, sessions_dir, summary
 from laps import pb as laps_pb
 from laps.classify import DEFAULT as CLASSIFY
+from laps.classify import LINK_KIND
 from laps.classify import delta_to_best
 from laps.pb import PersonalBest, condition_key
 
@@ -215,7 +216,7 @@ def _facts_in(folder: str | Path | None, number: int) -> timeloss.LapFacts | Non
     summary = timeloss.lap_summaries(meta).get(int(number), {})
     try:
         facts = timeloss.scan_facts(path, int(number),
-                                    track_length_m=float(meta.get("track_length_m") or 0.0),
+                                    track_length_m=lap_length_m(meta),
                                     summary=summary)
     except (OSError, ValueError):                 # a file that cannot give a lap is not a lap (D1)
         facts = None
@@ -299,6 +300,8 @@ def _no_gap(row: dict[str, Any]) -> str:
     if reason:
         return str(reason)
     lap_type = str(row.get("type") or "")
+    if lap_type == "link":
+        return f"the {LINK_KIND} is not compared with the PB"
     if lap_type and lap_type != "timed":
         article = "an" if lap_type[:1] in "aeiou" else "a"
         return f"{article} {lap_type}-lap is not compared with the PB"
@@ -476,7 +479,7 @@ def pb_gaps(report: dict[str, Any], pb: PersonalBest | None = None, *,
     out: dict[int, dict[str, Any]] = {}
     if pb is None or not isinstance(report, dict):
         return out
-    length = _number(report.get("track_length_m")) or 0.0
+    length = lap_length_m(report)
     same_drive, copy_window = _pb_drive(report, pb, folder)
     clock, best_time, clock_note = _pb_clock(report, pb, window_copy=copy_window)
     # the record's own numbers, for the one cell that names the PB rather than pricing a lap (G40 a)

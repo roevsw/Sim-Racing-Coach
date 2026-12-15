@@ -326,8 +326,9 @@ def test_an_empty_lap_file_does_not_raise() -> None:
 def test_the_reason_vocabulary_is_exactly_the_drivers() -> None:
     # `paused` is G4's addition: a lap the recording stood still inside for minutes is not a lap
     # time, and the driver asked for that to be said rather than shown as `timed, valid`.
+    # `link` is the road from a layout's finish to its start, which is no lap (`tests/test_links.py`).
     assert classify.REASONS == ("crashed", "crashed_restart", "restart", "warm_up", "pit_entry", "pit_exit",
-                               "track_limits", "game_invalid", "paused", None)
+                               "track_limits", "game_invalid", "paused", "link", None)
     assert set(classify.REASON_LABELS) == set(classify.REASONS) - {None}
 
 

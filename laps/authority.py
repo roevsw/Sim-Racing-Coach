@@ -39,7 +39,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Mapping
 
-from core.session import SESSION_JSON, read_json
+from core.session import SESSION_JSON, lap_length_m, read_json
 from laps.classify import (DEFAULT, StatedLap, Thresholds, detail_of, lap_kind, state_sentence,
                            stated_lap, validity_stated)
 
@@ -87,7 +87,8 @@ def lap_answers(folder: str | Path, *, verdicts: Any = None, lean: bool = True,
 
     by_recorded: dict[int, Any] = {}
     spans: dict[int, float] = {}
-    track = float(length or payload.get("track_length_m") or 0.0)
+    # how far a whole lap runs: the track, or less of it where the finish is not the start
+    track = float(length or lap_length_m(payload))
     if verdicts is None and read:
         try:
             from laps.read import classify_folder
@@ -98,6 +99,8 @@ def lap_answers(folder: str | Path, *, verdicts: Any = None, lean: bool = True,
         for verdict in verdicts.verdicts:
             by_recorded.setdefault(verdicts.recorded_number(verdict.number), verdict)
         spans = dict(verdicts.spans)
+        # a drive recorded before links had a name: its rows still say where a timed lap ends
+        track = float(getattr(verdicts, "finish_m", 0.0) or track)
         if track <= 0:
             track = float(verdicts.observed_length_m or 0.0)
 

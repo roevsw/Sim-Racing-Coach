@@ -9,7 +9,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from laps.classify import DEFAULT as CLASSIFY
 from laps.split import OUT_LAP_START_M
+
+#: The speed a lap that begins away from the line must begin at to be a link and not a reset.
+LINK_MIN_KMH = CLASSIFY.link_min_kmh
 
 #: G21 item 10 (the live car dot): how far apart the points of the little map are, and how many of
 #: them are kept. 20 m is finer than the 190 px map can show, and 400 points keep the whole session's
@@ -30,6 +34,9 @@ class LiveTracker:
         self.paused_at_lap_start = 0.0
         self.lap_index = 0
         self.lap_first_dist: float | None = None
+        self.lap_first_kmh: float | None = None
+        #: frames of this lap that lie before its first one: a link has none of them
+        self.lap_behind = 0
         self.lap_dist_m: float | None = None
         self.speed_kmh: float | None = None
         self.air_temp_c: float | None = None
@@ -90,8 +97,13 @@ class LiveTracker:
         if self.lap_start is None or self.lap_index == 0:
             return {}
         lap_time = (now - self.lap_start) - (self.paused_so_far(now) - self.paused_at_lap_start)
-        kind = "out" if (self.lap_index == 1 and self.lap_first_dist is not None
-                         and self.lap_first_dist > OUT_LAP_START_M) else "timed"
+        kind = "timed"
+        # the frame that crossed the line is the next lap's, and it has been counted here already
+        if self._left_the_line_behind() and self.lap_behind <= 1:
+            kind = "link"
+        elif (self.lap_index == 1 and self.lap_first_dist is not None
+              and self.lap_first_dist > OUT_LAP_START_M):
+            kind = "out"
         entry = {
             "n": self.lap_index,
             "type": kind,
@@ -103,9 +115,26 @@ class LiveTracker:
         self.lap_start = now
         self.paused_at_lap_start = self.paused_so_far(now)
         self.lap_first_dist = None
+        self.lap_first_kmh = None
+        self.lap_behind = 0
         self.lap_dist_m = None
         self._take(now, values)
         return entry
+
+    def on_link(self) -> bool:
+        """Is the car between a layout's finish and its start now? Then its clock is not a lap's.
+
+        The game's counter moved away from the line with the car driving, and the car has not come past
+        the start since. After a reset the car stands (`laps.classify.Thresholds.link_min_kmh` has the
+        measurement). The finished stretch is judged again by `laps.classify`, which also has the track's
+        length and the game's verdict.
+        """
+        return self._left_the_line_behind() and self.lap_behind == 0
+
+    def _left_the_line_behind(self) -> bool:
+        return (self.lap_index > 1 and self.lap_first_dist is not None
+                and self.lap_first_dist > OUT_LAP_START_M
+                and self.lap_first_kmh is not None and self.lap_first_kmh >= LINK_MIN_KMH)
 
     def _take(self, now: float, values: dict[str, Any]) -> None:
         dist = values.get("lap_dist_m")
@@ -113,6 +142,10 @@ class LiveTracker:
             self.lap_dist_m = float(dist)
             if self.lap_first_dist is None:
                 self.lap_first_dist = self.lap_dist_m
+                first = values.get("speed_kmh")
+                self.lap_first_kmh = None if first is None else float(first)
+            elif self.lap_dist_m < self.lap_first_dist - OUT_LAP_START_M:
+                self.lap_behind += 1
         speed = values.get("speed_kmh")
         if speed is not None:
             self.speed_kmh = float(speed)
@@ -163,7 +196,7 @@ class LiveTracker:
     # -- output -----------------------------------------------------------------------
     def snapshot(self, now: float | None = None) -> dict[str, Any]:
         if self.session_start is None or self.last_frame is None or self.lap_start is None:
-            return {"lap": None, "lap_dist_m": None, "speed_kmh": None, "lap_time_s": None,
+            return {"lap": None, "lap_dist_m": None, "speed_kmh": None, "lap_time_s": None, "link": False,
                     "recording_s": None, "crossings": [], "air_temp_c": None,
                     "track_temp_c": None, "rain_density": None, "compound_code": None,
                     "has_positions": False, "x_m": None, "z_m": None,
@@ -178,6 +211,7 @@ class LiveTracker:
             "lap_dist_m": None if self.lap_dist_m is None else round(self.lap_dist_m, 1),
             "speed_kmh": None if self.speed_kmh is None else round(self.speed_kmh, 1),
             "lap_time_s": round(max(0.0, lap_time), 3),
+            "link": self.on_link(),
             "recording_s": round(max(0.0, wall - self.session_start), 3),
             "crossings": [dict(entry) for entry in self.crossings],
             "air_temp_c": self.air_temp_c,

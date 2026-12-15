@@ -150,6 +150,20 @@ A folder that was opened and closed again with fewer than five rows and no finis
 
 That is the whole rule: drive 20 metres, or change car, track, layout or game. A source that carries no lap distance cannot see the car move at all, and its sentence says so instead — `… nothing is recorded until the session changes (a new track, layout, car or game) — this source carries no lap distance, so the car moving again cannot be seen (<n> frame(s) held so far)`. In that case a new drive starts when the game changes something about the car or the track.
 
+## You changed track or car while the app was recording
+
+You do not have to end the session first. One drive holds one car on one layout, so Sim Coach closes the
+old drive and starts a new one by itself:
+
+* **another track or layout**: the old drive is closed once the paused game has named the new track for
+  3 seconds. Until you drive, the second screen's live page says `the track changed: the last session is
+  closed, and a new one starts when the car drives`;
+* **another car**: the old drive is closed when the new car moves, so looking at a car in a menu ends
+  nothing.
+
+For two minutes after the new drive began, the run page's live line and the second screen say `track
+changed: a new session started`, or `car changed: …`, or `track and car changed: …`.
+
 ## The second screen does not pair
 
 The second screen is read-only, and it answers only a device that holds the token, on your own home network. Three sentences cover the three ways a tablet can be turned away.
@@ -276,6 +290,8 @@ The ideal lap is added up from the fastest of each 200 m sector over the laps th
 | `every sector this drive and the drives it may be compared with could measure was a recording fault rather than a stretch of tarmac` | The sectors exist and none of them is usable |
 
 The fix follows from the reason. A drive with only out-laps and in-laps needs a timed lap before it can have an ideal lap. A drive whose lap files carry no distance cannot have one, and the sentence says so instead of inventing a number.
+
+A drive on **Nordschleife tourist** recorded before Sim Coach knew that layout's finish lists the road back to the start as invalid laps of 20 to 30 seconds and refuses every real lap, because `the rows cover 92 % of the lap, not a whole lap`. Such a drive can be corrected. In a Command Prompt in the app folder, `.venv\Scripts\python.exe -m ingest.links` lists the drives it would correct and writes nothing; with `--apply <a backup folder>` after it, each of those drives' `session.json` is copied to that folder and then corrected. No lap is changed or deleted.
 
 Related, and printed in the same place: `No timed lap to compare against the best yet.`. The drive has no valid timed lap apart from the reference lap, so there is nothing to compare.
 

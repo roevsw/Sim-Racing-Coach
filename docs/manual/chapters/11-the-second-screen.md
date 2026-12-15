@@ -159,6 +159,8 @@ delta says which — it never shows a number it cannot stand behind:
 * The delta starts on **lap 2**. The first lap of a drive can be an out-lap, which begins wherever
   the car left the pits, so a delta against the ideal's start would be a big number that means
   nothing. The note says `the first lap of a drive can be an out lap`.
+* On a layout whose finish is not its start (chapter 05) there is no delta on the road between them.
+  The note says `from the finish to the start: the next lap has not begun`.
 * If the drive has no ideal lap of its own yet — its only lap so far is the out-lap — the app uses
   the ideal lap of the most recent earlier drive of the same car and track. That ideal lap is kept for the whole drive, and the app's own
   `/api/second-screen` answer names the drive it came from under `ideal_from`.

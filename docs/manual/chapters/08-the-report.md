@@ -79,7 +79,7 @@ A `★` after the number marks the lap to chase: the best valid timed lap of the
 
 ### type
 
-`timed`, `out` or `in`. A timed lap is a lap Sim Coach times and counts. An out-lap starts in the pits and an in-lap ends there; neither is compared with a timed lap, because both include the pit lane.
+`timed`, `out`, `in` or `link`. A timed lap is a lap Sim Coach times and counts. An out-lap starts in the pits and an in-lap ends there; neither is compared with a timed lap, because both include the pit lane. A link is the road from the finish to the start on a layout where they are two places (chapter 05); it is not a lap and is never compared.
 
 ### time
 
@@ -113,7 +113,8 @@ Where a comparison is withheld, the dash carries its reason in brackets, so a da
 * `invalid – pit entry`, `invalid – pit exit`, `invalid – warm-up / out-lap`;
 * `invalid – the game invalidated this lap`;
 * `invalid – paused (the recording stood still for 171 s)`;
-* `validity not known`, for a lap nothing states the game's verdict about.
+* `validity not known`, for a lap nothing states the game's verdict about;
+* `not a lap – from the finish to the start`, for a link.
 
 A lap whose file could not be read still shows its own validity here; the `what happened` column says that the file could not be used. Only a lap file that the drive's own lap list does not name at all gets `unreadable` in this column.
 
@@ -137,6 +138,7 @@ A finding is only shown when it is worth a line. An offset from the clean lap's 
 ### Rows you may see at the edges
 
 * **An out-lap or in-lap** keeps its row and shows `—` for every gap. It is usually valid, though a pit lap can still be refused — `invalid – pit exit` or `invalid – pit entry`.
+* **A link** keeps its row, greyed, with `—` for every gap and nothing in the last column. Its number opens one sentence: there is nothing to compare it with.
 * **An invalid lap** keeps its row, greyed, with its reason in the validity column. It is not removed by the app unless you press Hide invalid.
 * **A lap with no file** gets a row with its recorded time (`—` when none was recorded), `—` in both gap columns, and the app's sentence in `what happened` — usually `no rows on disk for this lap: the recorded verdict is reported and nothing is compared`. Its lap number is not a link.
 * **A lap whose file could not be read** gets a row with its own validity and, in the last column, `the file holds no usable rows, so nothing is compared for it`. Only a lap file the lap list does not name reads `unreadable` in the validity column.

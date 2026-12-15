@@ -2035,11 +2035,9 @@ def migrate(folder: str | Path) -> int:
 def declared_length(folder: str | Path) -> float:
     """`session.json`'s declared lap length, or 0.0 — never a claim the recording does not make."""
     try:
-        from core.session import read_json
+        from core.session import lap_length_m, read_json
 
-        payload = read_json(Path(folder) / "session.json") or {}
-        value = payload.get("track_length_m")
-        return float(value) if isinstance(value, (int, float)) else 0.0
+        return lap_length_m(read_json(Path(folder) / "session.json"))
     except (OSError, ValueError, TypeError):
         return 0.0
 

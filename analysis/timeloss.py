@@ -60,6 +60,7 @@ import numpy as np
 from core import memory
 from core.contract import CornerReport, DeltaCurve, LapAnalysis, ZoneReport
 from core.csvio import parse_value
+from core.session import lap_length_m
 from laps.classify import lap_validity
 from laps.split import PAUSE_MIN_GAP_S, PAUSE_SPEED_RATIO, paused_seconds
 
@@ -1889,7 +1890,7 @@ def load_session(session_dir: str | Path) -> tuple[dict, list[LapTrace]]:
     """
     session_dir = Path(session_dir)
     meta = read_meta(session_dir)
-    length = float(meta.get("track_length_m") or 0.0)
+    length = lap_length_m(meta)
     summaries = lap_summaries(meta)
     traces = [LapTrace.from_csv(path, number=number, track_length_m=length)
               .with_summary(summaries.get(number, {}))
@@ -2325,7 +2326,7 @@ def session_facts(session_dir: str | Path, *,
     if cached is not None:
         return cached
     meta = read_meta(session_dir) if meta is None else meta
-    length = float(meta.get("track_length_m") or 0.0)
+    length = lap_length_m(meta)
     summaries = lap_summaries(meta)
     facts: dict[int, LapFacts] = {}
     for number, path in lap_files(session_dir):
@@ -2341,6 +2342,9 @@ def session_facts(session_dir: str | Path, *,
         if scanned is not None:
             facts[number] = scanned
     furthest = max((fact.last_m for fact in facts.values()), default=0.0)
+    if meta.get("lap_length_m"):
+        # the finish is not the start here: the out-lap and the road back run on past the timed lap's end
+        furthest = min(furthest, length)
     _FACTS_CACHE.put(key, (facts, furthest), memory.nbytes_of((facts, furthest), sample=16))
     return facts, furthest
 
@@ -2378,7 +2382,7 @@ def load_chart_laps(session_dir: str | Path,
     """
     session_dir = Path(session_dir)
     meta = read_meta(session_dir)
-    length = float(meta.get("track_length_m") or 0.0)
+    length = lap_length_m(meta)
     summaries = lap_summaries(meta)
     facts, furthest = session_facts(session_dir, meta=meta)
     chosen = pick_reference([facts[number] for number in sorted(facts)])

@@ -108,7 +108,7 @@ def plan(sessions_dir: Path, *, now: datetime | None = None,
     History's storage line counts it.
     """
     from core import manage
-    from core.session import read_json, summary
+    from core.session import is_invalid_lap, read_json, summary
 
     now = now or datetime.now()
     drives = _drives(sessions_dir)
@@ -139,7 +139,7 @@ def plan(sessions_dir: Path, *, now: datetime | None = None,
             unreadable.append(f"{folder.name}: {type(exc).__name__}: {exc}")
             continue
         invalid = sorted({int(lap["number"]) for lap in details
-                          if lap.get("number") is not None and not lap.get("valid")
+                          if lap.get("number") is not None and is_invalid_lap(lap)
                           and int(lap["number"]) in recorded})
         if not invalid:
             continue

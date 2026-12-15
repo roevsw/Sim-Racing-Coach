@@ -70,6 +70,7 @@ __all__ = [
     "StatedLap",
     "TIME_NOTE_MIN_S",
     "Thresholds",
+    "LINK_TEXT",
     "LapClassification",
     "RestartEvent",
     "RowValidity",
@@ -111,8 +112,15 @@ REASONS: tuple[str | None, ...] = (
     "track_limits",
     "game_invalid",
     "paused",
+    "link",
     None,
 )
+
+#: What a page prints for a **link**: the road from the finish back to the start on a layout whose
+#: finish is not its start. It is not a lap, so it is not an invalid one either.
+LINK_TEXT = "not a lap – from the finish to the start"
+#: ...and what a sentence calls one ("lap 3 is the stretch from the finish to the start").
+LINK_KIND = "stretch from the finish to the start"
 
 #: What the session page prints. `restart` deliberately does not say "invalid": the lap is not
 #: a lap at all, the session started again inside it.
@@ -133,6 +141,7 @@ REASON_LABELS: dict[str, str] = {
     #: time the driver can chase and it is never compared. Measured on the rig's 28-lap Monza drive:
     #: lap 22 reads 291.955 s with 171 s of standstill, lap 7 2 183 s with 2 056 s.
     "paused": "invalid – paused (the recording stood still)",
+    "link": LINK_TEXT,
 }
 
 #: The reasons that say "the session started again inside this lap". Both end a lap and both make
@@ -214,6 +223,8 @@ def lap_kind(lap_type: str | None, reason: str | None = None) -> str | None:
     beyond the impact it may carry. Read by `StatedLap.state_text` and by `laps.authority.lap_state`,
     so a page cannot name a lap's kind two ways.
     """
+    if lap_type == "link":
+        return LINK_KIND
     kind = {"in": "in-lap", "out": "out-lap"}.get(str(lap_type or ""))
     pit = PIT_WORDS.get(str(reason or ""))
     if kind and pit:
@@ -240,7 +251,8 @@ def is_restart_reason(reason: str | None) -> bool:
 
 
 #: §6's type vocabulary. `valid`/`type` keep their §6 meaning; `usable` is the new question.
-LAP_TYPES: tuple[str, ...] = ("out", "timed", "in")
+#: `link` is the road between the finish and the start on a layout where they are two places.
+LAP_TYPES: tuple[str, ...] = ("out", "timed", "in", "link")
 
 #: eTerrainType (SharedMemory.h, type #11). Kerbs are track; everything else listed is not.
 KERB_TERRAINS = frozenset({10, 11, 40, 41})             # rumble strips, drains, rumbles
@@ -289,6 +301,14 @@ class Thresholds:
     pit_window_fraction: float = 0.05
     #: the pit speed limiter: a car in the pit lane near the line is below this (km/h)
     pit_speed_kmh: float = 80.0
+
+    #: a link (`_link_of`) begins at least this far round the track. Nordschleife tourist ends its
+    #: timed lap at 19,090 m of 20,817 m, 0.917 of it.
+    link_min_fraction: float = 0.75
+    #: ...with the car driving (km/h). Measured over the 762 laps of 155 drives: 76 later laps begin
+    #: more than 50 m from the line; 68 follow a reset and begin at 0 to 3 km/h, the 8 links at 258 to
+    #: 271 km/h.
+    link_min_kmh: float = 20.0
 
     #: window either side of an event in which corroboration is looked for (s)
     event_window_s: float = 3.0
@@ -1400,6 +1420,37 @@ def lap_validity(values: Sequence[Any]) -> RowValidity:
 # ----------------------------------------------------------------------------------------------
 
 
+def _link_of(columns: Any, length: float, thresholds: Thresholds) -> dict[str, Any] | None:
+    """Are these rows the road from a layout's **finish** to its **start**? The evidence, or `None`.
+
+    On a layout whose timed lap ends before the track does (Nordschleife tourist: 19,090 m of
+    20,817 m) the game's lap counter moves at the finish and the distance wraps at the start, so the
+    recording is cut at both and the 1.7 km between them has a lap file of its own. All of these must
+    hold, and they are read from the rows, never from a track's name:
+
+    * the rows begin most of the way round (`link_min_fraction`) — every other lap begins at the line,
+      or at the pit box after a reset;
+    * **no** row lies before that first one: a lap whose first row is the last of the lap before (a
+      counter that moves a row ahead of the distance) begins there too, and then drives the whole lap;
+    * the car is driving on the first row (`link_min_kmh`): a car the game has put somewhere stands;
+    * the game does not accept it as a lap (`lap_valid` is 0). Rows that do not say are not judged.
+    """
+    start = columns.first(columns.dist)
+    speed = columns.first(columns.speed)
+    if length <= 0 or start is None or speed is None:
+        return None
+    if not thresholds.link_min_fraction * length <= start < length:
+        return None
+    if any(at is not None and at < start - thresholds.out_lap_start_m for at in columns.dist):
+        return None
+    if speed < thresholds.link_min_kmh or lap_validity(columns.lap_valid).valid is not False:
+        return None
+    return {"finish_m": _round(start), "ends_at_m": _round(columns.last(columns.dist)),
+            "speed_kmh": _round(speed),
+            "why": "the rows begin at the layout's finish with the car driving, and the game does not "
+                   "count them as a lap"}
+
+
 #: The crash inference's "nothing to say" — also what a lean read gets instead of an inference.
 _no_crash: dict[str, Any] = {"crashed": False, "confidence": 0.0, "evidence": {}}
 
@@ -1409,6 +1460,7 @@ def classify_lap(
     *,
     number: int = 0,
     track_length_m: float = 0.0,
+    lap_length_m: float = 0.0,
     is_first: bool = False,
     is_final: bool = False,
     after_restart: bool = False,
@@ -1422,6 +1474,10 @@ def classify_lap(
     `track_length_m = 0.0` is allowed and means unknown (§6: a session that opened while the
     game was paused stored 0.0 and the recording still worked); the lap's own furthest distance
     is then the length and the pit-lane windows simply have nothing to test.
+
+    `lap_length_m` is how far a timed lap runs where the finish is not the start
+    (`core.session.lap_length_m`), and 0.0 everywhere else: the last lap of a recording is complete
+    when it got that far.
 
     `previous_reason` is the reason of the lap before: a lap that begins right after a `restart`
     is the warm-up out-lap, and nothing inside that lap's own rows can say so.
@@ -1488,6 +1544,12 @@ def classify_lap(
         # the reset is not the game invalidating anything: the session ended. The reason is the
         # restart, and the only thing worth looking at is what happened *before* it.
         stops, flips = [], []
+    if restart is None and not (is_first or after_restart or ends_in_restart):
+        link = _link_of(columns, length, thresholds)
+        if link is not None:
+            evidence["link"] = link
+            return LapClassification(number=number, type="link", valid=False, reason="link",
+                                     confidence=1.0, evidence=evidence, unsupported=unsupported)
     validity = lap_validity(columns.lap_valid)
     validity_known = validity.valid is not None
     game_invalid = validity.valid is False
@@ -1612,7 +1674,8 @@ def classify_lap(
     elif pit is not None and pit["direction"] == "entry":
         lap_type = "in"
     elif is_final and (length <= 0 or (end_dist is not None
-                                       and end_dist < thresholds.complete_fraction * length)):
+                                       and end_dist < thresholds.complete_fraction
+                                       * (lap_length_m if lap_length_m > 0 else length))):
         lap_type = "in"           # §6: the recording stopped before the line
     elif pit_start is not None:
         # G8a: the lap began in the pit lane — at the line at pit-lane speed, and no stop or flip
@@ -2220,6 +2283,13 @@ def stated_lap(entry: Any, *, verdict: LapClassification | None = None,
     if from_verdict:
         valid = valid and verdict.valid
     time_s = _num(_raw(entry, "time_s"))
+    if lap_type == "link":
+        # The road between the finish and the start: nothing a lap is asked (whole? possible? accepted
+        # by the game?) has an answer here, so none is printed. An older recording's own reason for it
+        # (`game_invalid`, or a crash) was the answer to a question about a lap.
+        return StatedLap(number=number, type=lap_type, valid=False, usable=False,
+                         time_s=shown_lap_time(time_s).time_s, readable=readable, whole=False,
+                         reason="link", validity_text=LINK_TEXT)
     # G16b: the one authority for the number every page prints (`shown_lap_time`). This path has no
     # rows, so it is the recorded time — which is what the function answers whenever one exists.
     time_s = shown_lap_time(time_s).time_s
@@ -2304,6 +2374,8 @@ def validity_text(lap_type: str, valid: bool, reason: str | None,
     if reason:
         if reason == "paused" and pause_s is not None:
             return f"invalid – paused (the recording stood still for {pause_s:.0f} s)"
+        if reason == "link":
+            return LINK_TEXT
         label = REASON_LABELS.get(reason) or ("invalid – " + str(reason).replace("_", " "))
         # `restart` is spelled without the word on purpose (the session started again inside the
         # lap), but the validity column states validity: an invalid lap reads "invalid"

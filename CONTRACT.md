@@ -61,7 +61,9 @@ Copied unchanged from the project specification, section 12. Nothing in this sec
 
 **`session.json` fields:** `track`, `layout`, `car`, `car_class`, `date_utc`, `game` ("AMS2", "ACE",
 "LMU", …), `source` ("simhub" or "native"), `sample_hz`, `track_length_m`, `format_version` (1), and a
-`laps` list with `number`, `time_s`, `sector_times_s`, `valid`, `type` (out, timed, in).
+`laps` list with `number`, `time_s`, `sector_times_s`, `valid`, `type` (out, timed, in, link).
+`lap_length_m` is optional: how far a **timed lap** runs on a layout whose finish is not its start (§6).
+A drive without it has laps as long as `track_length_m`.
 
 **Lap CSV columns** (header row, comma separator, decimal point, UTF-8, ~60 rows per second):
 
@@ -219,7 +221,7 @@ afterwards because they have known answers.
 def split_laps(frames: Sequence[Frame], meta: SessionMeta) -> list[LapBoundary]
 
 LapBoundary(number, start_idx, end_idx, time_s, type, valid, sector_times_s)
-# type: "out" | "timed" | "in"
+# type: "out" | "timed" | "in" | "link"
 ```
 
 Rules: a boundary is a wrap of `lap_dist_m` (a decrease of more than half the track length) when the
@@ -235,6 +237,11 @@ made lap 2 valid **at the line** — native row 4,951 / SimHub row 6,908, t 129.
 past the line, 263 km/h, `lap_valid` 0 → 1 — so that lap begins on the crossing row carrying the
 previous lap's 0 and every row after it says 1. A 0 on the last row invalidates the lap; a lap with
 no `lap_valid` value at all has an unknown verdict, which is neither valid nor invalid (R5, §13 D1).
+A `link` is not a lap: on a layout whose finish is not its start (Nordschleife tourist: 19,090 m of
+20,817 m) the counter moves at the finish and the distance wraps at the start, and the rows between them
+are the road back. It is told from its own rows — not the first lap, no restart before it, its first row
+at least 0.75 of the way round at 20 km/h or more, no later row before that place, `lap_valid` 0 — and it
+is never compared. Where the first one begins is the drive's `lap_length_m`, and "does this lap cover the whole lap?" is asked of that.
 Lap time is `t_s[end] - t_s[start]`; when the game reports a lap time,
 both are stored and a difference above 0.05 s is logged as `lap_time_mismatch` in `session.json`'s
 `warnings` (R2). Internal consistency (laps, `session.json`, `raw.csv.gz`) must agree within 0.01 s.

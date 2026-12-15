@@ -19,7 +19,8 @@ messages as they are.
 | `recover.bat` | rebuilds a drive whose recording was interrupted | a drive's folder |
 | `dump.bat` | captures five seconds of the game's own memory into a file | AMS2 running on Windows |
 
-A *lap* is one crossing of the start/finish line. An *invalid lap* is a lap that is not valid, with
+A *lap* is one crossing of the start/finish line (a *link*, the road from a finish to a start elsewhere, is
+listed beside the laps and is not one). An *invalid lap* is a lap that is not valid, with
 the reason kept with it. Both appear in what `check.bat` prints, so they are worth
 knowing before you read its output.
 

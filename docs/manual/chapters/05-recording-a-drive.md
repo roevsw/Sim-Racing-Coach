@@ -57,17 +57,30 @@ drive was complete. A lap that ends because the recording stopped, rather than b
 crossed the line, is not a lap that was driven. A drive that began while the game was paused may
 carry no track length at all, and then the app uses the length its own crossings measured.
 
-## What kind of lap it was: out, timed, in
+### When the finish is not the start
 
-Every lap gets one of three types:
+On most layouts the finish line is the start line. On **Nordschleife tourist** it is not: a timed lap
+ends 19,090 m after the start, and the road back to the start is another 1.7 km. The game closes the lap
+at the finish, and the distance begins again at the start, so the app cuts the drive at both. The piece
+between them is a **link**. It is listed with its own number, so the next lap's number is two higher,
+and it is not a lap: its validity column says `not a lap – from the finish to the start`.
+
+The app sees this from the drive itself: a stretch that begins late round the track with the car already
+driving, and that the game does not accept as a lap. It then knows how far a timed lap runs on this
+layout, and a lap that reaches the finish counts as a whole lap.
+
+## What kind of lap it was: out, timed, in, link
+
+Every stretch gets one of four types:
 
 | Type | What it means | When the app says so |
 |---|---|---|
 | **out** | an out-lap: the lap that starts in the pits | the drive began more than 50 m from the line, or the lap contains the pit exit, or the lap follows a restart |
 | **timed** | a lap the app times and counts | every lap that is neither an out-lap nor an in-lap |
 | **in** | an in-lap: the lap that ends in the pits | the lap contains the pit entry, or the recording stopped before the line |
+| **link** | not a lap: the road from the finish to the start | the layout's finish is not its start, and the car drove from one to the other |
 
-The type is printed in the lap's own row, in the **type** column, as `out`, `timed` or `in`. A type is not a verdict: an out-lap the game accepted is still a
+The type is printed in the lap's own row, in the **type** column, as `out`, `timed`, `in` or `link`. A type is not a verdict: an out-lap the game accepted is still a
 **valid** lap, and the page says why it is not a timed lap in a sentence of its own — `an
 out-lap: it includes the pit lane`, or for an in-lap `an in-lap or a lap the recording stopped
 inside`.

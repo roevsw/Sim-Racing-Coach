@@ -64,7 +64,8 @@ def refused_by(row: dict[str, Any]) -> str | None:
         return "is not a lap"
     if str(row.get("type") or "") != "timed":
         kind = lap_kind(row.get("type"), row.get("reason"))
-        said = f"is {_article(kind)} {kind}, not a timed lap" if kind else "is not a timed lap"
+        article = "the" if row.get("type") == "link" else _article(kind)
+        said = f"is {article} {kind}, not a timed lap" if kind else "is not a timed lap"
         coverage = row.get("coverage")
         if row.get("whole") is False and isinstance(coverage, (int, float)):
             # the rig's 15:47 lap 4: the rows stop at 89 % of the track, which is *why* the reader

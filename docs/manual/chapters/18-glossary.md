@@ -96,10 +96,14 @@ names which curve was used.
 **lap** — one crossing of the start and finish line. A lap has a type (out, timed or in), a time and a
 validity. It is also the unit the Session tab and the Report list.
 
-**lap type** — "out" for an out-lap, "timed" for a lap that counts, "in" for an in-lap.
+**lap type** — "out" for an out-lap, "timed" for a lap that counts, "in" for an in-lap, "link" for a link.
 
 **layout** — the version of a track (Nordschleife against the 24h layout, for example). The game reports it,
 and Sim Coach keeps drives of different layouts apart.
+
+**link** — the road from the finish to the start on a layout where they are two places, such as Nordschleife
+tourist. It has a row and a number in the lap list, and it is not a lap: it is neither valid nor invalid and is
+never compared. Chapter 05.
 
 **line** — the path a lap took round the track, drawn from the car's recorded positions. The Lines tab draws
 one line per ticked lap.

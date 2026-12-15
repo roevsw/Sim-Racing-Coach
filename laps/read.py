@@ -160,6 +160,23 @@ class FolderVerdicts:
     #: a conversion that wrote the thinner file into the record would change what the pages print.
     #: The rows are the reader's own, so a record written from them answers what the stream answered.
     rows: dict[int, list[dict]] = field(default_factory=dict)
+    #: how far a timed lap runs where the finish is not the start, as `session.json` says it; 0.0 on
+    #: every other drive. Kept beside the verdicts so it outlives a deleted link.
+    lap_length_m: float = 0.0
+
+    @property
+    def finish_m(self) -> float:
+        """Where a timed lap ends on a layout whose finish is not its start, metres; 0.0 elsewhere.
+
+        `session.json`'s own number, or — for a drive recorded before it had one — where the first link
+        of this read begins.
+        """
+        if self.lap_length_m > 0:
+            return self.lap_length_m
+        for verdict in self.verdicts:
+            if verdict.type == "link":
+                return float(((verdict.evidence or {}).get("link") or {}).get("finish_m") or 0.0)
+        return 0.0
 
     @property
     def observed_length_m(self) -> float:
@@ -169,6 +186,8 @@ class FolderVerdicts:
         Nordschleife drives carry `track_length_m: 0.0`, and the only length a recording carries is
         the one its own crossings measured (§6). A read with no rows at all stays `0.0`.
         """
+        if self.finish_m > 0:
+            return self.finish_m
         if self.track_length_m and self.track_length_m > 0:
             return float(self.track_length_m)
         return max(self.spans.values(), default=0.0)
@@ -360,7 +379,8 @@ def _stored_folder(root: Path, *, lean: bool) -> FolderVerdicts | None:
         if not isinstance(order, list) or not order:
             return None
         result = FolderVerdicts(folder=root.name,
-                                track_length_m=float(assembly.get("track_length_m") or 0.0))
+                                track_length_m=float(assembly.get("track_length_m") or 0.0),
+                                lap_length_m=_float(payload.get("lap_length_m")) or 0.0)
         result.notes = [str(note) for note in (assembly.get("notes") or [])]
         for row in order:
             try:
@@ -804,6 +824,7 @@ def _classify_folder(root: Path, thresholds: Thresholds, *, lean: bool = False,
             columns,
             number=position,
             track_length_m=length,
+            lap_length_m=result.lap_length_m,
             is_first=(position == 1),
             is_final=(position == len(segments) and not unread),
             after_restart=after_restart,
@@ -928,6 +949,7 @@ def _lap_entries(root: Path, result: FolderVerdicts) -> list[dict]:
                             f"there are no laps to explain")
         return []
     result.track_length_m = _float(payload.get("track_length_m")) or 0.0
+    result.lap_length_m = _float(payload.get("lap_length_m")) or 0.0
     laps = payload.get("laps")
     if not isinstance(laps, list) or not laps:
         result.notes.append(f"{SESSION_JSON} names no laps")

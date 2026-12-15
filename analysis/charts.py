@@ -436,6 +436,8 @@ def tyre_temperatures(folder: str | Path) -> dict[str, Any]:
     names = tuple(f"tyre_temp_{wheel}_c" for wheel in ("fl", "fr", "rl", "rr"))
     out = []
     for trace in session.ordered():
+        if trace.lap_type == "link":       # the road from a finish to a start: not a lap
+            continue
         columns = session.columns(trace.number, names)
         row: dict[str, Any] = {"number": trace.number}
         for wheel in ("fl", "fr", "rl", "rr"):

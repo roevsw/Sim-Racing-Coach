@@ -22,6 +22,7 @@ from urllib.parse import quote
 from typing import Any, NamedTuple
 
 from core import memory
+from core.session import is_invalid_lap, row_class
 
 #: The comparison charts, in the order the driver asked for them (FIX-LIST G2 A): the chart's key,
 #: its title, the unit shown on the axis, and how to read it out of one lap of the series.
@@ -3067,6 +3068,10 @@ def _replay_kind(answer: dict | None) -> str:
         return "an in-lap"
     if lap_type == "out":
         return "an out-lap"
+    if lap_type == "link":
+        from laps.classify import LINK_KIND
+
+        return f"the {LINK_KIND}"
     return "not a full lap"
 
 
@@ -4018,13 +4023,13 @@ def session_body(report: dict, folder: str, selected: list[int],
                  hide_invalid: bool = False) -> str:
     """The Session tab: lap times over the session, the grip circle, shift points, tyre temperatures."""
     invalid = {entry.get("number") for entry in report.get("laps") or []
-               if not entry.get("valid")}
+               if is_invalid_lap(entry)}
     parts = ["<div class='tabbody'>", _lap_strip(report, hide_invalid),
              "<h3>Laps</h3><table><tr><th>lap</th><th>type</th><th>time</th>"
              "<th>vs best</th><th>validity</th><th>why</th></tr>"]
     rows = []
     for entry in sorted(report.get("laps") or [], key=lambda item: -(item.get("number") or 0)):
-        if hide_invalid and not entry.get("valid"):
+        if hide_invalid and is_invalid_lap(entry):
             continue
         # G28: a valid lap's `reason` key is not its state — a lap the game accepted that the
         # analysis believes hit something says so in the one sentence (`hit something, lap still
@@ -4039,7 +4044,9 @@ def session_body(report: dict, folder: str, selected: list[int],
             reason = ((state or "").removeprefix("invalid – ")
                       or str(entry.get("reason") or "").replace("_", " "))
         reason = reason or entry.get("not_a_lap") or ""
-        css = "" if entry.get("valid") else " class=bad"
+        if entry.get("type") == "link":
+            reason = ""                    # its validity cell has said what it is
+        css = row_class(entry)
         rows.append(
             f"<tr{css}><td>{entry.get('number')}</td><td>{_esc(entry.get('type'))}</td>"
             f"<td>{_num(entry.get('time_s'), 3)}</td>"
@@ -4074,7 +4081,7 @@ def _lap_strip(report: dict, hide_invalid: bool = False) -> str:
     # way on this tab as well; they have no gap (nothing was measured) and stay grey.
     every_lap = list(report.get("laps") or []) + list(report.get("missing") or [])
     laps = sorted((entry for entry in every_lap if entry.get("time_s")
-                   and not (hide_invalid and not entry.get("valid"))),
+                   and not (hide_invalid and is_invalid_lap(entry))),
                   key=lambda item: -(item.get("number") or 0))          # G6: newest first
     if not laps:
         return ""
@@ -4086,7 +4093,7 @@ def _lap_strip(report: dict, hide_invalid: bool = False) -> str:
     for entry in laps:
         time_s = float(entry["time_s"])
         valid = entry.get("valid") and entry.get("type") == "timed"
-        css = "laprow" if valid else "laprow bad"
+        css = "laprow" if valid else "laprow link" if entry.get("type") == "link" else "laprow bad"
         # G25: `reference` still draws the bars and links the comparison; only a valid timed lap
         # wears the ★ (`best_lap_number`)
         # G21 item 4: the ★ is the shared `.glint` span — `serve._MOTION_CSS` animates that one
@@ -4125,6 +4132,20 @@ def _lap_strip(report: dict, hide_invalid: bool = False) -> str:
             "<div class='lapstrip'>" + "".join(rows) + "</div>")
 
 
+def _pool_stamp(sessions: Path) -> tuple:
+    """Every drive of a sessions folder by its `session.json`'s size and time."""
+    from core.session import SESSION_JSON
+
+    out = []
+    for path in sorted(sessions.iterdir()):
+        try:
+            stat = (path / SESSION_JSON).stat()
+        except OSError:                    # not a drive
+            continue
+        out.append((path.name, stat.st_size, stat.st_mtime_ns))
+    return tuple(out)
+
+
 def _series_cached(folder: str, series_id: str) -> dict | None:
     """`analysis.series.build`, cached on the session folder's `session.json` mtime.
 
@@ -4139,6 +4160,9 @@ def _series_cached(folder: str, series_id: str) -> dict | None:
     try:
         meta = Path(folder) / "session.json"
         key = (str(folder), series_id, meta.stat().st_mtime if meta.is_file() else 0.0)
+        if series_id == "progress":
+            # this one is about every drive beside the folder, so any of them changing is a new answer
+            key += (_pool_stamp(Path(folder).parent),)
     except OSError:
         return None
     if key not in _SERIES_CACHE and series_id in SERIES_KEPT:
@@ -4155,6 +4179,8 @@ def _series_cached(folder: str, series_id: str) -> dict | None:
             _SERIES_CACHE[key] = series.build(folder, series_id)
         except Exception:
             return None
+        if ((_SERIES_CACHE[key] or {}).get("meta") or {}).get("updating"):
+            return _SERIES_CACHE.pop(key)  # a drive in it has no stored answer yet: ask again next time
         if series_id in SERIES_KEPT:
             _series_write(Path(folder), series_id, _SERIES_CACHE[key])      # LOCAL FIX L33
     return _SERIES_CACHE[key]
@@ -4295,7 +4321,7 @@ def _sector_grid(folder: str, skip: set | None = None) -> str:
 
 
 def _progress(folder: str) -> str:
-    """Graph 11: the best lap of every session of this track and car, oldest first."""
+    """Graph 11: the best lap of every drive of this car, track and layout, oldest first."""
     data = _series_cached(folder, "progress")
     if not data or not data.get("available"):
         return ""
@@ -4320,7 +4346,7 @@ def _progress(folder: str) -> str:
                     f"<td>{driven if driven is not None else '—'}</td>"
                     f"<td class='muted'>{_esc(name)}</td></tr>")
     return ("<h3>Progress — best lap per session</h3>"
-            "<p class='muted'>every session of this track and car in the sessions folder, oldest "
+            "<p class='muted'>every drive of this car, track and layout in the sessions folder, oldest "
             "first</p><table id='progress'>"
             "<tr><th>session</th><th>best lap</th><th>vs best</th><th>laps</th>"
             "<th>folder</th></tr>" + "".join(rows) + "</table>")

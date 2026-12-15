@@ -97,6 +97,39 @@ live page and nothing a request names. On a tablet or a phone the addresses stay
 on one PC (the native window and the SimHub one) give their live pages one title, so a click in one
 while the other's live window is open brings that window forward.
 
+**The Nordschleife tourist layout counts its laps right.** On that layout the finish is not the start: a timed
+lap ends at 19,090 m of 20,817 m, the game's lap counter moves there, and the distance starts again 1.7 km
+further on. The recording is cut at both, so every stretch back to the start was listed as an invalid lap of
+21 to 25 s, and every real lap read `the rows cover 92 % of the lap, not a whole lap`: a drive there had no
+best lap, no ideal lap and nothing for the overlay to compare with. Such a stretch is now a `link` (`not a lap
+– from the finish to the start`): not valid, not invalid, not compared and not hidden by **Hide invalid**. It
+is recognised from the rows — it begins at least three quarters of the way round with the car driving, no row
+of it lies before that place, and the game does not accept it — never from a track's name. Over the 762 laps
+of the rig's 155 drives the rule names the 8 links and nothing else, and every other drive's answers are what
+they were. How far a timed lap runs is written as `lap_length_m` in that drive's `session.json`, and only
+there; whole laps, the ideal lap and the overlay's reference are measured against it, and the Graphs end
+there. On the link the overlay and the second screen show no gap. `python -m ingest.links` lists the drives
+recorded before this, and `--apply <backup folder>` corrects their `session.json` after copying it.
+
+**A new track closes the old drive sooner, and the page says so.** A new track or car has always started a
+new drive, but the old one stayed open until the car moved on the new track. A paused game that names
+another track for 3 s now closes it; another car still waits until it is driven. For two minutes the run
+page and the second screen say `track changed: a new session started` (or `car changed`).
+
+**The Progress table shows each drive's best lap, on one layout.** The Session tab's table read the raw lap
+list of each drive and looked at the track but not at its layout. On the rig's 155 drives it named another
+best lap than History for 13, its quickest Nordschleife "lap" was a 196.168 s piece of one, and the 25.4 km
+and the 20.8 km layouts stood in one column. It now prints the best lap History prints, for this car, track
+and layout, does not count a link as a lap driven, and has a new drive in it at the next visit.
+
+**The overlay's gap is right against a lap with a pause in it.** The reference lap's clock ran on while the
+game was paused, and the live lap clock does not: 25 of the rig's 271 comparable laps hold more than a
+second of pause (up to 23 s, and once 44 minutes), and against such a lap the gap and the ghost were wrong
+by that much from the pause on. The pauses are taken out by the rule the lap times are measured with. Two
+SimHub laps that begin with a leftover row of the lap before had a reference of two points; that row is now
+left out. Over the 271 laps the reference clock now ends within 0.45 s of the lap time, except on one old
+lap whose stored time has its own 16.8 s pause in it.
+
 ## 0.4.1 — the overlay the driver asked for: no plates, the pits, a map and a ghost
 
 *Version note: 0.4.1 follows 0.4.0 and carries the six fixes the rig made to it. The recording is

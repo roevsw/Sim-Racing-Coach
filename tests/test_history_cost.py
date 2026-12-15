@@ -375,7 +375,9 @@ def test_a_walk_that_is_never_closed_expires(pool, store, monkeypatch) -> None:
     `one_walk`'s `finally` clears the stack, and this covers the one case it cannot: a request that
     is abandoned with a walk open. `MAX_WALK_S` is the point past which the disk answers again.
     """
-    monkeypatch.setattr(sessions, "MAX_WALK_S", 0.0)
+    # Below zero, not zero: the clock moves in steps of about 16 ms on Windows, and a walk asked
+    # about within one step is 0 s old, which is not more than 0.
+    monkeypatch.setattr(sessions, "MAX_WALK_S", -1.0)
     with sessions.one_walk():
         sessions.list_session_folders(pool)
         assert sessions.current_walk() is None, (

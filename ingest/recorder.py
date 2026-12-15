@@ -1259,7 +1259,8 @@ class Recorder:
         # second after the lap ended instead of at the end of the drive. `classify_lap` runs on the
         # writer thread over rows the writer already holds; `classify()` above is the same cost.
         verdict = classify_lap(
-            rows, number=number, track_length_m=length, is_first=is_first, is_final=is_final,
+            rows, number=number, track_length_m=length, lap_length_m=self.meta.lap_length_m,
+            is_first=is_first, is_final=is_final,
             previous_reason=self._previous_reason, ends_in_restart=ends_in_restart)
         self._previous_reason = verdict.reason
         if verdict.readable:
@@ -1267,6 +1268,9 @@ class Recorder:
             # said — the classifier decides type, validity and reason together, and `time_s` stays
             # the pause-corrected one `classify()` just measured
             lap_type, valid = verdict.type, verdict.valid
+        if lap_type == "link" and self.meta.lap_length_m <= 0:
+            # the finish is not the start on this layout: a timed lap ends where this stretch began
+            self.meta.lap_length_m = float(verdict.evidence["link"]["finish_m"])
         if self.stream:
             # N5: the lap verdict is written into every row of the lap.
             flag = "1" if valid else "0"

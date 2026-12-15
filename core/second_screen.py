@@ -858,6 +858,8 @@ def live_payload(raw: dict[str, Any], *, ideal: IdealLine | None, ideal_note: st
         note = "not recording"
     elif lap_number is None or lap_time is None or distance is None:
         note = "no lap in progress"
+    elif live.get("link"):
+        note = "from the finish to the start: the next lap has not begun"
     elif int(lap_number) < 2:
         # the first lap of a drive can be an out lap, which starts wherever the car left the pits:
         # a delta against the ideal's start would be a big number that means nothing
@@ -879,7 +881,7 @@ def live_payload(raw: dict[str, Any], *, ideal: IdealLine | None, ideal_note: st
         "paused": bool(raw.get("paused")),
         "in_pit": bool(raw.get("in_pit")),
         "session_id": raw.get("session_id"),
-        "message": raw.get("message") or "",
+        "message": raw.get("changed") or raw.get("message") or "",
         "error": raw.get("error") or "",
         **where,
         "lap": lap,

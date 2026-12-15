@@ -285,7 +285,10 @@ class SourceAdapter(Protocol):
 # Laps (CONTRACT.md §6)
 # --------------------------------------------------------------------------------------
 
-LapType = Literal["out", "timed", "in"]
+#: `link` is not a lap: on a layout whose finish is not its start (Nordschleife tourist) it is the road
+#: from one to the other, which the recording cuts out because the game's counter moves at the finish
+#: and the distance starts again at the start.
+LapType = Literal["out", "timed", "in", "link"]
 
 
 @dataclass(slots=True)
@@ -308,8 +311,9 @@ class LapSummary:
     type: LapType
     conditions: dict = field(default_factory=dict)
     #: Why a lap is invalid (C1, contract 1.9): `crashed`, `restart`, `warm_up`, `pit_entry`,
-    #: `pit_exit`, `track_limits`, `game_invalid`, or None. Additive to format 1: an older reader
-    #: ignores the key, and a lap without a reason is exactly as valid as it always was.
+    #: `pit_exit`, `track_limits`, `game_invalid`, `link` (not a lap: see `LapType`), or None.
+    #: Additive to format 1: an older reader ignores the key, and a lap without a reason is exactly as
+    #: valid as it always was.
     reason: str | None = None
     #: When this lap *ended* on the wall clock, ISO-8601 UTC — the recorder writes it the moment the
     #: lap file is finished (G45). Additive to format 1 in the sense of §14: an older reader ignores
@@ -349,6 +353,11 @@ class SessionMeta:
     warnings: list[str] = field(default_factory=list)
     channels_source: str = "measured"
     recorder_stats: dict = field(default_factory=dict)
+    #: How far a **timed lap** runs, metres, on a layout whose finish is not its start; 0.0 on every
+    #: other one, where a lap is `track_length_m`. Measured by the recording (the distance at which a
+    #: `link` begins) and written to `session.json` only when there is one, so a drive without links
+    #: has the file it always had. `core.session.lap_length_m` is how it is read.
+    lap_length_m: float = 0.0
 
 
 @dataclass(slots=True)

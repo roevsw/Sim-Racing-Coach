@@ -60,7 +60,7 @@ from typing import Any, Mapping, Sequence
 
 from analysis import timeloss
 from core import memory
-from core.session import read_json
+from core.session import lap_length_m, one_walk, read_json, stored_only, summary
 from laps import classify
 
 __all__ = [
@@ -261,7 +261,7 @@ class Session:
         observed length is the only one a recording has (§6: "the only length a recording carries is
         the one its own crossings measured").
         """
-        declared = _r(self.meta.get("track_length_m"), 3)
+        declared = _r(lap_length_m(self.meta), 3)
         if declared:
             return float(declared)
         return _r(max((trace.span_m for trace in self.traces.values()), default=0.0), 3) or 0.0
@@ -376,7 +376,7 @@ def load(folder: str | Path) -> Session:
     traces: dict[int, timeloss.LapTrace] = {}
     paths: dict[int, Path] = {}
     notes: list[str] = []
-    length = _r(meta.get("track_length_m"), 3) or 0.0
+    length = _r(lap_length_m(meta), 3) or 0.0
     lap_dir = folder / "laps"
     from laps import columns as _columns
 
@@ -1265,13 +1265,19 @@ def _declared_sectors(session: Session) -> bool:
 
 
 def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = None,
-                    track: str | None = None, car: str | None = None) -> Series:
-    """Best lap per **drive** for one track + car, oldest first — the driver's progress.
+                    track: str | None = None, car: str | None = None,
+                    layout: str | None = None) -> Series:
+    """Best lap per **drive** for one car, track and layout, oldest first — the driver's progress.
 
-    Sessions are found next to the given folder (`sessions/` itself when `sessions_dir` is given),
-    matched on `game`+`track`+`car`; only `session.json` is read for the siblings, never their lap
-    files, so scanning twenty sessions costs twenty small JSON reads.  A session whose best lap the
-    game invalidated contributes no point and is named in `notes`.
+    Sessions are found next to the given folder (`sessions/` itself when `sessions_dir` is given) and
+    matched on the three things laps are compared within (`laps.pb.identity`): a track's layouts are
+    different lengths, and their laps do not belong in one column.
+
+    Each drive's best lap is the one History shows (`core.session.summary`). `session.json`'s own list
+    is not that answer: on the rig's 155 drives the two named another best for 13, and a 196.168 s piece
+    of a 25 km lap was "the best lap" of the whole table. The answer is the stored one; a drive nothing
+    is stored for yet is answered as History answers it, and `meta["updating"]` counts those.  A drive
+    with no such lap contributes no point and is named in `notes`.
 
     One drive, one row: the driver recorded the same drive twice — natively and through SimHub, a
     minute apart — and the table counted it as two drives (rig G2b(7): "14:37 SimHub and 14:38
@@ -1283,7 +1289,7 @@ def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = Non
     # are in its `session.json`. `load(folder)` read every lap's trace to hand over two strings —
     # 2.7 s of the first Session tab of the 17-lap 16:03-2 drive, after every restart.
     own: dict[str, Any] = {}
-    if track is None or car is None or not track or not car:
+    if not track or not car or not layout:
         own_path = folder / "session.json"
         if own_path.exists():
             try:
@@ -1292,9 +1298,11 @@ def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = Non
                 own = {}
     track = track or own.get("track")
     car = car or own.get("car")
+    layout = layout or own.get("layout")
     base = Path(sessions_dir) if sessions_dir is not None else folder.parent
     points: list[dict[str, Any]] = []
     skipped: list[str] = []
+    drives: list[tuple[Path, Mapping[str, Any]]] = []
     for path in sorted(base.iterdir()) if base.is_dir() else []:
         if not path.is_dir() or path.name.startswith("."):
             continue
@@ -1305,34 +1313,41 @@ def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = Non
             meta = read_json(meta_path) or {}
         except (OSError, ValueError):
             continue
-        if (meta.get("track"), meta.get("car")) != (track, car):
-            continue
-        best = _best_from_meta(meta)
-        if best is None:
+        if (meta.get("track"), meta.get("car"), meta.get("layout")) == (track, car, layout):
+            drives.append((path, meta))
+    with stored_only("the progress table"), one_walk():
+        answers = [summary(path) for path, _meta in drives]
+    updating = sum(1 for answer in answers if answer.get("updating"))
+    for (path, meta), answer in zip(drives, answers):
+        best_s = _r(answer.get("best_lap_s"), 4)
+        if best_s is None:
             skipped.append(path.name)
             continue
+        rows_of = [row for row in answer.get("lap_details") or [] if row.get("type") != "link"]
+        best = next((row for row in rows_of if _r(row.get("time_s"), 4) == best_s), {})
         points.append({
             "session": path.name,
             "date_utc": meta.get("date_utc"),
             "started": _started_at(meta),
             "source": meta.get("source"),
-            "best_s": _r(best.get("time_s"), 4),
+            "best_s": best_s,
             "lap": int(best.get("number") or 0),
-            "laps": len(meta.get("laps") or []),
+            "laps": len(rows_of),
         })
     if not points:
         return _unavailable("progress", "Progress across sessions", "line",
-                            f"no session for {track} / {car} has a valid timed lap",
-                            track=track, car=car)
+                            f"no session for {track} / {layout} / {car} has a valid timed lap",
+                            track=track, car=car, layout=layout, updating=updating)
     rows, fold_notes = _one_row_per_drive(points)
     series = Series(
         id="progress", title="Progress across sessions", kind="line",
         x=_axis("session", None, [row["session"] for row in rows]),
-        meta={"track": track, "car": car, "sessions": len(rows), "recordings": len(points),
+        meta={"track": track, "car": car, "layout": layout, "updating": updating,
+              "sessions": len(rows), "recordings": len(points),
               "sources": sorted({str(point.get("source") or "unknown") for point in points}),
               "one_row_per_drive": True, "sessions_dir": str(base)},
-        notes=fold_notes + ([f"{len(skipped)} session(s) of this track and car have no valid timed "
-                             "lap: " + ", ".join(skipped)] if skipped else []),
+        notes=fold_notes + ([f"{len(skipped)} session(s) of this car, track and layout have no valid "
+                             "timed lap: " + ", ".join(skipped)] if skipped else []),
     )
     series.add("best lap", "s", [row["best_s"] for row in rows])
     series.add("laps driven", None, [row["laps"] for row in rows])
@@ -1452,27 +1467,6 @@ def _one_row_per_drive(points: list[dict[str, Any]]) -> tuple[list[dict[str, Any
                          f"{primary['session']} ({_source_of(primary) or 'unknown source'}) "
                          f"at {primary['best_s']:.3f} s{folded}")
     return out, notes
-
-
-#: A "lap" shorter than this fraction of the session's longest timed lap is not a lap. Measured:
-#: the 11:34 drive's lap 4 is 836 m of 25 389 m (25.3 s against 482.2 s) and `session.json` still
-#: calls it `"type": "timed", "valid": true`; without this rule it is the best lap of the session and
-#: the progress graph says the driver found 457 seconds in one afternoon.
-_SHORT_LAP_FRACTION = 0.5
-
-
-def _best_from_meta(meta: Mapping[str, Any]) -> dict | None:
-    """The fastest valid timed lap of a `session.json`, ignoring a truncated one."""
-    timed = [entry for entry in (meta.get("laps") or [])
-             if entry.get("type") == "timed" and _r(entry.get("time_s"), 4)]
-    if not timed:
-        return None
-    longest = max(float(entry["time_s"]) for entry in timed)
-    candidates = [entry for entry in timed if entry.get("valid")
-                  and float(entry["time_s"]) >= _SHORT_LAP_FRACTION * longest]
-    if not candidates:
-        return None
-    return min(candidates, key=lambda entry: float(entry["time_s"]))
 
 
 # ------------------------------------------------------------------------------------------------
