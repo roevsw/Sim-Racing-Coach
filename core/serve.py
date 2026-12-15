@@ -5150,6 +5150,24 @@ def storage() -> JSONResponse:
         return JSONResponse({"detail": f"disk use could not be read: {exc}"}, status_code=500)
 
 
+@app.post("/api/second-screen/open")
+def open_second_screen_window() -> JSONResponse:
+    """The footer's Second screen button: the live page as a window of its own
+    (`second_screen.open_app_window`; the button's script names the same path, `OPEN_APP_WINDOW_PATH`).
+    A POST, so only the app's own page on this PC can ask (`request_refusal`); it opens this run's own
+    live address and nothing the request names. Why it could not is said in words, never replaced by
+    something else."""
+    from core import second_screen
+
+    try:
+        opened = second_screen.open_app_window()
+    except second_screen.AppWindowRefused as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+    except OSError as exc:
+        return JSONResponse({"detail": f"the browser could not be started: {exc}"}, status_code=500)
+    return JSONResponse(opened, headers={"Cache-Control": "no-store"})
+
+
 def _storage_line() -> str:
     """History's last line: what the app's files take on the disk, filled in after the page is drawn.
 

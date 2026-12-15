@@ -29,7 +29,7 @@ the driver at the end (their decision); §3 says what there is to check.
 | --- | --- | --- |
 | **A. tablet / phone** | **0 new processes**, **1 new thread** (it sleeps in the selector until a packet arrives), a **684-byte** poll every 2 s | the small live page: lap, last, best, delta to the ideal, sector, recording light, and four more the driver can switch on |
 | **the live page** | 9.7 kB once, then one 2 s poll; never a heavy tab | six big numbers in one column, readable from a tablet at arm's length |
-| **E1. kiosk window on the rig** | 0 processes for the app; one browser window (the same cost as the tab the driver already keeps open) | the same page, chromeless, on a second monitor |
+| **E1. kiosk window on the rig** | no process that stays with the app: on the driver's click the app starts the browser once, with `--app=` (§6), and the window is the browser's (the same cost as the tab the driver already keeps open) | the same page, chromeless, on a second monitor |
 | **C. SimHub DDU** | nothing at all for Sim Coach — SimHub already runs | SimHub's telemetry widgets (fuel, temps, delta), on a real DDU or the same tablet |
 
 Measured on the development copy (Linux, one drive, a tablet-shaped poll), not on the rig — §8 is what the rig
@@ -110,6 +110,8 @@ GET  /setup.crt           the certificate as PEM, for `openssl` and Android's fi
 GET  /setup.cer           the same certificate as DER: the install prompt, and iPadOS's `.cer` (v0.3.34)
 GET  /setup.mobileconfig  an Apple profile that installs it as a root (v0.3.34)
 POST /forget              mints a new token: POST, this computer only, the token required (v0.3.31)
+POST /window              opens the live page in a window of its own on this PC: POST, this computer
+                          only, the token required (2026-12-15, §6)
 ```
 
 Everything else is a **404 with a sentence**. Any method other than GET or HEAD is a **405 with a
@@ -162,7 +164,7 @@ else — a public address, a documentation range, a multicast one, a host name, 
 reaches the compare. `192.168.1.5.evil.example` is not an address and is refused like any other.
 
 **The address and the QR.** `main()` prints the address a tablet can use, and the app's page footer
-carries two controls: **"Second screen"** (one click → a popup window with the live page, E1) and
+carries two controls: **"Second screen"** (one click → an app window with the live page, E1, §6) and
 **"second screen <address>"**, a `<details>` that opens to the **QR code itself** — drawn as one SVG
 `<path>`, no dependency, no font, no image, and drawn once per **address** (3.8 ms) rather than on every
 page, so a machine that changes network cannot keep showing the symbol of an address it has left. The
@@ -421,11 +423,12 @@ setting. The token is in the address on purpose (a QR code has to carry it); any
 network who has the pairing page has it, and that is the trust boundary — the driver's final
 security check is about the home network, not about this route table.
 
-**The one exception is `POST /forget`** (§1): it replaces the token and answers with the pairing page.
-It cannot do anything else, it answers only this computer, it needs the token, and it is a POST. The
-test that walks every POST route of `core.serve.app` still passes unchanged, and a second test now
-asserts the shape of this one: GET/HEAD/PUT/DELETE → 405 with `Allow: POST`, a tablet's POST → 403, a
-wrong token → 401.
+**The two exceptions are `POST /forget` and `POST /window`.** `/forget` (§1) replaces the token and
+answers with the pairing page. `/window` (§6, 2026-12-15) opens the listener's own `127.0.0.1` live page
+in a window of its own on this PC, or brings that window forward. Neither can do anything else; each
+answers only this computer, needs the token, and is a POST. The test that walks every POST route of
+`core.serve.app` still passes unchanged, and a test for each asserts its shape: GET/HEAD/PUT/DELETE →
+405 with `Allow: POST`, a tablet's POST → 403, a wrong token → 401.
 
 ## 4. The small live page
 
@@ -492,11 +495,35 @@ synthetic one.
 
 ## 6. E1 — a kiosk window on the rig's second monitor
 
-**From the app:** the page footer's **"Second screen"** button opens
-`window.open(<live address>, 'simcoach-second-screen', 'popup,width=520,height=1024')` — a popup window
-with no toolbar, sized for a phone, which Windows remembers on the monitor the driver drags it to. It is
-one click, it is a user gesture, so no browser blocks it; if one ever does, the pairing-page link beside
-it opens the live page in a tab.
+**From the app:** the page footer's **"Second screen"** button posts to `/api/second-screen/open`, and
+the app starts Chrome (or Edge, when Chrome is not installed) with
+`--app=<live address> --window-size=520,1024` — an **app window**: a window of its own, apart from the
+app's, with no tab strip and no address bar, sized for a phone, which can be moved to any monitor. It is
+the driver's own browser and profile, so a certificate already trusted there stays trusted. A live window
+that is already open is brought to the front instead of a second one opening, and a new one is given its
+size when it appears: a browser that is already running ignored `--window-size` (measured on the rig:
+1705 × 1372) and did not remember a size set from outside. "In front" is asked of Windows afterwards
+(`GetForegroundWindow`); when Windows did not bring the window forward, the control says so and names the
+taskbar. The app knows its live window by its title, `Sim Coach · live` with no browser name after it, so
+it cannot tell which listener a window belongs to: with two apps on one PC (the native window and the
+SimHub one), a click in one while the other's live window is open brings that window forward. The route is a POST, so only the app's own
+page on this PC can ask (`request_refusal`), and it opens this run's own `127.0.0.1` live address, never
+an address the request names. When it cannot — the second screen is not running, or neither browser is
+installed — the reason is said beside the button and nothing opens in its place.
+
+**From the pairing page, on this PC:** a click on an address, on the **small live page** link or on
+**Open a kiosk window** opens the same app window. This is the way the rig's driver opened the second
+screen — the footer's fold-out, the pairing page, the address — and the address was a plain link, so the
+live page became one more tab of the browser window the app is in. For a loopback peer the page marks
+those links and its script posts to the listener's `/window` instead: the second of the listener's two
+routes that are not a read (§3), with the same three locks as `/forget` — a POST, from this machine, with the
+token — and it can only start this PC's browser on the listener's own `127.0.0.1` live address. A refusal
+is said on the page, and nothing opens in its place.
+
+**From the pairing page, on a tablet or a phone:** the addresses are plain links, which is right there.
+The **Open a kiosk window** button opens
+`window.open(<live address>, '_blank', 'popup,width=520,height=1024')`; the target is `'_blank'` and not
+a name, because a named target is reused wherever the browser finds that name.
 
 **A truly chromeless kiosk** (Edge's app mode — no address bar, no tabs):
 

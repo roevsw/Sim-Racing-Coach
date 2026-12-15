@@ -236,7 +236,14 @@ SPAWNS: dict[str, str] = {
     # command in `docs/reference/second-screen-and-ddu.md`, run when the driver asks for a secure
     # context — and it is spawned with `no_window.CONSOLE_HIDDEN` (`CREATE_NO_WINDOW`) so that running
     # it while AMS2 is up cannot put a console window in front of the game.
-    "core/second_screen.py": "by-hand — `make_certificate` runs `openssl` to mint the certificate the "
-                             "https listener finds; nothing in the app calls it, and it carries "
-                             "`no_window.CONSOLE_HIDDEN` so it cannot show a console window",
+    # 2026-12-15: the footer's Second screen button and the pairing page on this PC. The driver asked
+    # for the live page as a window of its own (it had opened as a tab, from the pairing page's address
+    # link), so the app starts the browser with `--app=<live address>`. Like the page at start-up, it
+    # takes the focus on purpose and only on a person's act: the driver's click on the app's own page
+    # or on the pairing page on this PC, never a request path of the recorder, the warm-up or a worker.
+    "core/second_screen.py": "browser — `open_app_window` starts Chrome or Edge with `--app=` on the "
+                             "driver's click of the footer's Second screen button or of the pairing "
+                             "page on this PC, detached from the app's console; by-hand — `make_certificate` runs `openssl` to mint the "
+                             "certificate the https listener finds; nothing in the app calls it, and "
+                             "it carries `no_window.CONSOLE_HIDDEN` so it cannot show a console window",
 }

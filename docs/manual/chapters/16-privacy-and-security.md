@@ -76,7 +76,7 @@ own:
 | read-only | every address it answers is a read. There is no address that deletes a lap, imports a zip or ends a session |
 | paired | every address needs the token: a 24-character code that is in the address and in the QR code. Without it the answer is a 401 and a sentence saying where the code is |
 | private networks only | a request from an address outside the private ranges (10/8, 172.16/12, 192.168/16, link-local) — the internet, a router forwarding the port — is refused with a 403 that names the address and the rule |
-| one control, on this PC | **forget all devices** is the only thing that writes: it replaces the token, and it answers this PC only. A tablet that sends it is refused |
+| two controls, on this PC | only two things are not a read, and both answer this PC only: **forget all devices** replaces the token, and a click on the pairing page's address or kiosk button opens the live page in a window of its own on this PC. A tablet that sends either is refused |
 | https once a certificate is made | with a certificate the second screen is served over https; until then it is plain http on your home network. https is the one to aim for — chapter 11 says how |
 
 The token is a secret in a small way, and it is treated like one. It is kept in

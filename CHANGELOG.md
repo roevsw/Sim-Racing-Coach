@@ -84,6 +84,19 @@ before it`) and in the answer's `health` block (`build_error`, beside the new `b
 again after 30 s. On the rig's next drive the plan took 4.3 s to build and no stall longer than 5 s was
 logged.
 
+**The second screen opens in a window of its own on this PC.** The footer's **Second screen** button, and
+on this PC the pairing page's address, its **small live page** link and **Open a kiosk window**, open the
+live page as an app window of Chrome (or Edge): no tabs, no address bar, 520 × 1024, apart from the
+window the app is in, to be moved to another monitor. The address on the pairing page was a plain link,
+so the live page became one more tab. A live window that is already open is brought to the front and no
+second one opens, and a window that cannot be opened, or that Windows did not bring forward, is said
+beside the control. The pairing page asks through the listener's second route that is not a read,
+`POST /window`, with the locks of `/forget`: a POST, from this PC, with the token; the footer asks the
+app (`POST /api/second-screen/open`, the app's own page only). Each opens this run's own `127.0.0.1`
+live page and nothing a request names. On a tablet or a phone the addresses stay plain links. Two apps
+on one PC (the native window and the SimHub one) give their live pages one title, so a click in one
+while the other's live window is open brings that window forward.
+
 ## 0.4.1 — the overlay the driver asked for: no plates, the pits, a map and a ghost
 
 *Version note: 0.4.1 follows 0.4.0 and carries the six fixes the rig made to it. The recording is

@@ -107,11 +107,12 @@ The app's own page is at the address the console prints. The addresses below the
 | `/api/live/state` | The recorder's state as a short document, including the sentence that goes with an error code |
 | `/api/health` | `ok`, `app_version`, `contract_version`, `format_version`, `uptime_s` |
 | `/api/session/end` | The answer to **End session** (POST only) |
+| `/api/second-screen/open` | The answer to the footer's **Second screen** button: the live page in a window of its own on this PC (POST only, chapter 11) |
 | `/api/storage` | What the drives, the store and the exports take on the disk, and what is free: the last line of History. Read-only |
 | `/api/overlay/state` | The overlay's values, read by the overlay plugin in SimHub. Read-only (chapter 12) |
 | `/api/overlay/settings` | Which lap the overlay's gap is measured against: read with GET, saved by the page's **Save** with POST |
 
-The second screen answers only these: the pairing page `/` and `/pair`, the live page `/live`, `/api/live/state`, `/api/second-screen`, the clip `/wake.mp4`, and — only when there is a certificate — `/setup.crt`, `/setup.cer` and `/setup.mobileconfig`; and `/forget`, the **forget all devices** button, which takes a POST from this PC only. Everything else answers `the second screen has no <path>. It serves the pairing page, /live, /api/live/state, /api/second-screen and /wake.mp4, and nothing else.`.
+The second screen answers only these: the pairing page `/` and `/pair`, the live page `/live`, `/api/live/state`, `/api/second-screen`, the clip `/wake.mp4`, and — only when there is a certificate — `/setup.crt`, `/setup.cer` and `/setup.mobileconfig`; and `/forget`, the **forget all devices** button, and `/window`, which opens the live page in a window of its own on this PC — each takes a POST from this PC only. Everything else answers `the second screen has no <path>. It serves the pairing page, /live, /api/live/state, /api/second-screen and /wake.mp4, and nothing else.`.
 
 ## File names
 

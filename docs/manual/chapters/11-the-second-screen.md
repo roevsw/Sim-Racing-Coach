@@ -253,9 +253,20 @@ screen** box tells you which hold the device really has.
 ## A kiosk window on a second monitor
 
 The simplest second screen is the monitor you already own. The footer's **Second screen** button
-opens the live page in a small pop-up window of its own on this PC, from `127.0.0.1`, 520 by 1024
-pixels. Drag it onto the second monitor; the monitor has to extend the Windows desktop, not mirror
-it.
+opens the live page in a window of its own on this PC, from `127.0.0.1`, 520 by 1024 pixels: Chrome
+(or Edge, when Chrome is not installed) opens it as an app window, with no tabs and no address bar,
+apart from the window the app is in. Drag it onto the second monitor; the monitor has to extend the
+Windows desktop, not mirror it. If the window cannot be opened, the reason appears beside the button.
+
+The pairing page does the same when it is open on this PC: a click on the address, on the **small
+live page** link or on **Open a kiosk window** opens that window, not a tab. A second click, from
+either place, brings the open window to the front and does not open another; if Windows does not
+bring it forward, the page says so, and the window is on the taskbar as **Sim Coach · live**. On a
+tablet or a phone the address is an ordinary link.
+
+If you run two Sim Coach windows on one PC (chapter 3), their live pages carry the same title, and
+the app knows its live window by that title. While one's live window is open, a click in the other
+brings that window forward and opens none of its own. Close the open one first to get the other's.
 
 The pairing page also names another way to open the same window: `msedge --app=<address>`. Use the
 address the pairing page shows on this PC, the `127.0.0.1` one, and add `&hide=` and the boxes to

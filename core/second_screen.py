@@ -1,4 +1,4 @@
-"""The second screen: a read-only, GET-only listener for a tablet, a phone or a kiosk window.
+"""The second screen: a read-only listener for a tablet, a phone or a kiosk window.
 
 The driver's item 7 (2026-12-07) approved `docs/reference/second-screen-and-ddu.md` and asked for all
 the ways built. This module is **A**: the app's own process answers a second port, carrying a page
@@ -11,21 +11,25 @@ in `epoll_wait`/`select` until a packet arrives; nothing is spawned, nothing is 
 recorder's own threads are untouched. Measured on this machine (one drive, one tablet-shaped poll):
 the thread is **1**, the poll costs **< 1 ms of CPU** and **under 1 kB** on the wire, and connecting a
 second device adds no thread at all. The rig's measurement steps are in the reference document.
+The one program it ever starts is the driver's own browser, on the driver's click on this PC
+(`open_app_window`, 2026-12-15, below): never for a poll, a page or a tablet.
 
 **What it can do, and what it cannot.** The route table is written out below by hand — `/`, `/pair`,
-`/live`, `/api/live/state`, `/api/second-screen`, `/wake.mp4` and a favicon — and every one of them but
-one is a **read**. There is no route that deletes a lap, imports a zip or ends a session, and there
+`/live`, `/api/live/state`, `/api/second-screen`, `/wake.mp4` and a favicon — and every one of them is
+a **read**; the two routes that are not are named next. There is no route that deletes a lap, imports a zip or ends a session, and there
 cannot be: those are POSTs of `core.serve.app`, and this listener never sees that app object. A method
 that is not GET or HEAD is answered **405 with a sentence**, not with the app's table, so the refusal
 says what happened. `tests/test_second_screen.py` walks every POST route of `core.serve.app` and proves
 this listener does not answer it.
 
-**The one write (v0.3.31, the driver's item 2c).** The token is kept on disk now, so a paired device
-survives a restart — which means something has to be able to *stop* using it. `POST /forget` mints a new
-token: it is POST (a prefetch, a link or an `<img>` cannot send it), it answers **loopback peers only**
-(the control is on the driver's own PC, not on a tablet), and it needs the current token like every other
-route. That is the whole of the write surface, and the sentence on the refusal route still holds for
-reads. Why keeping the token is safe at all: the listener is private-peers-only (the peer rule, not the
+**The two routes that are not a read.** The first (v0.3.31, the driver's item 2c): the token is kept on
+disk now, so a paired device survives a restart — which means something has to be able to *stop* using
+it. `POST /forget` mints a new token: it is POST (a prefetch, a link or an `<img>` cannot send it), it
+answers **loopback peers only** (the control is on the driver's own PC, not on a tablet), and it needs
+the current token like every other route. The second (2026-12-15): `POST /window` opens this listener's
+own `127.0.0.1` live page in a window of its own on this PC, with the same three locks; it writes
+nothing, and what it starts is fixed (`open_app_window`). Those two are the whole of it, and the
+sentence on the refusal route still holds for reads. Why keeping the token is safe at all: the listener is private-peers-only (the peer rule, not the
 token, is what keeps the internet out — the rig's `python.exe` is Allow on the Public profile and a
 public address still gets a 403), it never writes anything but that token, and the token file is
 `0600` where the platform has file modes, inside the install's own `.cache`.
@@ -928,9 +932,10 @@ def _text_page(title: str, sentence: str, *, status: int) -> Response:
     return Response(status, body.encode("utf-8"))
 
 
-#: The only routes this listener has, and every one of them **reads**. A route that writes cannot be
-#: added here without the sentence above being false, and `tests/test_second_screen.py` walks the app's
-#: own POST routes to prove none of them is reachable. `/wake.mp4` is the NoSleep clip ("Keep the screen
+#: The routes this listener answers with GET and HEAD, and every one of them **reads** (the two that are
+#: not a read are `WRITE_ROUTES`, below). A route that writes cannot be added here without that sentence
+#: being false, and `tests/test_second_screen.py` walks the app's own POST routes to prove none of them
+#: is reachable. `/wake.mp4` is the NoSleep clip ("Keep the screen
 #: on", v0.3.31): constant bytes, so it is a read like the rest.
 ROUTES: dict[str, str] = {
     "/": "pairing",
@@ -955,13 +960,24 @@ ROUTES: dict[str, str] = {
     "/setup.mobileconfig": "certificate_profile",
 }
 
-#: The one route that is not a read, and the three things it requires: POST (so no link, prefetch or
-#: `<img>` can send it), a **loopback** peer (so a tablet cannot send it either) and the current token.
-#: It is how the driver stops trusting a device that has the token, now that the token outlives a
-#: restart (v0.3.31 item 2c).
-WRITE_ROUTES: dict[str, str] = {"/forget": "forget"}
+#: The two routes that are not a read, and the three things each requires: POST (so no link, prefetch
+#: or `<img>` can send it), a **loopback** peer (so a tablet cannot send it either) and the current token.
+#: `/forget` is how the driver stops trusting a device that has the token, now that the token outlives a
+#: restart (v0.3.31 item 2c). `/window` (rig 2026-12-15) opens the live page in a window of its own on
+#: this PC: the driver opened the second screen from the pairing page's address link, which is a plain
+#: link and so became one more tab of the browser window the app is in.
+WRITE_ROUTES: dict[str, str] = {"/forget": "forget", "/window": "window"}
 
-#: What a GET of the one write route is answered with: a 405 that says what to do instead.
+#: What a GET of `/window` is answered with, and what a tablet's POST to it is answered with.
+WINDOW_NEEDS_POST = (
+    "opening the live page in a window of its own starts the browser on this PC, so it is a POST and "
+    "never a GET: a link, a bookmark or an <img> must not be able to do it. Click the address or the "
+    "“Open a kiosk window” button on the pairing page on this PC.\n")
+WINDOW_IS_LOCAL = (
+    "opening a window is a control on this computer, not on a device: {peer} is not this machine, so "
+    "nothing was opened. On a tablet or a phone, open the address itself.\n")
+
+#: What a GET of `/forget` is answered with: a 405 that says what to do instead.
 FORGET_NEEDS_POST = (
     "forgetting the paired devices mints a new token, so it is a POST and never a GET: a link, a "
     "bookmark or an <img> that could rotate the token would lock the driver out by accident. Press the "
@@ -2078,20 +2094,34 @@ class SecondScreen:
         params = parse_qs(query, keep_blank_values=True)
         given = (params.get("t") or [""])[0]
         if path in WRITE_ROUTES:
-            # The one write, and the three things it takes: POST, this machine, and the token. The order
-            # is the order of the sentences: a GET is told what to do instead, a tablet is told the
-            # control is not on the tablet, and only a request that is both is asked for the token.
+            # The two writes, and the three things each takes: POST, this machine, and the token. The
+            # order is the order of the sentences: a GET is told what to do instead, a tablet is told
+            # the control is not on the tablet, and only a request that is both is asked for the token.
+            window = WRITE_ROUTES[path] == "window"
             if method != "POST":
-                return Response(405, FORGET_NEEDS_POST.encode("utf-8"), "text/plain",
+                needs_post = WINDOW_NEEDS_POST if window else FORGET_NEEDS_POST
+                return Response(405, needs_post.encode("utf-8"), "text/plain",
                                 extra=(("Allow", "POST"),))
             if not is_loopback_peer(peer):
-                return Response(403, FORGET_IS_LOCAL.format(peer=peer or "an unknown peer")
+                is_local = WINDOW_IS_LOCAL if window else FORGET_IS_LOCAL
+                return Response(403, is_local.format(peer=peer or "an unknown peer")
                                 .encode("utf-8"), "text/plain")
             if not secrets.compare_digest(str(given), self.token):
                 return _text_page("second screen",
                                   "this address needs the token the app printed and showed as a QR "
                                   "code (the address ends in ?t=…). Open the app's own page, and open "
                                   "\"second screen\" in its footer: the code is there.", status=401)
+            if window:
+                # this run's own live page on 127.0.0.1, in a window of its own; nothing the request
+                # names is opened, and why it could not is the whole answer
+                try:
+                    opened = self.open_window()
+                except AppWindowRefused as exc:
+                    return Response(409, f"{exc}\n".encode("utf-8"), "text/plain")
+                except OSError as exc:
+                    return Response(500, f"the browser could not be started: {exc}\n".encode("utf-8"),
+                                    "text/plain")
+                return Response(200, json.dumps(opened).encode("utf-8"), "application/json")
             self.forget_devices()
             return Response(200, self.pairing_html(peer=peer, forgotten=True).encode("utf-8"))
         if method not in ("GET", "HEAD"):
@@ -2167,13 +2197,22 @@ class SecondScreen:
         self.note_hold((params.get("hold") or [""])[0], peer=peer)
         return Response(200, json.dumps(self.state_payload()).encode("utf-8"), "application/json")
 
+    def open_window(self) -> dict:
+        """This listener's live page in a window of its own on this PC (`open_app_window`).
+
+        The second of the two writes (`WRITE_ROUTES`), and the same three locks as the first: a POST,
+        from this machine, with the token. What it can do is fixed: start this PC's own browser on this
+        listener's own `127.0.0.1` live address, or bring that window forward when it is already open.
+        """
+        return open_app_window(screen=self)
+
     def forget_devices(self) -> str:
         """Mint a new token, write it to disk and hand it back: every paired device must pair again.
 
         Why this is safe for a listener that is read-only and private-peers-only: the token is the only
         thing a paired device holds, the listener still refuses every peer outside the private ranges
-        (so a token that leaks off the LAN is worth nothing), and the one write inside the listener is
-        this method. What it costs: the address the driver has open in a kiosk window or a bookmark stops
+        (so a token that leaks off the LAN is worth nothing), and the one thing the listener ever writes
+        to disk is this token. What it costs: the address the driver has open in a kiosk window or a bookmark stops
         working until it is reloaded from the app's own footer, and any device that was paired must scan
         the code again. That is the point of it, and it is why it is a button and not a schedule.
         """
@@ -2223,10 +2262,18 @@ class SecondScreen:
         addresses = local_addresses(fresh=fresh)
         live_local = self.urls("127.0.0.1")["live"]
         pair = self.urls("127.0.0.1")["pair"]
+        #: **On this PC a click on the live page's address opens a window of its own** (rig 2026-12-15).
+        #: The driver opened the second screen from here: the footer's fold-out, this page, the address.
+        #: The address was a plain link, so the live page became one more tab of the browser window the
+        #: app is in, when what was wanted was a window that can be moved to another monitor. For this
+        #: machine the links below are marked, and the page's script sends them to `/window` instead;
+        #: on a tablet or a phone they stay plain links, which is right there.
+        local = is_loopback_peer(peer)
+        own = ' class="ownwindow"' if local else ""
         cards = []
         for address in addresses:
             live = self.urls(address)["live"]
-            cards.append(f'<p class="address"><a href="{html.escape(live, quote=True)}">'
+            cards.append(f'<p class="address"><a{own} href="{html.escape(live, quote=True)}">'
                          f'{html.escape(live)}</a></p>'
                          f'<div class="qr">{qr_svg(live)}</div>')
         if not cards:
@@ -2296,6 +2343,42 @@ The address, the code and every control here are read-only from a device.</p>"""
                 '<code>key.pem</code> \u2014 valid for 825 days, for <code>simcoach.local</code> and this '
                 'PC\u2019s own address \u2014 and then this page grows a one-tap way to trust it on each '
                 'device, and the addresses above become https.</p>')
+        if local:
+            own_note = ('<p class="note">On this PC, a click on the address, on the small live page link '
+                        'or on the kiosk button opens the live page in a window of its own, apart from '
+                        'this one, which can be moved to another monitor. '
+                        '<strong id="windowsaid" role="status"></strong></p>')
+            open_script = """
+  var said = document.getElementById('windowsaid');
+  function ownWindow(event) {
+    if (event) event.preventDefault();
+    if (said) said.textContent = '';
+    fetch('/window?t=' + encodeURIComponent(token), {method: 'POST', cache: 'no-store'})
+      .then(function (answer) {
+        if (answer.ok) return null;
+        return answer.text().then(function (why) {
+          // the refusals of this route are one plain sentence; anything else is named by its status
+          var plain = why && why.charAt(0) !== '<';
+          throw new Error(plain ? why : ('the second screen answered ' + answer.status));
+        });
+      })
+      .catch(function (error) {
+        if (said) said.textContent = 'No window was opened: ' + error.message;
+      });
+  }
+  var links = document.querySelectorAll('a.ownwindow');
+  for (var i = 0; i < links.length; i++) links[i].addEventListener('click', ownWindow);
+  var button = document.getElementById('kiosk');
+  if (button) button.addEventListener('click', ownWindow);"""
+        else:
+            own_note = ""
+            open_script = """
+  var button = document.getElementById('kiosk');""" + OPEN_WINDOW_SCRIPT + """
+  if (button) {
+    button.addEventListener('click', function () {
+      openSecondScreen(button.getAttribute('data-url'));
+    });
+  }"""
         return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2319,7 +2402,8 @@ restart.</p>
 {banner}
 {keep}
 <p>Point the tablet's or phone's camera at the code, or open the address below. Both carry this
-run's token, and both open the <a href="{html.escape(live_local, quote=True)}">small live page</a>.</p>
+run's token, and both open the <a{own} href="{html.escape(live_local, quote=True)}">small live page</a>.</p>
+{own_note}
 {''.join(cards)}
 <p><button id="kiosk" data-url="{html.escape(live_local, quote=True)}">Open a kiosk window</button>
 <span class="note">— for the second monitor on the rig; the same window can be opened as
@@ -2328,9 +2412,10 @@ run's token, and both open the <a href="{html.escape(live_local, quote=True)}">s
 <p class="note">What this exposes: the numbers the small page draws — the lap, last, best, the delta to
 your ideal, the sector, speed, and whether the recorder is writing. What it does not: there is no
 address here that deletes a lap, imports a zip or ends a session — those are POSTs of the app's own
-window, and this listener answers GET and HEAD only. The one exception is the forget button above: it
-is a POST, it answers this computer only, and all it does is replace the token. Peers outside your
-private network are refused, and every address needs the token above.</p>
+window, and this listener answers GET and HEAD only. There are two exceptions, both POSTs that answer
+this computer only: the forget button above, and all it does is replace the token; and opening the
+live page in a window of its own on this PC, and all it does is start this PC's browser on the address
+above. Peers outside your private network are refused, and every address needs the token above.</p>
 <script>
 (function () {{
   // "notice a new address without a restart": this page is where the driver looks when an address is
@@ -2349,13 +2434,7 @@ private network are refused, and every address needs the token above.</p>
     setTimeout(again, 10000);
   }}
   setTimeout(again, 10000);
-  var button = document.getElementById('kiosk');
-  if (button) {{
-    button.addEventListener('click', function () {{
-      window.open(button.getAttribute('data-url'), 'simcoach-second-screen',
-                  'popup,width=520,height=1024');
-    }});
-  }}
+{open_script}
 }})();
 </script>
 </body></html>"""
@@ -2451,7 +2530,7 @@ def chrome() -> str:
     pair = html.escape(screen.urls("127.0.0.1")["pair"], quote=True)
     button = (f' · <button id="secondscreen" data-url="{live}"'
               ' title="a read-only live page on a second screen: a tablet, a phone or a DDU">'
-              'Second screen</button>')
+              'Second screen</button><span id="secondscreensaid" role="status"></span>')
     tablet = screen.tablet_address()
     if tablet is None:
         sentence = html.escape(no_tablet_address_sentence())
@@ -2483,18 +2562,250 @@ def chrome() -> str:
             '</details>')
 
 
+#: **The kiosk button's popup, for a device that is not this PC** (2026-12-15). A *named* target
+#: (`'simcoach-second-screen'`, as it was) is reused by the browser wherever that name lives: once a tab
+#: carries it, every later click loads the live page into that tab, and the size asked for is ignored —
+#: reproduced in Chrome 158 with a throw-away profile. `'_blank'` never names a tab, so the size makes it
+#: a popup; the window opened by this page is remembered, and a second click brings it to the front
+#: instead of opening another. On this PC neither the footer button nor the pairing page uses this:
+#: both ask for an app window (`open_app_window`).
+OPEN_WINDOW_SCRIPT = """
+  var opened = null;
+  function openSecondScreen(url) {
+    if (opened && !opened.closed) { opened.focus(); return; }
+    opened = window.open(url, '_blank', 'popup,width=520,height=1024');
+  }"""
+
+#: Where the footer button asks the app to open the live page as a window of its own.
+OPEN_APP_WINDOW_PATH = "/api/second-screen/open"
+
+
 def chrome_script() -> str:
-    """The one click. `window.open` from a click is a user gesture, so no browser blocks it; if one
-    does, the pairing page linked beside it opens the live page in a tab."""
+    """The one click: the app opens the live page as an app window of its own (`open_app_window`).
+
+    A refusal is said beside the button, in the app's words; nothing opens in its place.
+    """
     if _current is None:
         return ""
     return """
 (function () {
   var button = document.getElementById('secondscreen');
   if (!button) return;
+  var said = document.getElementById('secondscreensaid');
   button.addEventListener('click', function () {
-    window.open(button.getAttribute('data-url'), 'simcoach-second-screen',
-                'popup,width=520,height=1024');
+    if (said) said.textContent = '';
+    fetch('""" + OPEN_APP_WINDOW_PATH + """', {method: 'POST', cache: 'no-store'})
+      .then(function (answer) {
+        if (answer.ok) return null;
+        return answer.json().then(function (body) {
+          throw new Error((body && body.detail) || ('the app answered ' + answer.status));
+        }, function () {
+          throw new Error('the app answered ' + answer.status);
+        });
+      })
+      .catch(function (error) {
+        if (said) said.textContent = ' ' + error.message;
+      });
   });
 })();
 """
+
+
+#: The browsers that can open a page as an app window (`--app=<address>`: a window of its own, with no
+#: tabs and no address bar), in the order they are looked for.
+APP_WINDOW_BROWSERS = ("chrome.exe", "msedge.exe")
+#: The size asked for: a phone's shape, the same as the pairing page's popup.
+APP_WINDOW_SIZE = (520, 1024)
+#: Windows' own process flags, by number so this module imports on any platform: no console, and its
+#: own process group, so the browser is not tied to the app's console.
+_DETACHED_PROCESS = 0x00000008
+_CREATE_NEW_PROCESS_GROUP = 0x00000200
+
+
+class AppWindowRefused(Exception):
+    """The live page could not be opened as a window of its own; the message says why, for the page."""
+
+
+#: The live page's own `<title>` (`live_page`), which is the whole title of its app window: a tab of an
+#: ordinary browser window carries the browser's name after it (`… - Google Chrome`), an app window does
+#: not. That is how the app tells its own live window from a tab showing the same page.
+#: **What the title cannot tell:** which listener a live window belongs to. Two apps running on one PC
+#: (the native window and the SimHub one) give their live pages the same title, so a click in one, while
+#: the other's live window is open, brings that window forward and opens none of its own.
+LIVE_PAGE_TITLE = "Sim Coach · live"
+#: The window class of Chrome's and Edge's top-level windows (both are Chromium).
+_BROWSER_WINDOW_CLASS = "Chrome_WidgetWin_1"
+#: How long the app watches for the new window to give it its size. On the rig, with the browser
+#: already running, the window was there and sized when it was looked for 3 s after the click; how much
+#: sooner was not measured, and a browser that has to start first was not measured either.
+APP_WINDOW_WAIT_S = 10.0
+_SW_MINIMIZE, _SW_RESTORE = 6, 9
+_SWP_NOMOVE, _SWP_NOZORDER, _SWP_NOACTIVATE = 0x0002, 0x0004, 0x0010
+
+
+def _user32() -> tuple[Any, Any]:
+    """user32 with every call this module makes declared (`docs/reference/win32-audit.md`, row 28)."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    declared = {
+        "EnumWindows": ([each, wintypes.LPARAM], wintypes.BOOL),
+        "IsWindowVisible": ([wintypes.HWND], wintypes.BOOL),
+        "GetWindowTextW": ([wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+        "GetClassNameW": ([wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+        "IsIconic": ([wintypes.HWND], wintypes.BOOL),
+        "ShowWindow": ([wintypes.HWND, ctypes.c_int], wintypes.BOOL),
+        "SetForegroundWindow": ([wintypes.HWND], wintypes.BOOL),
+        "GetForegroundWindow": ([], wintypes.HWND),
+        "SetWindowPos": ([wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                          ctypes.c_int, wintypes.UINT], wintypes.BOOL),
+    }
+    for name, (argtypes, restype) in declared.items():
+        function = getattr(user32, name)
+        function.argtypes, function.restype = argtypes, restype
+    return user32, each
+
+
+def live_app_windows() -> list[int]:
+    """The visible app windows showing the live page (their handles), newest first as Windows lists them."""
+    if os.name != "nt":
+        return []
+    import ctypes
+
+    user32, each = _user32()
+    found: list[int] = []
+
+    def visit(hwnd, _param):
+        if user32.IsWindowVisible(hwnd):
+            title = ctypes.create_unicode_buffer(256)
+            kind = ctypes.create_unicode_buffer(64)
+            user32.GetWindowTextW(hwnd, title, 256)
+            user32.GetClassNameW(hwnd, kind, 64)
+            if title.value == LIVE_PAGE_TITLE and kind.value == _BROWSER_WINDOW_CLASS:
+                found.append(int(hwnd))
+        return True
+
+    user32.EnumWindows(each(visit), 0)
+    return found
+
+
+def bring_forward(hwnd: int) -> bool:
+    """Show an open live window again, in front, and say whether it **is** in front afterwards.
+
+    Windows lets a background process take the foreground only in some cases, so when it refuses, the
+    window is minimised and restored, which shows it. The answer is asked of Windows
+    (`GetForegroundWindow`), not assumed from the calls having been made: a click that changed nothing
+    on screen must not be answered as if it had.
+    """
+    user32, _each = _user32()
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, _SW_RESTORE)
+    if not user32.SetForegroundWindow(hwnd):
+        user32.ShowWindow(hwnd, _SW_MINIMIZE)
+        user32.ShowWindow(hwnd, _SW_RESTORE)
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline:
+        if int(user32.GetForegroundWindow() or 0) == int(hwnd):
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def _size_the_new_window(before: set[int], *, wait_s: float = APP_WINDOW_WAIT_S) -> None:
+    """Give the app window its size when it appears. A browser that is already running ignores
+    `--window-size` and opens the window at its own size (measured: 1705 × 1372 on the rig), and it does
+    not remember a size set from outside either, so the app sets it each time it opens one."""
+    width, height = APP_WINDOW_SIZE
+    deadline = time.monotonic() + wait_s
+    while time.monotonic() < deadline:
+        new = [hwnd for hwnd in live_app_windows() if hwnd not in before]
+        if new:
+            import ctypes
+
+            user32, _each = _user32()
+            for hwnd in new:
+                if not user32.SetWindowPos(hwnd, None, 0, 0, width, height,
+                                           _SWP_NOMOVE | _SWP_NOZORDER | _SWP_NOACTIVATE):
+                    print(f"[Sim Coach] second screen: Windows did not set the live window's size "
+                          f"(error {ctypes.get_last_error()}), so it keeps the browser's own")
+            return
+        time.sleep(0.1)
+    print(f"[Sim Coach] second screen: no live window appeared within {wait_s:.0f} s of starting the "
+          "browser, so its size was left to the browser")
+
+
+def app_window_browser() -> str | None:
+    """Chrome's or Edge's path as Windows registers it (`App Paths`), or `None` when neither is there."""
+    if os.name != "nt":
+        return None
+    import winreg
+
+    for program in APP_WINDOW_BROWSERS:
+        for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(root, "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\"
+                                    + program) as key:
+                    path = str(winreg.QueryValue(key, None)).strip().strip('"')
+            except OSError:
+                continue
+            if path and Path(path).is_file():
+                return path
+    return None
+
+
+def open_app_window(*, screen: "SecondScreen | None" = None, browser: str | None = None,
+                    popen: Callable[..., Any] | None = None,
+                    windows: Callable[[], list[int]] = live_app_windows,
+                    forward: Callable[[int], bool] = bring_forward,
+                    size_later: Callable[[set[int]], None] | None = None) -> dict:
+    """Open this run's live page in an **app window of its own** (rig 2026-12-15).
+
+    The driver asked for the second screen as an independent window, moved apart from the app's. What
+    the driver had was a tab: the live page opened from the pairing page's address link, a plain link,
+    beside the other tabs of the browser window the app is in. An app window is the browser started
+    with `--app=<address>`: a window of its own, with no tab strip and no address bar — the driver saw
+    one and chose it. It runs on the driver's click only, opens this run's own live address
+    on 127.0.0.1 and nothing a request names, and is the driver's own browser and profile, so a
+    certificate already trusted there stays trusted. `AppWindowRefused` says why when it cannot.
+
+    A live window that is already open is **brought to the front** instead of a second one opening
+    (measured: each start of the browser opened one more). A new one is given its size when it appears
+    (`_size_the_new_window`), on a thread of its own so the click is answered at once.
+
+    Two controls ask for it, and both do exactly this: the app's footer button (`core.serve`, for the
+    listener the app started) and the pairing page on this PC (`SecondScreen.open_window`, for itself).
+    """
+    screen = screen if screen is not None else _current
+    if screen is None:
+        raise AppWindowRefused("the second screen is not running in this app, so there is no live page "
+                               "to open")
+    already = windows()
+    if already:
+        if forward(already[0]):
+            return {"opened": False, "shown": True}
+        raise AppWindowRefused("the live page is already open in a window of its own, and Windows did "
+                               "not bring that window to the front: look for “Sim Coach · "
+                               "live” on the taskbar")
+    program = browser or app_window_browser()
+    if not program:
+        raise AppWindowRefused("neither Chrome nor Edge is installed where Windows lists programs, so "
+                               "the live page could not be opened on its own; the pairing page's "
+                               "“small live page” link opens it in a tab")
+    import subprocess
+
+    start = popen or subprocess.Popen
+    width, height = APP_WINDOW_SIZE
+    argv = [program, f"--app={screen.urls('127.0.0.1')['live']}", f"--window-size={width},{height}"]
+    extra: dict[str, Any] = {}
+    if os.name == "nt":
+        extra["creationflags"] = _DETACHED_PROCESS | _CREATE_NEW_PROCESS_GROUP
+    start(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+          close_fds=True, **extra)
+    if size_later is not None:
+        size_later(set(already))
+    elif os.name == "nt":
+        threading.Thread(target=_size_the_new_window, args=(set(already),),
+                         name="simcoach-screen-window", daemon=True).start()
+    return {"opened": True, "browser": Path(program).name}

@@ -25,6 +25,8 @@ this file knows: the ideal's edges and times in, the lap clock minus the ideal c
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import threading
 import time
 import urllib.error
@@ -572,10 +574,10 @@ def test_the_chrome_is_empty_until_a_listener_runs_and_carries_one_click_after(m
         assert second_screen.chrome().count("<svg") == 1
         assert "window" not in fragment
         script = second_screen.chrome_script()
-        assert "window.open" in script
+        assert second_screen.OPEN_APP_WINDOW_PATH in script
         assert second_screen.start_in_process(port=0) is screen, "one listener per run"
         page = serve._page("<p>x</p>", "var x = 1;")
-        assert 'id="secondscreen"' in page and "window.open" in page
+        assert 'id="secondscreen"' in page and second_screen.OPEN_APP_WINDOW_PATH in page
         assert script_check.check_page(page, "page") == []
     finally:
         second_screen.stop_current()
@@ -868,6 +870,173 @@ def test_no_qr_is_ever_drawn_for_a_loopback_address(monkeypatch):
     assert "203.0.113.191 is not one" in page
     assert "look again" in page
     assert 'id="kiosk"' in page, "the kiosk window is this PC's own, and keeps working"
+
+
+def test_on_this_pc_the_pairing_page_s_live_links_open_a_window_of_their_own(monkeypatch):
+    """Rig 2026-12-15: the driver opened the second screen from the pairing page's address link — the
+    footer's fold-out, this page, the address — and the address was a plain link, so the live page
+    became one more tab of the browser window the app is in. On this PC every way to the live page on
+    this page is marked, and the script posts to `/window`; nothing else opens in its place."""
+    _a_private_address(monkeypatch, "192.168.1.155")
+    screen = a_screen()
+    page = screen.pairing_html(fresh=True, peer="127.0.0.1")
+    lan, local = screen.urls("192.168.1.155")["live"], screen.urls("127.0.0.1")["live"]
+    assert f'<a class="ownwindow" href="{lan}">' in page, "the address the driver clicked"
+    assert f'<a class="ownwindow" href="{local}">small live page</a>' in page
+    assert "fetch('/window?t=' + encodeURIComponent(token), {method: 'POST'" in page
+    assert "querySelectorAll('a.ownwindow')" in page and "event.preventDefault()" in page
+    assert "button.addEventListener('click', ownWindow)" in page, "the kiosk button does the same"
+    assert "window.open" not in page, "no popup and no tab behind the app's back"
+    assert 'id="windowsaid"' in page, "a refusal is said on the page"
+    assert script_check.check_page(page, "pair") == []
+
+
+def test_on_a_tablet_the_pairing_page_s_addresses_stay_plain_links(monkeypatch):
+    """A tablet opens the live page in its own browser, which is right there. Its kiosk button keeps
+    the popup, opened as `'_blank'`: a named target is reused wherever the browser finds that name, so
+    a tab that once carried it took every later click (reproduced in Chrome with a throw-away profile).
+    """
+    _a_private_address(monkeypatch, "192.168.1.155")
+    screen = a_screen()
+    page = screen.pairing_html(fresh=True, peer="192.168.1.5")
+    assert "ownwindow" not in page and "/window" not in page
+    assert f'<a href="{screen.urls("192.168.1.155")["live"]}">' in page
+    assert "window.open(url, '_blank', 'popup,width=520,height=1024')" in page
+    assert "'simcoach-second-screen'" not in page
+    assert script_check.check_page(page, "pair") == []
+
+
+def test_the_window_route_is_a_post_from_this_pc_with_the_token(monkeypatch):
+    """The second of the listener's two writes, with the first one's three locks."""
+    screen = a_screen()
+    opened = []
+    monkeypatch.setattr(screen, "open_window", lambda: opened.append(1) or {"opened": True,
+                                                                            "browser": "chrome.exe"})
+    good = f"/window?t={screen.token}"
+    for method in ("GET", "HEAD", "PUT", "DELETE"):
+        answer = screen.handle(method, good, "127.0.0.1")
+        assert answer.status == 405 and ("Allow", "POST") in answer.extra, method
+    assert screen.handle("POST", good, "192.168.1.5").status == 403, "a tablet cannot open a window here"
+    assert screen.handle("POST", "/window?t=wrong", "127.0.0.1").status == 401
+    assert screen.handle("POST", "/window", "127.0.0.1").status == 401
+    assert opened == [], "none of those opened anything"
+    answer = screen.handle("POST", good, "127.0.0.1")
+    assert answer.status == 200 and json.loads(answer.body) == {"opened": True, "browser": "chrome.exe"}
+    assert opened == [1]
+
+
+def test_the_window_route_says_why_it_could_not_open(monkeypatch):
+    screen = a_screen()
+
+    def refuse():
+        raise second_screen.AppWindowRefused("neither Chrome nor Edge is installed")
+
+    monkeypatch.setattr(screen, "open_window", refuse)
+    answer = screen.handle("POST", f"/window?t={screen.token}", "127.0.0.1")
+    assert answer.status == 409 and answer.body.decode("utf-8") == "neither Chrome nor Edge is installed\n"
+
+
+def test_the_listener_opens_its_own_live_page_and_not_the_app_s_current_one(monkeypatch):
+    """`open_window` is for the listener that was asked, whatever `_current` is."""
+    screen, other = a_screen(), a_screen()
+    monkeypatch.setattr(second_screen, "_current", other)
+    started = []
+    monkeypatch.setattr(second_screen, "open_app_window",
+                        lambda **kw: started.append(kw) or {"opened": True, "browser": "chrome.exe"})
+    screen.open_window()
+    assert started == [{"screen": screen}]
+
+
+def test_the_footer_button_asks_the_app_for_a_window_of_its_own(monkeypatch):
+    """Rig 2026-12-15: the driver asked for the second screen as a window apart from the app's, saw an
+    app window (`--app=`) and chose it. The button posts to the app; a refusal is said beside it, and
+    nothing else opens in its place."""
+    monkeypatch.setattr(second_screen, "_current", a_screen())
+    script = second_screen.chrome_script()
+    assert f"fetch('{second_screen.OPEN_APP_WINDOW_PATH}', {{method: 'POST'" in script
+    assert "window.open" not in script, "no popup behind the app's back when the app refuses"
+    assert 'id="secondscreensaid"' in second_screen.chrome()
+    from core import serve
+
+    assert script_check.check_page(serve._page("<p>x</p>", "var x = 1;"), "page") == []
+
+
+def test_the_app_window_is_this_run_s_live_page_detached_from_the_console(monkeypatch):
+    screen = a_screen()
+    monkeypatch.setattr(second_screen, "_current", screen)
+    started, sized = [], []
+    answer = second_screen.open_app_window(browser=r"C:\Browsers\chrome.exe",
+                                           popen=lambda argv, **kw: started.append((argv, kw)),
+                                           windows=lambda: [], size_later=sized.append)
+    assert answer == {"opened": True, "browser": "chrome.exe"}
+    (argv, kw), = started
+    assert argv == [r"C:\Browsers\chrome.exe", f"--app={screen.urls('127.0.0.1')['live']}",
+                    "--window-size=520,1024"]
+    assert kw["stdin"] == kw["stdout"] == kw["stderr"] == subprocess.DEVNULL
+    if os.name == "nt":
+        assert kw["creationflags"] == 0x00000008 | 0x00000200, "detached, in its own process group"
+    assert sized == [set()], "the new window is given its size when it appears"
+
+
+def test_an_open_live_window_is_brought_forward_and_no_second_one_opens(monkeypatch):
+    """Rig 2026-12-15: every start of the browser opened one more live window."""
+    monkeypatch.setattr(second_screen, "_current", a_screen())
+    shown = []
+    answer = second_screen.open_app_window(
+        browser="chrome.exe", popen=lambda *a, **k: pytest.fail("a second window was started"),
+        windows=lambda: [4242, 77], forward=lambda hwnd: shown.append(hwnd) or True,
+        size_later=lambda before: pytest.fail("nothing new to size"))
+    assert answer == {"opened": False, "shown": True}
+    assert shown == [4242]
+
+
+def test_a_live_window_that_did_not_come_forward_is_said_and_not_called_shown(monkeypatch):
+    """A click that changed nothing on screen is not answered as if it had."""
+    monkeypatch.setattr(second_screen, "_current", a_screen())
+    with pytest.raises(second_screen.AppWindowRefused, match="did not bring that window to the front"):
+        second_screen.open_app_window(
+            browser="chrome.exe", popen=lambda *a, **k: pytest.fail("a second window was started"),
+            windows=lambda: [4242], forward=lambda hwnd: False)
+
+
+def test_the_title_the_app_looks_for_is_the_live_page_s_own():
+    """The app window's whole title is the page's `<title>`; a tab carries the browser's name after it."""
+    source = Path(live_page.__file__).read_text(encoding="utf-8")
+    assert f"<title>{second_screen.LIVE_PAGE_TITLE}</title>" in source
+
+
+def test_the_app_window_says_why_it_cannot_open(monkeypatch):
+    monkeypatch.setattr(second_screen, "_current", None)
+    with pytest.raises(second_screen.AppWindowRefused, match="not running"):
+        second_screen.open_app_window(browser="chrome.exe", popen=lambda *a, **k: None,
+                                      windows=lambda: [])
+    monkeypatch.setattr(second_screen, "_current", a_screen())
+    monkeypatch.setattr(second_screen, "app_window_browser", lambda: None)
+    with pytest.raises(second_screen.AppWindowRefused, match="neither Chrome nor Edge"):
+        second_screen.open_app_window(popen=lambda *a, **k: pytest.fail("nothing may start"),
+                                      windows=lambda: [])
+
+
+def test_the_app_window_route_answers_the_app_s_own_page_only(monkeypatch):
+    from fastapi.testclient import TestClient
+    from core import serve
+
+    monkeypatch.setattr(second_screen, "_current", a_screen())
+    calls = []
+    monkeypatch.setattr(second_screen, "open_app_window",
+                        lambda: calls.append(1) or {"opened": True, "browser": "chrome.exe"})
+    client = TestClient(serve.app)
+    assert client.post("/api/second-screen/open").json() == {"opened": True, "browser": "chrome.exe"}
+    refused = client.post("/api/second-screen/open", headers={"Origin": "https://example.com"})
+    assert refused.status_code == 403 and calls == [1], "another website cannot open a window"
+    assert client.get("/api/second-screen/open").status_code == 405
+
+    def refuse():
+        raise second_screen.AppWindowRefused("neither Chrome nor Edge is installed")
+
+    monkeypatch.setattr(second_screen, "open_app_window", refuse)
+    answer = client.post("/api/second-screen/open")
+    assert answer.status_code == 409 and answer.json()["detail"] == "neither Chrome nor Edge is installed"
 
 
 def test_the_qr_follows_the_address_it_encodes(monkeypatch):
