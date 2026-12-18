@@ -93,7 +93,10 @@ class LiveTracker:
         self.last_frame = now
         self._take(now, values)
 
-    def crossing(self, now: float, values: dict[str, Any]) -> dict[str, Any]:
+    def crossing(self, now: float, values: dict[str, Any], *, short: bool = False) -> dict[str, Any]:
+        """The lap that just closed. `short` is the recorder's answer for it
+        (`ingest.recorder.Recorder.last_lap_short`): it stopped before the line, so it is an in-lap and
+        never the run page's or the second screen's last or best timed lap (rig 2026-12-18)."""
         if self.lap_start is None or self.lap_index == 0:
             return {}
         lap_time = (now - self.lap_start) - (self.paused_so_far(now) - self.paused_at_lap_start)
@@ -104,6 +107,8 @@ class LiveTracker:
         elif (self.lap_index == 1 and self.lap_first_dist is not None
               and self.lap_first_dist > OUT_LAP_START_M):
             kind = "out"
+        elif short:
+            kind = "in"
         entry = {
             "n": self.lap_index,
             "type": kind,

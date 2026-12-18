@@ -52,6 +52,7 @@ def test_a_drive_in_sessions_is_used_before_the_scratch_copy(tmp_path, monkeypat
         (folder / "laps").mkdir(parents=True)
         (folder / "session.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(real_drives, "SESSIONS", sessions)
+    monkeypatch.setattr(real_drives, "FROZEN", tmp_path / ".scratch" / "frozen")
     assert real_drives.drive(CLEAN, scratch) == sessions / CLEAN
     assert not real_drives.missing(sessions / CLEAN)
 
@@ -62,12 +63,14 @@ def test_the_scratch_copy_is_used_when_sessions_does_not_have_the_drive(tmp_path
     (scratch / MONZA / "laps").mkdir(parents=True)
     (scratch / MONZA / "session.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(real_drives, "SESSIONS", sessions)
+    monkeypatch.setattr(real_drives, "FROZEN", tmp_path / ".scratch" / "frozen")
     assert real_drives.drive(MONZA, scratch) == scratch / MONZA
 
 
 def test_a_drive_in_neither_place_is_a_skip_naming_both_folders(tmp_path, monkeypatch) -> None:
     """Neither `sessions/` nor `.scratch/`: the folder does not exist, and the marker says so."""
     monkeypatch.setattr(real_drives, "SESSIONS", tmp_path / "sessions")
+    monkeypatch.setattr(real_drives, "FROZEN", tmp_path / ".scratch" / "frozen")
     folder = real_drives.drive("2026-01-01_0000_ams2_nowhere_nothing", tmp_path / ".scratch" / "rig")
     assert not folder.is_dir()
     assert real_drives.missing(folder)
@@ -88,10 +91,39 @@ def test_all_drives_lists_one_folder_per_name_sessions_first(tmp_path, monkeypat
             (root / name / "laps").mkdir(parents=True)
             (root / name / "session.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(real_drives, "SESSIONS", sessions)
+    monkeypatch.setattr(real_drives, "FROZEN", tmp_path / ".scratch" / "frozen")
     found = real_drives.all_drives(scratch)
     assert [folder.name for folder in found] == sorted([CLEAN, MONZA])
     assert sessions / CLEAN in found, "the drive in sessions/ must be the one that is tested"
     assert scratch / MONZA in found, "a drive only under .scratch/ must still be found"
+
+
+def test_the_frozen_copy_wins_over_sessions(tmp_path, monkeypatch) -> None:
+    """The rig's fixed copy (2026-12-18): a lap deleted from `sessions/` later never reaches the test."""
+    sessions, frozen = tmp_path / "sessions", tmp_path / ".scratch" / "frozen"
+    for folder in (sessions / CLEAN, frozen / CLEAN):
+        (folder / "laps").mkdir(parents=True)
+        (folder / "session.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(real_drives, "SESSIONS", sessions)
+    monkeypatch.setattr(real_drives, "FROZEN", frozen)
+    assert real_drives.drive(CLEAN) == frozen / CLEAN
+    (frozen / CLEAN / "session.json").unlink()
+    (frozen / CLEAN / "laps").rmdir()
+    (frozen / CLEAN).rmdir()
+    assert real_drives.drive(CLEAN) == sessions / CLEAN, "no frozen copy: sessions/ as always"
+
+
+def test_every_drive_is_listed_once_from_the_frozen_copy_and_new_ones_from_sessions(tmp_path,
+                                                                                    monkeypatch) -> None:
+    sessions, frozen = tmp_path / "sessions", tmp_path / ".scratch" / "frozen"
+    for root, names in ((frozen, (CLEAN,)), (sessions, (CLEAN, MONZA))):
+        for name in names:
+            (root / name / "laps").mkdir(parents=True)
+            (root / name / "session.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(real_drives, "SESSIONS", sessions)
+    monkeypatch.setattr(real_drives, "FROZEN", frozen)
+    found = real_drives.all_drives(tmp_path / "nothing")
+    assert found == [frozen / CLEAN, sessions / MONZA], found
 
 
 # ------------------------------------------------------------------------------------------------

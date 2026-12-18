@@ -342,7 +342,7 @@ def recover_records(folder: Path) -> dict:
     import json
 
     from laps import columns as lap_columns
-    from laps.classify import classify_lap
+    from laps.classify import classify_lap, ends_short_of_line
     from laps.split import classify
 
     folder = Path(folder)
@@ -359,6 +359,7 @@ def recover_records(folder: Path) -> dict:
     lost = 0
     torn: list[int] = []
     previous_reason: str | None = None
+    edges: dict[int, tuple[dict, dict]] = {}
     numbers = [int("".join(char for char in path.stem if char.isdigit()) or 0) for path in paths]
     last_number = max(numbers) if numbers else 0
     for path in paths:
@@ -404,6 +405,7 @@ def recover_records(folder: Path) -> dict:
                                                 f"driven in this lap"),
                                         conditions={}))
             continue
+        edges[number] = (rows[0], rows[-1])            # where the lap began and where it stopped
         base = float(rows[0].get("t_s") or 0.0)
         for row in rows:
             if row.get("t_s") is not None:
@@ -442,6 +444,15 @@ def recover_records(folder: Path) -> dict:
         # was. `python -m ingest.recover <folder>` — a person asking on purpose — still says it; see
         # `main`.
         return {"laps": 0, "rows": 0, "error": "empty"}
+    # rig 2026-12-18: a lap that stopped before the line — the car put back in the pit box part-way
+    # round, still rolling — is `in`, as the recorder writes it at the line (`ends_short_of_line`, asked
+    # of the lap's last row and the next lap's first row, which is where the recorder cut it)
+    whole_m = meta.lap_length_m if meta.lap_length_m > 0 else length
+    for summary in summaries:
+        here, following = edges.get(summary.number), edges.get(summary.number + 1)
+        if (summary.type == "timed" and here is not None and following is not None
+                and ends_short_of_line(here[1], following[0], whole_m)):
+            summary.type = "in"
     rows_total = sum(lap_columns.record_state(path).get("rows", 0) for path in paths)
     # keep every field the lap already had: `ended_utc` is the pairing clock and `conditions` is the
     # weather (G57). A rebuilt verdict still wins for type, validity, time and reason.

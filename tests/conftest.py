@@ -122,13 +122,15 @@ def drive_roots() -> "tuple[Path, ...]":
     found it (v0.3.35): `tests/test_page_store.py` moved a Nordschleife lap's mtime across a
     page render and a different worker's second visit then rebuilt a record, once in three runs.
     An app folder with no copies guards nothing extra; the module is the list, so a seventh root is
-    guarded the day it is added.
+    guarded the day it is added. The rig's frozen copy (`real_drives.FROZEN`, 2026-12-18) is the one a
+    test about a named drive reads first, so it is guarded like `sessions/` itself.
     """
     try:
         import real_drives
     except Exception:                                    # noqa: BLE001 — see the docstring
         return ()
-    return tuple(Path(root) for root in real_drives.ROOTS if Path(root).is_dir())
+    roots = tuple(real_drives.ROOTS) + (getattr(real_drives, "FROZEN", None),)
+    return tuple(Path(root) for root in roots if root is not None and Path(root).is_dir())
 
 
 def worker_root(worker: str, named: str = "", make=None) -> Path:

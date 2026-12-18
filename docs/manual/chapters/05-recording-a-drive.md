@@ -77,13 +77,18 @@ Every stretch gets one of four types:
 |---|---|---|
 | **out** | an out-lap: the lap that starts in the pits | the drive began more than 50 m from the line, or the lap contains the pit exit, or the lap follows a restart |
 | **timed** | a lap the app times and counts | every lap that is neither an out-lap nor an in-lap |
-| **in** | an in-lap: the lap that ends in the pits | the lap contains the pit entry, or the recording stopped before the line |
+| **in** | an in-lap: the lap that ends in the pits | the lap contains the pit entry, or the recording stopped before the line, or the car was put back in the pits before the line |
 | **link** | not a lap: the road from the finish to the start | the layout's finish is not its start, and the car drove from one to the other |
 
 The type is printed in the lap's own row, in the **type** column, as `out`, `timed`, `in` or `link`. A type is not a verdict: an out-lap the game accepted is still a
 **valid** lap, and the page says why it is not a timed lap in a sentence of its own — `an
 out-lap: it includes the pit lane`, or for an in-lap `an in-lap or a lap the recording stopped
 inside`.
+
+A lap you leave by going back to the pits from the menu, part-way round, is an in-lap as soon as
+it is written, even when the car was still rolling and the game still called the lap valid: it never
+reached the line, so it is not timed. The second screen never shows it as your last or best lap, and
+the run page's "last crossing" names it `in`.
 
 ## Whether the lap counts: validity and reasons
 

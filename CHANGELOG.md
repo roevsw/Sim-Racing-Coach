@@ -139,6 +139,23 @@ next start deletes it after checking again that it holds no lap and fewer than f
 work that follows a close now starts only for a folder that stays, so it no longer reads a folder that is
 being deleted.
 
+**A lap that stops before the line is written as an in-lap.** On 2026-12-18 the car was returned to the pit
+box half way round the Nordschleife 24h layout while it still rolled at 20 km/h. The distance jumped back to
+the box, which closed the lap, and the test for a restart asks for a car standing still, so `session.json`
+called the half lap a valid timed lap of 3:58. The live lap list called it timed too, and the second screen
+takes its last and best lap from that list. The pages had always shown it as an in-lap. A lap whose
+distance jumps back from a place short of 95 % of the lap is now written as an in-lap: in `session.json`, in
+the live lap list, by the start-up repair of a drive that was cut off, and when an older drive is rebuilt
+from its `raw.csv.gz`. The game's own valid flag is kept. A finish that is not the start (Nordschleife
+tourist) is not a jump back, so its laps stay timed.
+
+Of the 40 such laps recorded between 2026-11-29 and 2026-12-18, 31 were deleted with the History page's
+own lap delete, after a copy of their drives was made. Nine are kept, and the pages show them as in-laps as
+before. Eight are in six drives that the tests read, or where the lap after them is read differently
+without them: with lap 1 of the Imola drive of 2026-11-30 gone, its lap 2 became the drive's first lap and an
+out-lap. The ninth is kept because its drive's old `raw.csv.gz` is damaged and the delete refuses to
+rewrite a damaged stream.
+
 ## 0.4.1 — the overlay the driver asked for: no plates, the pits, a map and a ghost
 
 *Version note: 0.4.1 follows 0.4.0 and carries the six fixes the rig made to it. The recording is

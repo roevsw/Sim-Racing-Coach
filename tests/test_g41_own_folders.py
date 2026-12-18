@@ -113,6 +113,7 @@ def crowded(tmp_path, monkeypatch) -> dict[str, Path]:
                                 date_utc="2026-12-01T11:00:00Z"),
     }
     monkeypatch.setattr(real_drives, "SESSIONS", root)
+    monkeypatch.setattr(real_drives, "FROZEN", root / ".frozen-none")   # the rig's copy stays out
     monkeypatch.setattr(real_drives, "ROOTS", ())
     pb.forget()
     theory.forget()

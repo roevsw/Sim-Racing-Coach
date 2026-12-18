@@ -81,8 +81,8 @@ the History page and refuses a zip that is not a drive, or that would unpack to 
 files.
 
 **in-lap** — the lap that ends in the pits, and also a lap the recording stopped inside before it reached the
-line (End session part-way round, the game closed, the app stopped) or a piece of a lap too short to be a
-whole one. Also called the *in lap*; the pages mark it "in".
+line (End session part-way round, the game closed, the app stopped, the car put back in the pits from the
+menu) or a piece of a lap too short to be a whole one. Also called the *in lap*; the pages mark it "in".
 
 **invalid lap** — a lap that does not count, with the reason kept: the car left the track
 ("invalid – track limits"), crashed, entered or left the pits, or the session restarted. Usually a timed lap,

@@ -1029,7 +1029,8 @@ class RecorderService(threading.Thread):
                 crossed = self._recorder.add(frame, evidence=folded)  # type: ignore[union-attr]
                 self._live.frame(now, dict(frame.values))
                 if crossed:
-                    self._live.crossing(now, dict(frame.values))
+                    self._live.crossing(now, dict(frame.values),
+                                        short=bool(getattr(self._recorder, "last_lap_short", False)))
             except Exception as exc:
                 self._error = f"recorder: {type(exc).__name__}: {exc}"
                 self._close_current_soon()     # off the frame thread, and it can raise nothing

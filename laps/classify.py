@@ -81,6 +81,7 @@ __all__ = [
     "classify_session",
     "delta_to_best",
     "detail_of",
+    "ends_short_of_line",
     "find_restart",
     "find_restarts",
     "find_stops",
@@ -890,6 +891,31 @@ def is_restart_boundary(previous_row: Any, row: Any,
     d0 = _num(_raw(previous_row, "lap_dist_m"))
     seen = d0 if d0 is not None else 0.0
     return _restart_at(previous_row, row, seen=seen, thresholds=thresholds) is not None
+
+
+def ends_short_of_line(previous_row: Any, row: Any, length_m: Any,
+                       thresholds: Thresholds = DEFAULT) -> bool:
+    """Did the lap that ends at `previous_row` stop **before the line** (rig 2026-12-18)?
+
+    `row` is the first row of the next lap, and `length_m` how far a whole lap runs (the layout's
+    `lap_length_m` where the finish is not the start, else the track's length). The lap stopped short
+    when the distance went **backwards** between the two rows from a place before `complete_fraction`
+    of the lap: the car was put back in the pit box (or on the grid) part-way round. The drive of
+    2026-12-18 02:47: 12,501 m of 25,389 m → 297.6 m with the car still rolling at 20 km/h, so the
+    restart test above (a car standing on both sides) did not see it, and the half lap was written
+    `timed`. The reader has always called such a lap an in-lap from its coverage (`stated_lap`); this
+    is the same answer for whoever writes the lap list. A finish that is not the start (Nordschleife
+    tourist, 19,090 m of 20,817 m) is not a jump back — the car drives on into the link — and with no
+    length known nothing is claimed.
+    """
+    before = _num(_raw(previous_row, "lap_dist_m"))
+    after = _num(_raw(row, "lap_dist_m"))
+    length = _num(length_m)
+    if before is None or after is None or after >= before:
+        return False
+    if length is None or length <= 0:
+        return False
+    return before < thresholds.complete_fraction * length
 
 
 def find_restarts(rows: Sequence[Any], thresholds: Thresholds = DEFAULT) -> list[RestartEvent]:

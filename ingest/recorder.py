@@ -158,7 +158,7 @@ from core.csvio import GzipTextWriter, format_value, write_csv
 from core.session import LAPS_DIR, RAW_CSV, SessionFolder, _replace_with_retry
 from ingest.lifecycle import clear_marker, write_marker
 from ingest.lock import Lock, try_acquire
-from laps.classify import classify_lap, is_restart_boundary
+from laps.classify import classify_lap, ends_short_of_line, is_restart_boundary
 from laps.columns import BLOCK_ROWS, BLOCK_S, RecordWriter, lap_record_path
 from laps.conditions import summarise as summarise_conditions
 from laps.split import CrossingRule, classify
@@ -364,6 +364,12 @@ class Recorder:
         #: the reason of the last closed lap: "the lap after a restart is the warm-up out-lap" is
         #: a property of the sequence, so a lap cannot be classified without its predecessor (E3)
         self._previous_reason: str | None = None
+        #: did the lap that closed last end short of the line (`_ends_short_of_line`)? The service hands
+        #: it to the live lap list, so the run page and the second screen never call that lap timed.
+        self.last_lap_short = False
+        #: the laps written `in` for that reason, so the end-of-drive re-read of a v0.3.23 drive
+        #: (`_reclassify`, which asks the rows alone) keeps them `in`
+        self._short_laps: set[int] = set()
         self._closed = False
         self._writer_error: BaseException | None = None
         self._buf = io.StringIO()          # reused: no allocation per row (stream mode)
@@ -537,9 +543,12 @@ class Recorder:
             # exactly the pair `laps.classify.is_restart_boundary` asks about.
             ends_in_restart = bool(self._rows_in_lap) and is_restart_boundary(self._rows_in_lap[-1],
                                                                             row)
+            ends_short = bool(self._rows_in_lap) and self._ends_short_of_line(self._rows_in_lap[-1],
+                                                                              row)
+            self.last_lap_short = ends_short
             if not self.stream:
                 self._queue_block()                   # the closing lap's rows, none of the next
-            self._queue_lap(final=False, ends_in_restart=ends_in_restart)
+            self._queue_lap(final=False, ends_in_restart=ends_in_restart, ends_short=ends_short)
             self._block_number = self._lap_count + 1
             # LOCAL FIX L66: the lap just cut is `_lap_count`; a game time seen just before it is its
             pending = self._game_pending
@@ -692,8 +701,11 @@ class Recorder:
                 verdict = by_number.get(lap.number)
                 if verdict is None or not verdict.readable:
                     continue
-                if (lap.reason, lap.type) != (verdict.reason, verdict.type):
-                    lap.reason, lap.type = verdict.reason, verdict.type
+                retyped = verdict.type
+                if retyped == "timed" and lap.number in self._short_laps:
+                    retyped = "in"         # it stopped before the line (`_ends_short_of_line`)
+                if (lap.reason, lap.type) != (verdict.reason, retyped):
+                    lap.reason, lap.type = verdict.reason, retyped
             if verdicts.notes:
                 self.meta.warnings.extend(f"classification: {note}" for note in verdicts.notes)
         except Exception as exc:           # a classification failure must never break a close
@@ -1036,7 +1048,20 @@ class Recorder:
             return False, "unknown"        # this source cannot say, so only the session end may
         return False, "on-track"
 
-    def _queue_lap(self, *, final: bool, ends_in_restart: bool = False) -> None:
+    def _ends_short_of_line(self, last: dict, first_of_next: dict) -> bool:
+        """Did the lap closing between these two rows stop before the line (rig 2026-12-18)?
+
+        `laps.classify.ends_short_of_line` with this drive's lap length: the layout's own where the
+        finish is not the start, else the track's, else what the session's crossings measured. The
+        drive of 2026-12-18 02:47 is the case: the car put back in the pit box at 12,501 m of 25,389 m
+        while it still rolled at 20 km/h, and the half lap written `timed` and valid at 238 s.
+        """
+        length = (self.meta.lap_length_m if self.meta.lap_length_m > 0
+                  else (self.meta.track_length_m or self._rule.observed_length_m))
+        return ends_short_of_line(last, first_of_next, length)
+
+    def _queue_lap(self, *, final: bool, ends_in_restart: bool = False,
+                   ends_short: bool = False) -> None:
         rows, self._rows_in_lap = self._rows_in_lap, []
         if len(rows) < 2:
             return
@@ -1049,7 +1074,7 @@ class Recorder:
         length = self.meta.track_length_m or self._rule.observed_length_m
         # classify() and summarise_conditions() are O(rows) over the whole lap: writer work.
         self._pending.put(("lap", self._lap_count, rows, self._lap_count == 1, final, length,
-                           ends_in_restart))
+                           ends_in_restart, ends_short))
 
     # -- writer thread ------------------------------------------------------------------
     def _writer_main(self) -> None:
@@ -1176,13 +1201,14 @@ class Recorder:
         self.folder.write_channels(self.effective_channels())
 
     def _write_lap(self, number: int, rows: list[dict], is_first: bool, is_final: bool,
-                   length: float, ends_in_restart: bool = False) -> None:
+                   length: float, ends_in_restart: bool = False, ends_short: bool = False) -> None:
         # A11b: how long a lap file actually took to write. The number travels in `recorder_stats`
         # instead of being inferred, and it is the measurement that says whether the queue is sized
         # right on the rig (bytes/row and disk speed are not the same machine here and there).
         _started = time.perf_counter()
         try:
-            return self._write_lap_inner(number, rows, is_first, is_final, length, ends_in_restart)
+            return self._write_lap_inner(number, rows, is_first, is_final, length, ends_in_restart,
+                                         ends_short)
         finally:
             self._lap_write_ms.append((time.perf_counter() - _started) * 1000.0)
             if self.stream:
@@ -1254,7 +1280,8 @@ class Recorder:
             pass
 
     def _write_lap_inner(self, number: int, rows: list[dict], is_first: bool, is_final: bool,
-                         length: float, ends_in_restart: bool = False) -> None:
+                         length: float, ends_in_restart: bool = False,
+                         ends_short: bool = False) -> None:
         # G45: the wall clock this lap ended on, stamped where the lap file is about to be written —
         # the same moment (and the same second or two of writer delay) the lap file's own save time
         # carries, so a drive recorded from now on and a drive recorded before this field existed are
@@ -1279,6 +1306,11 @@ class Recorder:
             # said — the classifier decides type, validity and reason together, and `time_s` stays
             # the pause-corrected one `classify()` just measured
             lap_type, valid = verdict.type, verdict.valid
+        if ends_short and lap_type == "timed":
+            # rig 2026-12-18: the lap stopped before the line (`_ends_short_of_line`), so it is the
+            # in-lap the reader shows, not a timed lap. The game's own verdict (`valid`) is kept.
+            lap_type = "in"
+            self._short_laps.add(number)
         if lap_type == "link" and self.meta.lap_length_m <= 0:
             # the finish is not the start on this layout: a timed lap ends where this stretch began
             self.meta.lap_length_m = float(verdict.evidence["link"]["finish_m"])
@@ -1553,6 +1585,11 @@ def write_laps_from_rows(folder_root: Path, columns, rows, track_length_m: float
         track_length_m=track_length_m, numbers=[b.number for b in laps])
     for boundary, verdict in zip(laps, verdicts):
         subset = rows[boundary.start_idx : boundary.end_idx + 1]
+        lap_type = verdict.type
+        following = boundary.end_idx + 1
+        if (lap_type == "timed" and following < len(rows)
+                and ends_short_of_line(rows[boundary.end_idx], rows[following], track_length_m)):
+            lap_type = "in"            # the same rule as a live lap (rig 2026-12-18)
         flag = 1 if verdict.valid else 0
         base = float(subset[0].get("t_s") or 0.0)
         out = []
@@ -1583,8 +1620,9 @@ def write_laps_from_rows(folder_root: Path, columns, rows, track_length_m: float
                 sector_times_s=[],
                 valid=verdict.valid,
                 # item 8: a pit-entry lap is `in` and a pit-exit lap is `out` whatever the game's
-                # flag said — the classifier decides the type and the reason together
-                type=verdict.type,
+                # flag said — the classifier decides the type and the reason together; a lap that
+                # stopped before the line is `in` as well (`ends_short_of_line`)
+                type=lap_type,
                 conditions=summarise_conditions(subset),
                 reason=verdict.reason,
             )

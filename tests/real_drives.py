@@ -17,9 +17,18 @@ So a test names the drive, never the place:
     @needs(MONZA, "the 28-lap Monza drive")
     def test_...(): ...
 
-`drive(name)` returns `<repo>/sessions/<name>` when that folder exists — on the rig, the drive the
-driver drove — and otherwise the copy under `.scratch/`, so the development PC tests the same bytes it
-always did. The second argument on is only needed when an app folder carries a copy somewhere unusual;
+`drive(name)` returns the frozen copy `<repo>/.scratch/frozen/<name>` when there is one, then
+`<repo>/sessions/<name>` — on the rig, the drive the driver drove — and otherwise the copy under
+`.scratch/`, so the development PC tests the same bytes it always did.
+
+**Why a frozen copy wins (rig 2026-12-18).** The drives in `sessions/` change under the tests: the driver
+deletes laps, and the automatic clean-up (`core.thinning`) removes the invalid laps of every drive older
+than six months. Deleting eight part laps on 2026-12-18 broke eight tests and skipped six, and the
+clean-up would do the same to the 17 drives the tests name from 2027-05-29 (72 invalid laps in them). So
+the rig keeps one fixed copy of **all** its drives in `.scratch/frozen/` (made 2026-12-18 from `sessions/`,
+161 folders, local only, never recorded into or cleaned), and a test about one drive reads it there — with
+its whole pool beside it, so `own` and `same_track` answer from the same drives as when the test was
+written. Where there is no frozen copy (any other PC), the order below is the one it always was. The second argument on is only needed when an app folder carries a copy somewhere unusual;
 `ROOTS` below is searched by default. A folder that is in neither place is a skip, and the marker
 says so in one sentence naming both folders.
 
@@ -83,17 +92,25 @@ NEW_1437 = SCRATCH / "new_1437_automobi" / "sessions"  # ditto, SimHub
 #: Every place a copy of a drive is known to sit on the development PC; `drive` searches them in order.
 ROOTS = (RIG, IMOLA, MONZA, OLD, NEW_1901, NEW_1437)
 
+#: The rig's fixed copy of all its drives (2026-12-18): what a test about one drive reads, so a lap the
+#: driver or the clean-up deletes from `sessions/` later cannot change the test's input. See the module
+#: text. `drive`, `all_drives` and `_readable` all search it first, so a test over "every recording here"
+#: reads each drive once, from the frozen copy, and a drive recorded after the copy was made from
+#: `sessions/`.
+FROZEN = SCRATCH / "frozen"
+
 
 def places(*roots: Path | str) -> tuple[Path, ...]:
-    """`sessions/` first, then each root given, or the known `.scratch` roots."""
-    return (SESSIONS,) + tuple(Path(root) for root in (roots or ROOTS))
+    """The frozen copy, then `sessions/`, then each root given, or the known `.scratch` roots."""
+    return (FROZEN, SESSIONS) + tuple(Path(root) for root in (roots or ROOTS))
 
 
 def drive(name: str, *roots: Path | str) -> Path:
     """The folder of the drive called `name`, wherever this machine keeps it.
 
-    `sessions/<name>` wins — on the rig that is the drive the driver actually drove, and a stale copy
-    must never be preferred to it — then the first of `roots` (default `ROOTS`) that has `<name>`.
+    `.scratch/frozen/<name>` wins where it exists — the rig's fixed copy, which no delete reaches — then
+    `sessions/<name>`, the drive the driver actually drove (an older `.scratch` copy must never be
+    preferred to it), then the first of `roots` (default `ROOTS`) that has `<name>`.
     When neither has it the path of the first `.scratch` candidate is returned and the folder simply
     does not exist, which is what the `needs` marker (or an in-test `require`) reads.
     """
@@ -267,10 +284,11 @@ def require(folder: Path | str, what: str) -> Path:
 
 
 def all_drives(*roots: Path | str) -> list[Path]:
-    """Every real drive this machine has, one folder per name, `sessions/` first.
+    """Every real drive this machine has, one folder per name: the frozen copy, then `sessions/` first.
 
-    The union of `sessions/` and the `.scratch` roots: an app folder with both (the development one) sees
-    each drive once, and a test over "every recording here" tests it once.
+    The union of the frozen copy, `sessions/` and the `.scratch` roots: an app folder with more than one
+    (the development one, or the rig with its frozen copy) sees each drive once, and a test over "every
+    recording here" tests it once.
     """
     seen: dict[str, Path] = {}
     for root in places(*roots):
@@ -291,7 +309,8 @@ def _answer(folder: Path) -> dict:
 
 
 def _readable(*roots: Path | str) -> list[Path]:
-    """Every folder the app's reader would open in `places(*roots)`: one per drive name, `sessions/` first.
+    """Every folder the app's reader would open in `places(*roots)`: one per drive name, in that order
+    (the frozen copy, then `sessions/`).
 
     The corpus a page or a test asks about is a list of folders `core.session.list_session_folders`
     gives — a folder the reader cannot open is not one of them — so the narrowing below searches that

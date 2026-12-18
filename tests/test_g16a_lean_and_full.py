@@ -59,7 +59,7 @@ import pytest
 from analysis.report import build_report
 from core.csvio import write_csv
 from core.session import summary
-from real_drives import drive, lap
+from real_drives import FROZEN, drive, lap
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -81,9 +81,14 @@ def recordings() -> list[Path]:
     A test that needs a real recording must not care where the drive is kept: on the rig the
     seventeen folders sit in `D:\\sim-coach\\sessions\\`, on the development PC the same folders sit under
     `.scratch/…`. A folder is only skipped when neither place holds it.
+
+    The frozen copy (`real_drives.FROZEN`) comes first, as it does in `real_drives`: a name is
+    answered from it before `sessions/`, so the automatic clean-up of old drives cannot change
+    what these tests read (rig 2026-12-18).
     """
     found: list[Path] = []
-    bases = [REPO / "sessions", *sorted(SCRATCH.glob("*"))] if SCRATCH.is_dir() else [REPO / "sessions"]
+    bases = ([FROZEN, REPO / "sessions", *sorted(SCRATCH.glob("*"))] if SCRATCH.is_dir()
+             else [REPO / "sessions"])
     for base in bases:
         if not base.is_dir() or base.parent == SCRATCH and base.name == "tmp":
             continue
