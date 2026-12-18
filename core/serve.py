@@ -5466,8 +5466,9 @@ def main() -> None:
 
     adapter, cfg, chosen = _choose_source(args)
 
-    from ingest.lifecycle import repair_at_start
+    from ingest.lifecycle import remove_discarded, repair_at_start
 
+    remove_discarded(SESSIONS_DIR)     # an empty folder the last close was refused deleting
     repair_at_start(SESSIONS_DIR)      # a session the window-close killed is repaired, not left to the driver
     _service = RecorderService(adapter, SESSIONS_DIR, cfg)   # started by the lifespan, after the bind
 

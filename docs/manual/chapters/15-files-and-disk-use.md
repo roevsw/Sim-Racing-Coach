@@ -81,6 +81,7 @@ started in the same minute on the same track in the same car — the app adds `-
 | `laps\lap_001.colz`, `laps\lap_002.colz`, … | The rows of each lap, one file per lap, written a block at a time while you drive. |
 | `session.inprogress` | Present only while a drive is being recorded. It is removed as the last act of a normal close. |
 | `session.lock` | Says which Sim Coach process is writing this folder, so a second one keeps out. |
+| `session.discard` | Rare. A folder that recorded nothing and could not be deleted at its close; the next start deletes it. |
 
 A drive recorded by version 0.3.23 or earlier looks different, and the app reads it just the same:
 

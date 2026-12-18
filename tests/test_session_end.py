@@ -165,7 +165,7 @@ def test_a_close_that_raises_still_detaches_the_recorder(tmp_path: Path, monkeyp
         feeder.push(frames)
         _wait(lambda: service.state()["frames_written"] == len(frames))
 
-        def explodes() -> None:
+        def explodes(**_kwargs) -> None:
             raise OSError("no space left on device")
 
         monkeypatch.setattr(service._recorder, "close", explodes)

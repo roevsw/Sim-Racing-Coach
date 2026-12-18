@@ -130,6 +130,15 @@ SimHub laps that begin with a leftover row of the lap before had a reference of 
 left out. Over the 271 laps the reference clock now ends within 0.45 s of the lap time, except on one old
 lap whose stored time has its own 16.8 s pause in it.
 
+**An empty folder is deleted even when another program is reading it.** A SimHub frame published while the
+track loads opens a folder of one row, and the close deletes it. On the rig on 2026-12-17 another process had
+that folder's `session.json` open at that moment; Windows refuses to delete an open file, so the delete
+removed the rest and left `session.json`, and the folder stayed in History. The close now tries again for
+about 1.75 s. A folder still there after that gets a `session.discard` file, the run page says so, and the
+next start deletes it after checking again that it holds no lap and fewer than five rows. The background
+work that follows a close now starts only for a folder that stays, so it no longer reads a folder that is
+being deleted.
+
 ## 0.4.1 — the overlay the driver asked for: no plates, the pits, a map and a ghost
 
 *Version note: 0.4.1 follows 0.4.0 and carries the six fixes the rig made to it. The recording is

@@ -393,7 +393,11 @@ Stream quality:
   after a folder opened (the change is a new key, so the old folder is closed and a new one opened), and
   the old folder kept the one row it had. v0.3.35 removes it: a close with fewer than
   `ingest.service.MIN_DRIVE_ROWS` rows and no finished lap record is not a drive (`_is_empty`), the same
-  rule C4 already applied to a folder with no rows at all.
+  rule C4 already applied to a folder with no rows at all. The delete is `_remove_empty_folder`: on the
+  rig on 2026-12-17 another process held that folder's `session.json` open and Windows refused it, so it
+  is tried `EMPTY_DELETE_TRIES` times, and a folder still there is marked `session.discard` and deleted
+  at the next start (`ingest.lifecycle.remove_discarded`). The session-end after-work starts only for a
+  folder that stays (`Recorder.close(after_work=False)`, then `start_after_work`).
 - **Game name:** native `AMS2`, SimHub `Automobilista2`; the session folder and the identity key split
   on it. The receiver maps the measured spelling to the native id and records the raw name in
   `channels.json`.

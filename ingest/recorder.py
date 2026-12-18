@@ -573,7 +573,11 @@ class Recorder:
                 self._queue_block()
         return boundary
 
-    def close(self) -> SessionFolder:
+    def close(self, *, after_work: bool = True) -> SessionFolder:
+        """Finish the folder. `after_work=False` leaves the session-end after-work to the caller
+        (`start_after_work`): the service first decides whether the folder is a drive at all, and a
+        worker started on a folder that is about to be deleted reads the files the delete needs gone
+        (rig 2026-12-17: an empty folder kept its `session.json`)."""
         if self._closed:
             return self.folder
         self._closed = True
@@ -599,16 +603,23 @@ class Recorder:
                 raise RuntimeError(
                     f"writer: {type(self._writer_error).__name__}: {self._writer_error}")
             clear_marker(self.folder.root)  # the last act: from here the folder is complete
-            # G56: the session end is one of the three places the after-work may run (the car is
-            # certainly not being driven), and it sweeps every lap still owed — no lap number, so a
-            # stint's worth of deferrals is worked through in one child, never waited for.
-            self._worker_laps.clear()
-            self._spawn_worker()
+            if after_work:
+                self.start_after_work()
             return self.folder
         finally:
             # F5: the claim goes last, on every exit path — including the two raises above, so a
             # failed close never leaves a folder that no future start may repair.
             self._release_lock()
+
+    def start_after_work(self) -> None:
+        """The session-end after-work, for a folder that is closed and stays.
+
+        G56: the session end is one of the three places the after-work may run (the car is certainly
+        not being driven), and it sweeps every lap still owed — no lap number, so a stint's worth of
+        deferrals is worked through in one child, never waited for.
+        """
+        self._worker_laps.clear()
+        self._spawn_worker()
 
     def _release_lock(self) -> None:
         """Let go of the folder claim. Idempotent, and never raises (F5)."""

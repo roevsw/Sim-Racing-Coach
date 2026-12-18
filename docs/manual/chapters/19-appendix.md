@@ -152,6 +152,7 @@ The folder's name is the drive's name, and it is what History shows: `<date>_<ti
 | `channels.json` | What the source promised about its channels — units, and whether it knows a lap's validity |
 | `session.inprogress` | Present only while the drive is being recorded. If it is left behind by a crash, the next start repairs the drive |
 | `session.lock` | The claim a repairing or recording Sim Coach holds on the folder, so two of them never repair one drive at once |
+| `session.discard` | A folder that recorded nothing and that Windows would not let the close delete. The next start deletes it, after checking again that it holds no lap and fewer than five rows |
 
 `session.json` also keeps `deleted_laps`, the numbers of laps you deleted, so a later rebuild does not bring them back.
 

@@ -235,6 +235,11 @@ This is what keeps a stray frame out of History: a bridge can publish a single f
 track is loading, before the car is anywhere, and that frame is not something you drove. You
 will not see such a folder on the History page, and there is nothing to delete.
 
+Windows cannot delete a file another program is reading at that moment. The app then tries again
+for about two seconds. If the folder is still there, the run page says so, the folder gets a
+`session.discard` file, and the next start deletes it — after checking again that it holds no lap
+and fewer than five rows. Until that start it can show on History as a drive with no laps.
+
 ## If the app is killed while recording
 
 A kill costs about a second and never the drive. What survives a kill:

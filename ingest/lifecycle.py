@@ -41,6 +41,14 @@ MARKER = "session.inprogress"
 STALE_S = 180.0
 OK, REPAIR, RECORDING = "ok", "repair", "recording"
 
+#: **A folder the close judged empty and could not delete** (rig 2026-12-17). The close deletes a
+#: session of fewer than `ingest.service.MIN_DRIVE_ROWS` rows and no lap; on Windows a file another
+#: process holds open cannot be deleted, and the rig's delete stopped at `session.json`, leaving a
+#: folder that History listed as a drive. The close now tries again for a moment, and if the folder is
+#: still there it writes this file and says so on the live page; the next start finishes the delete
+#: (`remove_discarded`).
+DISCARD = "session.discard"
+
 
 def marker_path(folder: Path) -> Path:
     return Path(folder) / MARKER
@@ -280,6 +288,69 @@ def inspect(folder: Path) -> str:
         if not state.get("record") and path.suffix == ".colz":
             return REPAIR
     return OK
+
+
+def _held_rows(folder: Path) -> int | None:
+    """Rows the folder's lap files hold, counted from the files; `None` when one cannot say."""
+    from laps import columns as _columns
+
+    total = 0
+    try:
+        for path in _columns.lap_files(Path(folder) / LAPS_DIR):
+            state = _columns.record_state(path)
+            rows = state.get("rows") if state.get("record") else None
+            if not isinstance(rows, int):
+                return None
+            total += rows
+    except Exception:
+        return None
+    return total
+
+
+def remove_discarded(base: Path) -> list[str]:
+    """Delete every folder a close marked `DISCARD` and could not delete itself. Returns their names.
+
+    The mark is the close's own judgement (no lap, fewer than `MIN_DRIVE_ROWS` rows). It is checked
+    again here from the disk before anything is deleted: a folder that now holds a lap, a row count of
+    a drive, or a file the store cannot count is kept, and the start says so. A folder the other window
+    deleted first is simply gone. A delete that fails again is said, and tried at the next start.
+    """
+    import shutil
+
+    from ingest.service import MIN_DRIVE_ROWS
+
+    base = Path(base)
+    if not base.is_dir():
+        return []
+    removed: list[str] = []
+    for folder in sorted(p for p in base.iterdir() if p.is_dir() and (p / DISCARD).is_file()):
+        laps: list | None = []
+        if (folder / SESSION_JSON).is_file():
+            try:
+                laps = (read_json(folder / SESSION_JSON) or {}).get("laps") or []
+            except (OSError, ValueError):
+                laps = None                # cannot be read: not evidence of an empty folder
+        rows = _held_rows(folder)
+        if (marker_path(folder).exists() or laps is None or laps
+                or rows is None or rows >= MIN_DRIVE_ROWS):
+            print(f"[Sim Coach] kept {folder.name}: it is marked to delete but it is not empty "
+                  f"(laps {laps if laps is None else len(laps)}, rows {rows})", flush=True)
+            continue
+
+        def _gone_already(_function, _path, exc) -> None:
+            if not isinstance(exc, FileNotFoundError):     # the other window deleted it first
+                raise exc
+
+        try:
+            shutil.rmtree(folder, onexc=_gone_already)
+        except OSError as exc:
+            print(f"[Sim Coach] could not delete the empty session {folder.name}: "
+                  f"{type(exc).__name__}: {exc}; it is tried again at the next start", flush=True)
+            continue
+        removed.append(folder.name)
+        print(f"[Sim Coach] deleted an empty session the last run could not delete: {folder.name}",
+              flush=True)
+    return removed
 
 
 def repair_at_start(base: Path) -> list[str]:

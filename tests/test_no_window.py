@@ -88,6 +88,8 @@ CTYPES_STARTERS = frozenset({"ShellExecuteW", "ShellExecuteA", "CreateProcessW",
 TEST_PYTHON_SPAWNS: dict[str, str] = {
     "tests/test_encoding.py": "plain `run`, no flags: a child writes a probe file so this file can "
                               "read back what it wrote in a given encoding",
+    "tests/test_empty_folder_delete.py": "plain `Popen`, no flags: a child holds a folder's "
+                                         "`session.json` open while the close tries to delete it",
     "tests/test_folder_lock.py": "plain `Popen`/`run`, no flags: a second holder of the folder claim, "
                                  "and the script it starts takes the lock itself",
     #: v0.3.34: the covering-list/smoke-set proof runs pytest as a child **twice** (serial and with

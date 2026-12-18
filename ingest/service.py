@@ -140,6 +140,50 @@ IDENTITY_FIELDS: tuple[str, ...] = ("game", "track", "layout", "car")
 #: covers the 20 m a stint needs, and a folder that ended before its first lap began has nothing to show.
 MIN_DRIVE_ROWS = 5
 
+#: **How the close deletes a folder it judged empty** (rig 2026-12-17). On Windows a file another
+#: process holds open cannot be deleted: the rig's delete removed `channels.json` and `laps/` and stopped
+#: at `session.json`, and the folder stayed in History as a drive (`2026-12-17_0559_…model3`, one SimHub
+#: row from the loading screen). A reader holds `session.json` for the moment it takes to read it, so
+#: the delete is tried again `EMPTY_DELETE_TRIES` times, `EMPTY_DELETE_WAIT_S` apart (about 1.75 s in
+#: all, on the closer thread). A folder still there after that is marked `ingest.lifecycle.DISCARD`, the
+#: live page says so, and the next start deletes it (`ingest.lifecycle.remove_discarded`).
+EMPTY_DELETE_TRIES = 8
+EMPTY_DELETE_WAIT_S = 0.25
+
+
+def _remove_empty_folder(root: Path, *, tries: int | None = None,
+                         wait_s: float | None = None) -> str | None:
+    """Delete a folder the close judged empty. `None` when it is gone; otherwise what happened."""
+    import shutil
+
+    from ingest.lifecycle import DISCARD
+
+    tries = EMPTY_DELETE_TRIES if tries is None else max(1, int(tries))
+    wait_s = EMPTY_DELETE_WAIT_S if wait_s is None else max(0.0, float(wait_s))
+    last: OSError | None = None
+    for attempt in range(tries):
+        if attempt:
+            time.sleep(wait_s)
+        try:
+            shutil.rmtree(root)
+            return None
+        except FileNotFoundError:
+            if not Path(root).exists():
+                return None
+        except OSError as exc:
+            last = exc
+    if not Path(root).exists():
+        return None
+    why = f"{type(last).__name__}: {last}" if last is not None else "still there"
+    try:
+        (Path(root) / DISCARD).write_text(why + "\n", encoding="utf-8")
+    except OSError as exc:
+        return (f"{Path(root).name} could not be deleted after {tries} tries ({why}), and the mark "
+                f"for the next start could not be written either ({type(exc).__name__}: {exc}): "
+                f"delete it by hand")
+    return (f"{Path(root).name} could not be deleted after {tries} tries ({why}): "
+            f"the next start deletes it")
+
 #: **What re-arms a session the driver ended from the page** (v0.3.30, rig 2026-12-06 20:13).
 #:
 #: The rig's report: three minutes after `POST /api/session/end` closed the PB drive, with AMS2 still
@@ -1225,7 +1269,8 @@ class RecorderService(threading.Thread):
         self._note_poll_shortfall(recorder)
         result: dict[str, Any] = {"ok": True, "ended": True, "session_id": recorder.folder.name}
         try:
-            folder = recorder.close()
+            # the after-work waits until the folder is known to stay (rig 2026-12-17, see below)
+            folder = recorder.close(after_work=False)
         except Exception as exc:
             self._error = f"close: {type(exc).__name__}: {exc}"
             result.update({"ok": False, "error": self._error,
@@ -1234,20 +1279,21 @@ class RecorderService(threading.Thread):
         self._last_folder = folder.name
         result.update({"path": str(folder.root), "laps": len(folder.meta.laps),
                        "rows": (folder.meta.recorder_stats or {}).get("rows")})
-        if self._is_empty(folder):
-            # C4 (rig 2026-11-29): a SimHub instance opened a folder 4 s before the identity was known
-            # and left an empty one behind — noise in History, and nothing in it to lose. Delete it and
-            # forget the name, so the page never counts a drive that recorded nothing.
-            import shutil
-            try:
-                shutil.rmtree(folder.root)
-            except OSError as exc:
-                self._error = f"empty-session cleanup: {type(exc).__name__}: {exc}"
-            else:
-                result.update({"removed_empty": True, "path": None})
-                self._last_folder = None
-                if self._run_sessions and self._run_sessions[-1] == folder.name:
-                    self._run_sessions.pop()
+        if not self._is_empty(folder):
+            recorder.start_after_work()
+            return result
+        # C4 (rig 2026-11-29): a SimHub instance opened a folder 4 s before the identity was known
+        # and left an empty one behind — noise in History, and nothing in it to lose. Delete it and
+        # forget the name, so the page never counts a drive that recorded nothing.
+        failure = _remove_empty_folder(folder.root)
+        if failure is not None:
+            self._error = f"empty-session cleanup: {failure}"
+            result.update({"empty_left": True})
+            return result
+        result.update({"removed_empty": True, "path": None})
+        self._last_folder = None
+        if self._run_sessions and self._run_sessions[-1] == folder.name:
+            self._run_sessions.pop()
         return result
 
     @staticmethod

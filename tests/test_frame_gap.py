@@ -337,11 +337,11 @@ def test_a_session_boundary_mid_drive_costs_no_frame(tmp_path: Path, monkeypatch
     real_close = Recorder.close
     closed: list[float] = []
 
-    def slow_close(self):
+    def slow_close(self, **kwargs):
         spent = time.perf_counter()
         time.sleep(0.6)                                # a writer join on a slow disk, made certain
         try:
-            return real_close(self)
+            return real_close(self, **kwargs)
         finally:
             closed.append(time.perf_counter() - spent)
 
