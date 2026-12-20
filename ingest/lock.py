@@ -338,10 +338,16 @@ def _write_holder(fd: int) -> None:
     """Write the pid text at offset 0. It never reaches `LOCK_OFFSET`, which is the point of F6a."""
     payload = json.dumps({"pid": os.getpid(), "taken": time.time(),
                           "host": socket.gethostname(), "tool": "sim-coach"}, sort_keys=True)
-    os.lseek(fd, 0, os.SEEK_SET)
-    os.ftruncate(fd, 0)
-    os.write(fd, payload.encode("utf-8"))
-    os.fsync(fd)                               # the carrier must survive the crash it describes
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        os.ftruncate(fd, 0)
+        os.write(fd, payload.encode("utf-8"))
+        os.fsync(fd)                           # the carrier must survive the crash it describes
+    except OSError:
+        # a full disk: the caller gets the error and no lock, so nothing may go on holding it
+        _unlock_fd(fd)
+        _close_quietly(fd)
+        raise
 
 
 def _pid_is_running(pid: int) -> bool | None:

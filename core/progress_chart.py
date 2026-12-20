@@ -275,7 +275,7 @@ def _svg(dated: Sequence[Row]) -> str:
         f"<svg id='progresschart-svg' class='pchart' viewBox='0 0 {WIDTH} {HEIGHT}' "
         "role='img' aria-label='best lap over time, one line per set of conditions' "
         "style='width:100%;height:auto;display:block;border:1px solid var(--border);"
-        "border-radius:8px;background:var(--panel)'>",
+        "border-radius:8px;background:var(--plot, var(--panel))'>",
         f"<text x='{LEFT}' y='14' style='font-size:10px;font-family:system-ui,sans-serif;"
         "fill:var(--muted)'>best lap</text>",
     ]
@@ -330,7 +330,7 @@ def _svg(dated: Sequence[Row]) -> str:
             f"<circle cx='{cx:.1f}' cy='{cy:.1f}' r='{radius}' "
             f"data-session='{_esc(row.session)}' data-time='{row.time_s:.3f}' "
             f"data-condition='{_esc(row.condition)}' "
-            f"style='fill:{colour};stroke:var(--panel);stroke-width:1.2'>"
+            f"style='fill:{colour};stroke:var(--plot, var(--panel));stroke-width:1.2'>"
             f"<title>{_esc(_tooltip(row))}</title></circle>")
     fx, fy = x_of(fastest), y_of(fastest.time_s)
     parts.append(f"<circle cx='{fx:.1f}' cy='{fy:.1f}' r='8.5' fill='none' "
@@ -339,7 +339,7 @@ def _svg(dated: Sequence[Row]) -> str:
     label_y = fy - 12.0 if fy - 12.0 >= TOP + 12.0 else fy + 22.0
     parts.append(f"<text x='{label_x:.1f}' y='{label_y:.1f}' text-anchor='middle' "
                  "style='font-size:11px;font-family:system-ui,sans-serif;fill:var(--fg);"
-                 "paint-order:stroke;stroke:var(--panel);stroke-width:4;stroke-linejoin:round'>"
+                 "paint-order:stroke;stroke:var(--plot, var(--panel));stroke-width:4;stroke-linejoin:round'>"
                  f"★ {_esc(_clock(fastest.time_s))}</text>")
     parts.append("</svg>")
     return "".join(parts)

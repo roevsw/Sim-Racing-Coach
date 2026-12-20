@@ -10,18 +10,22 @@ read as 0, and both the direction of the road beside the hole and the distance t
 of the rig, 34 had edges that changed, and those with an edge of the driven road more than 10 m out went from
 12 to 4: one edge was 37.2 m out where it is 0.1 m now, another 33.0 m where it is 3.1 m. A point beyond the end of a
 shorter reference lap was measured against that lap's last point, up to 363 m away; there is no number there now. The
-offsets on the Lines page were hardly touched: 36 of 192,000.
+offsets of up to four timed laps of each of those drives were hardly touched: 36 of 192,000 changed.
 
 **The aerial picture is downloaded once.** Taking it off the map sets it aside on this PC, and putting it back asks
-the map service nothing; a picture of the driver's own in between does not cost it either. The browser keeps the
+the map service nothing; a picture of the driver's own in between does not cost it either. A window that still shows the old
+picture removes nothing when another window has changed it since. A picture file that another program holds stays where
+it is, and what is left of a broken one can be cleared away on the picture page. The browser keeps the
 picture as well, so coming back to the page no longer reads 5 MB again, and a zoom moves the picture instead of making
 a new one. On the white and the grey page the picture looked washed out, because dimming let the page through: it has
-a dark ground of its own now and looks the same in all three modes, with a white edge round each line.
+a dark ground of its own now and looks the same in all three modes, with a white edge round each line. Around the
+picture the map keeps the colour of the page, on the light grey page too, where every drawing lay on white.
 
 **Smaller.** The lines under the progress chart that say which two recordings are one drive are folded into one. In a
 narrow window the **Track sheet** link stands above a drive's tabs instead of past the edge of the page. Links on
 the dark pages are a light blue; the browser's own dark blue could hardly be read there. The grip circle's dots and
-cross follow the colour mode, and the quickest lap's time in the progress chart no longer lies under the line.
+cross follow the colour mode, and the quickest lap's time in the progress chart no longer lies under the line. A drive's
+folder is no longer left locked when the disk was full at the moment it was claimed.
 
 ## 0.4.8 — corrections to the new pages after their first check on the rig
 

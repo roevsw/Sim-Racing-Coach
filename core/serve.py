@@ -2887,7 +2887,7 @@ def _page(body: str, script: str, *, hidden: int = 0, hide_key: str | None = Non
     consulted before those change). */
  :root {{
    --bg: #fff; --fg: #1d1d1f; --muted: #6b6b70; --border: #e6e6ea; --border2: #eee;
-   --panel: #fff; --input: #fafafa; --input-hover: #f0f0f2; --tab-on: #fff;
+   --panel: #fff; --plot: #fff; --input: #fafafa; --input-hover: #f0f0f2; --tab-on: #fff;
    --bad: #b3261e; --good: #1e8e3e; --sel: #1d4ed8; --sel-bg: #eef2ff;
    --grid: #f0f0f3; --zero: #d0d0d6; --axis: #8a8a90; --cursor: #111;
    --map: #c8c8cc; --shadow: rgba(0,0,0,.08); --sector-none: #e6e6ea; --dot-bg: #fff;
@@ -2895,7 +2895,7 @@ def _page(body: str, script: str, *, hidden: int = 0, hide_key: str | None = Non
  }}
  html.theme-grey {{
    --bg: #f2f2f4; --fg: #1d1d1f; --muted: #5c5c62; --border: #d8d8de; --border2: #e4e4e8;
-   --panel: #fbfbfc; --input: #ececef; --input-hover: #e2e2e6; --tab-on: #fbfbfc;
+   --panel: #fbfbfc; --plot: #f2f2f4; --input: #ececef; --input-hover: #e2e2e6; --tab-on: #fbfbfc;
    --bad: #a51d17; --good: #187a35; --sel: #1d4ed8; --sel-bg: #e6ecfd;
    --grid: #e6e6ea; --zero: #c4c4cc; --axis: #70707a; --cursor: #111;
    --map: #b8b8c0; --shadow: rgba(0,0,0,.10); --sector-none: #dcdce2; --dot-bg: #fbfbfc;
@@ -2903,16 +2903,16 @@ def _page(body: str, script: str, *, hidden: int = 0, hide_key: str | None = Non
  }}
  html.theme-dark {{
    --bg: #16171a; --fg: #e8e8ec; --muted: #a0a0aa; --border: #33343a; --border2: #2a2b30;
-   --panel: #1f2024; --input: #26272c; --input-hover: #2f3037; --tab-on: #1f2024;
+   --panel: #1f2024; --plot: #1f2024; --input: #26272c; --input-hover: #2f3037; --tab-on: #1f2024;
    --bad: #ff8a80; --good: #6dd58c; --sel: #7aa2ff; --sel-bg: #263149;
    --grid: #2c2d33; --zero: #4a4b53; --axis: #9a9aa4; --cursor: #e8e8ec;
    --map: #4a4b53; --shadow: rgba(0,0,0,.55); --sector-none: #33343a; --dot-bg: #1f2024;
    --s-purple: #a78bfa; --s-green: #34d399; --s-yellow: #fbbf24; --s-bad: #ff8a80; --s-good: #6dd58c;
  }}
- /* a browser's own link blue is nearly black on the dark page; `:where` weighs nothing, so a link with
-   a colour of its own (a tab, a button, a lap) keeps it */
-:where(html.theme-dark) a {{ color: var(--sel); }}
-:where(html.theme-dark) a:visited {{ color: #b7a4f5; }}
+ /* a browser's own link blue is nearly black on the dark page; a whole rule inside `:where` weighs
+   nothing, so a link with a colour of its own (a tab, a button, a lap) keeps it */
+:where(html.theme-dark a) {{ color: var(--sel); }}
+:where(html.theme-dark a:visited) {{ color: #b7a4f5; }}
 body {{ font: 15px/1.5 system-ui, sans-serif; margin: 2.5rem auto; max-width: 62rem;
          color: var(--fg); background: var(--bg); transition: background .15s; }}
  /* the three squares, top right on every page */
@@ -3056,8 +3056,9 @@ body {{ font: 15px/1.5 system-ui, sans-serif; margin: 2.5rem auto; max-width: 62
  .dotrow {{ display: flex; gap: .4rem; align-items: center; font-size: .78rem; margin: .1rem 0; }}
  .dotlabel {{ min-width: 9rem; }}
  .dot {{ border: 1px solid var(--border); border-radius: 6px; padding: 0 .35rem; }}
+ /* a drawing lies on `--plot`: on the light grey page that is the page's own grey, not the card's white */
  svg.trackmap, svg.grip {{ width: 100%; border: 1px solid var(--border); border-radius: 8px;
-                           background: var(--panel); }}
+                           background: var(--plot); }}
  /* G21 item 13: the note that says the server is working. Small, at the foot of the page, and
     pointer-events: none, so it can never be in the way of anything the driver wants to click. */
  .waiting {{ position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 60;
@@ -5227,7 +5228,8 @@ def session_map_picture_image(session_id: str, v: str = "") -> Response:
                         status_code=404, media_type="text/plain; charset=utf-8")
     # what the bytes are, not what the record says they are
     media = "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
-    keep = bool(v) and v == satellite.fingerprint(meta)
+    # the bytes' own mark, not the record's: another window may have changed the picture in between
+    keep = bool(v) and hashlib.sha256(data).hexdigest()[:16] == v
     return Response(content=data, media_type=media,
                     headers={"Cache-Control": ("private, max-age=31536000, immutable" if keep
                                                else "no-store"),
@@ -5331,14 +5333,16 @@ def map_picture_fit(session_id: str, body: dict = Body(...)) -> JSONResponse:
 
 
 @app.post("/session/{session_id}/map-picture/remove")
-def map_picture_remove(session_id: str) -> JSONResponse:
+def map_picture_remove(session_id: str, seen: str | None = None) -> JSONResponse:
     """Remove this track's picture from the cache; the plain map is what is left."""
     from core import satellite
 
     folder = _session_folder(session_id)
     game, track, layout = _session_track(folder)
     try:
-        removed = satellite.remove_picture(game, track, layout)
+        removed = satellite.remove_picture(game, track, layout, seen=seen or None)
+    except satellite.PictureError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
     except OSError as exc:
         return JSONResponse({"detail": f"the picture could not be removed: {exc.strerror or exc}"},
                             status_code=500)

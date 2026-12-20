@@ -99,6 +99,140 @@ def test_a_kept_picture_that_is_damaged_is_downloaded_again(downloaded) -> None:
     assert len(asked) == 2
 
 
+def test_a_page_that_is_out_of_date_removes_nothing(downloaded) -> None:
+    """One window still shows the aerial picture; the other has loaded the driver's own since."""
+    folder, asked = downloaded
+    seen = satellite.fingerprint(satellite.picture_state(*TRACK)["meta"])
+    satellite.store_upload(*TRACK, _png(100, 100))
+    with pytest.raises(satellite.PictureError, match="another window"):
+        satellite.remove_picture(*TRACK, seen=seen)
+    with pytest.raises(satellite.PictureError, match="your own"):
+        satellite.download(*TRACK, folder)
+    state = satellite.picture_state(*TRACK)
+    assert state["present"] and state["meta"]["kind"] == "driver" and len(asked) == 1
+
+
+def test_two_windows_taking_it_off_at_once_lose_nothing(downloaded) -> None:
+    import threading
+
+    folder, asked = downloaded
+    for _round in range(12):
+        said: list[object] = []
+
+        def take_off() -> None:
+            try:
+                said.append(satellite.remove_picture(*TRACK))
+            except Exception as exc:
+                said.append(exc)
+
+        both = [threading.Thread(target=take_off) for _ in range(2)]
+        for thread in both:
+            thread.start()
+        for thread in both:
+            thread.join()
+        assert True in said, said
+        assert satellite.picture_state(*TRACK)["kept"] is True, said
+        satellite.download(*TRACK, folder)
+    assert len(asked) == 1
+
+
+def test_a_record_held_by_another_program_is_not_thrown_away(downloaded, monkeypatch) -> None:
+    from pathlib import Path
+
+    real = Path.read_bytes
+    monkeypatch.setattr(Path, "read_bytes", lambda self: (_ for _ in ()).throw(PermissionError(13, "held"))
+                        if self.name == "meta.json" else real(self))
+    with pytest.raises(OSError):
+        satellite.remove_picture(*TRACK)
+    monkeypatch.undo()
+    from core import state
+
+    monkeypatch.setattr(state, "state_root", lambda *a, **k: downloaded[0])
+    assert satellite.picture_state(*TRACK)["present"] is True
+
+
+def test_a_kept_picture_of_another_source_is_not_called_kept(downloaded, monkeypatch) -> None:
+    from dataclasses import replace
+
+    satellite.remove_picture(*TRACK)
+    monkeypatch.setattr(satellite, "source_for",
+                        lambda *a, **k: replace(satellite.RLP_DOP20, layer="another"))
+    assert satellite.picture_state(*TRACK)["kept"] is False
+
+
+def test_pressing_put_back_in_both_windows_asks_for_nothing(downloaded) -> None:
+    folder, asked = downloaded
+    satellite.remove_picture(*TRACK)
+    first, second = satellite.download(*TRACK, folder), satellite.download(*TRACK, folder)
+    assert first["was_kept"] and second["was_kept"] and len(asked) == 1
+
+
+def test_what_is_left_of_a_broken_picture_can_be_cleared_away(downloaded) -> None:
+    folder, asked = downloaded
+    satellite.store_upload(*TRACK, _png(100, 100))
+    key = satellite.track_key(*TRACK)
+    (satellite.picture_directory(key) / "picture.png").unlink()
+    state = satellite.picture_state(*TRACK)
+    assert state["present"] is False and "missing" in state["problem"]
+    page = satellite.Path(satellite.__file__).read_text(encoding="utf-8")
+    assert "Remove what is left" in page
+    assert satellite.remove_picture(*TRACK) is True
+    satellite.download(*TRACK, folder)
+    assert satellite.picture_state(*TRACK)["meta"]["kind"] == "wms" and len(asked) == 1
+
+
+def test_a_picture_held_by_another_program_stays_where_it_is(downloaded, monkeypatch) -> None:
+    from pathlib import Path
+
+    real = Path.open
+
+    def held(self, *args, **kwargs):
+        if self.name == "picture.png" and "kept" not in self.parts:
+            raise PermissionError(13, "held")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", held)
+    with pytest.raises(OSError):
+        satellite.remove_picture(*TRACK)
+    assert "held by another program" in satellite.picture_state(*TRACK)["problem"]
+    monkeypatch.setattr(Path, "open", real)
+    assert satellite.picture_state(*TRACK)["present"] is True
+
+
+def test_a_damaged_size_is_a_sentence_and_goes(downloaded) -> None:
+    key = satellite.track_key(*TRACK)
+    meta, _problem = satellite.read_meta(key)
+    meta["image"]["bytes"] = "many"
+    satellite.write_meta(key, meta)
+    assert satellite.picture_state(*TRACK)["problem"]
+    assert satellite.remove_picture(*TRACK) is True
+
+
+def test_a_folder_that_cannot_be_locked_does_not_blame_another_window(downloaded, monkeypatch) -> None:
+    from ingest import lock as folder_lock
+
+    refused = folder_lock.Lock(folder=downloaded[0], path=downloaded[0] / "x", held=False,
+                               note="cannot create session.lock")
+    monkeypatch.setattr(folder_lock, "try_acquire", lambda *a, **k: refused)
+    with pytest.raises(satellite.PictureError, match="cannot be written"):
+        satellite.remove_picture(*TRACK)
+
+
+def test_a_lock_that_could_not_be_written_is_not_held(tmp_path, monkeypatch) -> None:
+    import os
+
+    from ingest import lock as folder_lock
+
+    real = os.ftruncate
+    monkeypatch.setattr(os, "ftruncate", lambda *a: (_ for _ in ()).throw(OSError(28, "disk full")))
+    with pytest.raises(OSError):
+        folder_lock.try_acquire(tmp_path)
+    monkeypatch.setattr(os, "ftruncate", real)
+    again = folder_lock.try_acquire(tmp_path)
+    assert again.held, "the failed claim still held the folder"
+    again.release()
+
+
 def test_the_browser_may_keep_the_picture_it_names(downloaded, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
@@ -140,13 +274,24 @@ def test_the_track_sheet_link_fits_a_phone() -> None:
 
 def test_a_plain_link_can_be_read_on_the_dark_page() -> None:
     page = serve._page("<p>x</p>", "")
-    assert ":where(html.theme-dark) a { color: var(--sel); }" in page
-    assert ":where(html.theme-dark) a:visited { color: #b7a4f5; }" in page
+    assert ":where(html.theme-dark a) { color: var(--sel); }" in page
+    assert ":where(html.theme-dark a:visited) { color: #b7a4f5; }" in page
 
 
 def test_the_picture_is_dimmed_onto_a_dark_ground_in_every_colour_mode() -> None:
     script = serve_tabs._lines_script()
     drawn = script[script.index("function drawPicture"):script.index("function drawAttribution")]
     assert drawn.index("ground.setAttribute('fill', '#101114')") < drawn.index("appendChild(image)")
+    # the picture's own shape and place: around it the map keeps the colour of the page
+    assert "ground.setAttribute('width', String(picture.width))" in drawn
+    assert "ground.setAttribute('transform', placed)" in drawn and "'980'" not in drawn
     casing = script[script.index("createElementNS('http://www.w3.org/2000/svg', 'path');\n      casing"):][:400]
     assert "'stroke', '#ffffff'" in casing and "css('--bg'" not in casing
+
+
+def test_a_drawing_lies_on_the_page_s_own_grey() -> None:
+    page = serve._page("<p>x</p>", "")
+    grey = page[page.index("html.theme-grey {"):][:400]
+    assert "--bg: #f2f2f4;" in grey and "--plot: #f2f2f4;" in grey
+    assert re.search(r"svg\.trackmap, svg\.grip \{[^}]*background: var\(--plot\)", page)
+    assert page.count("--plot: ") == 3, "each of the three colour modes says what a drawing lies on"

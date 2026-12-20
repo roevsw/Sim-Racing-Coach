@@ -75,6 +75,7 @@ Measured (Python 3.12, 2026-12-20)
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import html
 import http.client
@@ -87,6 +88,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -277,17 +279,19 @@ def _image_problem(key: str, meta: Mapping[str, Any]) -> str | None:
     checks the size against the record so a half-written or replaced file is said, not drawn.
     """
     image = meta.get("image") or {}
-    name = str(image.get("file") or "")
+    name = str(image.get("file") or "") if isinstance(image, Mapping) else ""
     if not name or "/" in name or "\\" in name or name.startswith("."):
         return "the picture record names no usable picture file; download the picture again"
     path = picture_directory(key) / name
     try:
         with path.open("rb") as handle:
             size = os.fstat(handle.fileno()).st_size
-    except OSError:
+    except FileNotFoundError:
         return "the picture file is missing from the cache; download it again or load your own"
+    except OSError:
+        return "the picture file is held by another program; close it and load this page again"
     recorded = image.get("bytes")
-    if recorded is not None and int(recorded) != size:
+    if recorded is not None and str(recorded) != str(size):
         return "the picture file in the cache does not match its record; download it again"
     return None
 
@@ -301,6 +305,58 @@ def fingerprint(meta: Mapping[str, Any] | None) -> str:
     """A short mark of the picture's bytes, for its address; "" when the record has none."""
     image = (meta or {}).get("image")
     return str(image.get("sha256") or "")[:16] if isinstance(image, Mapping) else ""
+
+
+#: How long a change to a picture waits for the one another window is making.
+BUSY_WAIT_S = 8.0
+
+
+@contextlib.contextmanager
+def _one_at_a_time():
+    """One change to the kept pictures at a time, over both windows. Never held during a download."""
+    from ingest import lock as folder_lock
+
+    store = store_directory()
+    store.mkdir(parents=True, exist_ok=True)
+    until = time.monotonic() + BUSY_WAIT_S
+    held = folder_lock.try_acquire(store)
+    while not held.held:
+        if held.holder is None and held.note:        # nobody holds it: the folder itself refuses
+            raise PictureError("the app's folder for pictures cannot be written; nothing was changed")
+        if time.monotonic() > until:
+            raise PictureError("another Sim Coach window is changing a picture; nothing was changed, "
+                               "try again in a moment")
+        time.sleep(0.05)
+        held = folder_lock.try_acquire(store)
+    try:
+        yield
+    finally:
+        held.release()
+
+
+def _from_source(meta: Mapping[str, Any] | None, source: Source | None) -> bool:
+    """Is this record's picture one of this very map service and layer?"""
+    said = (meta or {}).get("source")
+    return (source is not None and isinstance(said, Mapping) and said.get("url") == source.url
+            and said.get("layer") == source.layer)
+
+
+def _refuse_own(key: str) -> None:
+    """A picture of the driver's own is never replaced by one from a map service.
+
+    Nor is one whose record another program holds just now: it may be the driver's own.
+    """
+    try:
+        _meta_path(key).read_bytes()
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise PictureError("the record of this track's picture is held by another program; nothing "
+                           "was changed, try again in a moment") from exc
+    meta, _problem = read_meta(key)
+    if meta is not None and meta.get("kind") == "driver":
+        raise PictureError("a picture of your own is under the line of this track; remove it first. "
+                           "Nothing was changed")
 
 
 def _kept(key: str) -> dict[str, Any] | None:
@@ -317,27 +373,54 @@ def _kept(key: str) -> dict[str, Any] | None:
 
 
 def _keep_download(key: str) -> bool:
-    """Set a downloaded picture aside, so that it never has to be downloaded a second time."""
-    meta, problem = read_meta(key)
+    """Set a downloaded picture aside, so that it never has to be downloaded a second time.
+
+    Answers whether a whole copy is kept. A record that is only held by another program raises: the
+    caller is about to take the picture away, and must not when it cannot be kept.
+    """
     try:
-        if meta is None or problem or meta.get("kind") != "wms" or _image_problem(key, meta):
+        _meta_path(key).read_bytes()
+    except FileNotFoundError:
+        return False
+    meta, problem = read_meta(key)
+    if meta is None or problem or meta.get("kind") != "wms":
+        return False
+    image = meta.get("image")
+    name = str(image.get("file") or "") if isinstance(image, Mapping) else ""
+    if name and Path(name).name == name:
+        try:
+            with (picture_directory(key) / name).open("rb"):
+                pass                         # held by another program: raised, as for the record
+        except FileNotFoundError:
             return False
-    except (TypeError, ValueError, AttributeError):
+    if _image_problem(key, meta):
         return False
     target = kept_directory(key)
-    if target.exists():
-        shutil.rmtree(target)
+    mark = fingerprint(meta)
+    if mark and fingerprint(_kept(key)) == mark:
+        return True                          # this very picture is kept already
     target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(picture_directory(key), target,
-                    ignore=shutil.ignore_patterns("*.tmp", "*.old"))
-    return True
+    for left in target.parent.glob("*.tmp"):  # a copy that a crash cut short
+        shutil.rmtree(left, ignore_errors=True)
+    # copied whole first and put in its place then: a kept copy is never deleted before its successor
+    # is there
+    fresh = target.with_name(f"{target.name}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        shutil.copytree(picture_directory(key), fresh,
+                        ignore=shutil.ignore_patterns("*.tmp", "*.old"))
+        if target.exists():
+            shutil.rmtree(target)
+        os.replace(fresh, target)
+    finally:
+        if fresh.exists():
+            shutil.rmtree(fresh, ignore_errors=True)
+    return _kept(key) is not None
 
 
 def _put_back(key: str, source: Source) -> dict[str, Any] | None:
     """The kept picture of this very source, under the line again; None when there is none."""
     meta = _kept(key)
-    if meta is None or (meta.get("source") or {}).get("url") != source.url \
-            or (meta.get("source") or {}).get("layer") != source.layer:
+    if meta is None or not _from_source(meta, source):
         return None
     folder = kept_directory(key)
     name = str(meta["image"]["file"])
@@ -381,7 +464,7 @@ def picture_state(game: object, track: object, layout: object = None) -> dict[st
         meta = None
     return {"key": key, "game": game, "track": track, "layout": layout, "source": source,
             "has_source": source is not None, "unplaced": unplaced,
-            "kept": meta is None and source is not None and _kept(key) is not None, "present": meta is not None, "meta": meta,
+            "kept": meta is None and _from_source(_kept(key), source), "present": meta is not None, "meta": meta,
             "problem": problem}
 
 
@@ -432,11 +515,15 @@ def write_picture(key: str, data: bytes, meta: dict[str, Any], *, filename: str)
                 pass
 
 
-def remove_picture(game: object, track: object, layout: object = None) -> bool:
+def remove_picture(game: object, track: object, layout: object = None, *,
+                   seen: str | None = None) -> bool:
     """Take this track's picture off the map. Only its own folder under the store is touched.
 
     A downloaded picture is set aside (`kept/`), so putting it back asks the map service nothing. A
     picture of the driver's own is deleted with its marks: the file it came from is theirs.
+
+    `seen` is the fingerprint of the picture on the page that asks. When another window has put
+    another picture there since, nothing is removed: the button was about the old one.
     """
     key = track_key(game, track, layout)
     directory = picture_directory(key)
@@ -446,8 +533,18 @@ def remove_picture(game: object, track: object, layout: object = None) -> bool:
             return False
     except OSError:
         return False
-    _keep_download(key)
-    shutil.rmtree(directory)
+    with _one_at_a_time():
+        meta, problem = read_meta(key)
+        if seen is not None and (meta is None or fingerprint(meta) != seen):
+            raise PictureError("the picture of this track was changed in another window, so nothing "
+                               "was removed; load this page again to see it")
+        if not _keep_download(key) and meta is not None and problem is None \
+                and meta.get("kind") == "wms" and _image_problem(key, meta) is None:
+            raise PictureError("the downloaded picture could not be set aside, so it was left where "
+                               "it is")
+        # the record goes first: from then on the picture is off the map, whatever still holds its file
+        _meta_path(key).unlink(missing_ok=True)
+        shutil.rmtree(directory, ignore_errors=True)
     return True
 
 
@@ -1008,7 +1105,15 @@ def download(game: object, track: object, layout: object, folder: str | Path, *,
     if source is None:
         raise PictureError("Sim Coach has no free aerial picture listed for this track; load your "
                            "own picture and mark three places on it instead")
-    back = _put_back(track_key(game, track, layout), source)
+    key = track_key(game, track, layout)
+    with _one_at_a_time():
+        _refuse_own(key)
+        there, problem = read_meta(key)
+        if there is not None and problem is None and there.get("kind") == "wms" \
+                and _from_source(there, source) and _image_problem(key, there) is None:
+            back = there                     # another window has put it back, or downloaded it, already
+        else:
+            back = _put_back(key, source)
     if back is not None:
         return {**back, "was_kept": True}
     number, xs, zs, ds = _lap_line(Path(folder), lap)
@@ -1068,7 +1173,9 @@ def download(game: object, track: object, layout: object, folder: str | Path, *,
         "pixel_to_game": placed["pixel_to_game"],
         "fit": placed["fit"],
     }
-    write_picture(key, body, meta, filename=filename)
+    with _one_at_a_time():
+        _refuse_own(key)                     # one may have been loaded while this was on its way
+        write_picture(key, body, meta, filename=filename)
     return meta
 
 
@@ -1111,13 +1218,21 @@ def store_upload(game: object, track: object, layout: object, data: bytes,
         "marks": [],
         "fit": None,
     }
-    _keep_download(key)                      # the downloaded picture it replaces stays on this PC
-    write_picture(key, data, meta, filename=filename)
+    with _one_at_a_time():
+        _keep_download(key)                  # the downloaded picture it replaces stays on this PC
+        write_picture(key, data, meta, filename=filename)
     return meta
 
 
 def fit_marks(game: object, track: object, layout: object,
               pairs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """`_fit_marks`, with no other window changing the picture between its reading and its writing."""
+    with _one_at_a_time():
+        return _fit_marks(game, track, layout, pairs)
+
+
+def _fit_marks(game: object, track: object, layout: object,
+               pairs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Fit the picture to the game's `x/z` from the driver's marked places and save the result.
 
     Each pair is one place: `u, v` in picture pixels and `x, z` in the game's metres. Both a
@@ -1604,26 +1719,33 @@ def mark_page_html(folder: str | Path, report: Mapping[str, Any], *,
                        + (f" {_esc(attribution)}" if attribution else "") + "</p>")
         if fit_sentence:
             current.append(f"<p class=\"muted note\">{_esc(fit_sentence)}</p>")
-        current.append("<p class=\"acts\"><button id=\"remove\""
+        current.append(f"<p class=\"acts\"><button id=\"remove\" data-seen=\"{fingerprint(meta)}\""
                        + (" data-kept=\"1\">Take it off the map" if meta.get("kind") == "wms"
                           else ">Remove the picture") + "</button>"
                        "<span id=\"removemsg\" class=\"msg muted\" role=\"status\"></span></p>")
     else:
         if state_of.get("problem"):
-            current.append(f"<p class=\"msg bad\">{_esc(state_of['problem'])}</p>")
+            # what is there cannot be shown: let the driver clear it away
+            current.append(f"<p class=\"msg bad\">{_esc(state_of['problem'])}</p>"
+                           "<p class=\"acts\"><button id=\"remove\" data-seen=\"\">Remove what is left "
+                           "of it</button><span id=\"removemsg\" class=\"msg muted\" role=\"status\">"
+                           "</span></p>")
         current.append("<p class=\"muted\">No picture for this track yet.</p>")
         if source is not None:
             url = f"{base}/download" + f"?lap={int(lap_number)}"
             current.append(
                 "<p class=\"acts\"><button id=\"download\" "
+                + ("data-kept=\"1\" " if state_of.get("kept") else "") +
                 f"data-url=\"{_esc(url)}\">"
                 + ("Put the aerial picture back (it is still on this PC)" if state_of.get("kept")
                    else "Download the aerial picture for this track") + "</button>"
                 f"<span class=\"msg muted\" id=\"downloadmsg\" role=\"status\"></span></p>"
+                + ("<p class=\"muted note\">It was downloaded before and set aside: nothing is asked "
+                   "from the map service.</p>" if state_of.get("kept") else
                 f"<p class=\"muted note\">One download from the {_esc(source.name)} ("
                 f"licence {_esc(source.licence)}), kept on this PC and used offline "
                 "afterwards; the source is named on the picture. 4.8 MB on the 24 h Nordschleife "
-                "layout, 1.65 m of ground a dot.</p>")
+                "layout, 1.65 m of ground a dot.</p>"))
         else:
             current.append("<p class=\"muted note\">" + _no_source_words(state_of) + ". Load a picture of your own below — a photo, a "
                            "screenshot or a printed map — and mark three places on it.</p>")
@@ -1725,7 +1847,8 @@ _MARKS_JS = r"""
   if (download) {
     download.addEventListener('click', function () {
       download.disabled = true;
-      show('downloadmsg', 'downloading the picture\u2026 (one request, up to 2 minutes)', false);
+      show('downloadmsg', download.getAttribute('data-kept') ? 'putting it back\u2026'
+           : 'downloading the picture\u2026 (one request, up to 2 minutes)', false);
       postJson(download.getAttribute('data-url')).then(function (payload) {
         show('downloadmsg', (payload && payload.sentence) || 'downloaded', false);
         window.location.reload();
@@ -1746,7 +1869,8 @@ _MARKS_JS = r"""
         return;
       }
       remove.disabled = true;
-      postJson(base + '/remove').then(function () { window.location.reload(); })
+      postJson(base + '/remove?seen=' + encodeURIComponent(remove.getAttribute('data-seen') || ''))
+        .then(function () { window.location.reload(); })
         .catch(function (error) {
           remove.disabled = false;
           show('removemsg', String(error && error.message ? error.message : error), true);

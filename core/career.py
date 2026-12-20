@@ -1581,7 +1581,7 @@ _CSS = """
                        border: 1px solid var(--border); border-radius: 4px; background: var(--input); }
 .career .trackpick a.on { border-color: var(--sel); color: var(--sel); font-weight: 600;
                           background: var(--sel-bg); }
-.career .figure { background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
+.career .figure { background: var(--plot, var(--panel)); border: 1px solid var(--border); border-radius: 4px;
                   padding: .5rem .6rem .35rem; }
 .career .figure svg { display: block; width: 100%; height: auto; }
 .career .staircase .figure svg, .career .mountain .figure svg { max-width: 100%; }

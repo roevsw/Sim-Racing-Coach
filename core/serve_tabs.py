@@ -3770,10 +3770,12 @@ function drawPicture(picture, ox, oy, scale, vx, vz, dim) {
   const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   group.setAttribute('class', 'satpicture');
   // dimming lets what is behind the picture through: a dark ground of its own, or a white page would
-  // wash the picture out instead of dimming it
+  // wash the picture out instead of dimming it. The ground is the picture's own shape and no more:
+  // where the picture ends, the map keeps the colour of the page
   const ground = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   ground.setAttribute('x', '0'); ground.setAttribute('y', '0');
-  ground.setAttribute('width', '980'); ground.setAttribute('height', '520');
+  ground.setAttribute('width', String(picture.width));
+  ground.setAttribute('height', String(picture.height));
   ground.setAttribute('fill', '#101114');
   group.appendChild(ground);
   // one picture for the life of the page: a zoom or a tick moves it, and never reads it again
@@ -3788,7 +3790,9 @@ function drawPicture(picture, ox, oy, scale, vx, vz, dim) {
   image.setAttribute('href', picture.url);
   const matrix = [scale * m[0], scale * m[3], scale * m[1], scale * m[4],
                   ox + scale * (m[2] - vx), oy + scale * (m[5] - vz)];
-  image.setAttribute('transform', 'matrix(' + matrix.map(function (v) { return v.toFixed(4); }).join(' ') + ')');
+  const placed = 'matrix(' + matrix.map(function (v) { return v.toFixed(4); }).join(' ') + ')';
+  ground.setAttribute('transform', placed);
+  image.setAttribute('transform', placed);
   const level = Math.max(0, Math.min(90, Number(dim) || 0));
   image.setAttribute('opacity', (1 - level / 100).toFixed(2));
   group.appendChild(image);
