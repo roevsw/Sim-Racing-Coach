@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from core.contract import CANONICAL_COLUMNS, AdapterConfig, Frame, SessionMeta, SourceAdapter
-from ingest.live import LiveTracker
+from ingest.live import LiveTracker, with_recorded_laps
 from ingest.recorder import Recorder
 
 class _DeadAdapter:
@@ -1023,6 +1023,9 @@ class RecorderService(threading.Thread):
                 table = {code: name for name, code in codes.items()}
         live["condition_label"] = weather_label(live.get("rain_density"), None)
         live["compound_name"] = table.get(live.get("compound_code"))
+        recorder = self._recorder
+        if recorder is not None:
+            live["crossings"] = with_recorded_laps(live.get("crossings") or [], tuple(recorder.meta.laps))
         return live
 
     def _consume(self, frame: Frame, evidence: dict | None = None) -> None:

@@ -3236,12 +3236,12 @@ body {{ font: 15px/1.5 system-ui, sans-serif; margin: 2.5rem auto; max-width: 62
  .chart-box {{ margin: .15rem 0 .5rem; }}
  .chart-title {{ font-size: .78rem; color: var(--muted); }}
  svg.chart {{ width: 100%; height: 92px; display: block; }}
- .bars {{ display: flex; align-items: flex-end; gap: .25rem; height: 150px; overflow-x: auto; }}
+ .bars {{ display: flex; align-items: flex-end; gap: .25rem; overflow-x: auto; }}
  .bar {{ display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
          min-width: 2.2rem; font-size: .62rem; color: var(--muted); }}
  .bar-body {{ width: 1.1rem; border-radius: 2px 2px 0 0; }}
  .bar-value {{ white-space: nowrap; }}
- .bar-label {{ writing-mode: vertical-rl; transform: rotate(180deg); max-height: 4.6rem;
+ .bar-label {{ writing-mode: vertical-rl; transform: rotate(180deg); height: 4.6rem; text-align: right;
                overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: .1rem; }}
  .dotrow {{ display: flex; gap: .4rem; align-items: center; font-size: .78rem; margin: .1rem 0; }}
  .dotlabel {{ min-width: 9rem; }}

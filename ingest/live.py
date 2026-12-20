@@ -24,6 +24,25 @@ PATH_STEP_M = 20.0
 PATH_MAX = 400
 
 
+def with_recorded_laps(crossings: list[dict[str, Any]], laps: Any) -> list[dict[str, Any]]:
+    """The finished laps with the recorder's word on them, once it has been given.
+
+    At the line a lap has only this app's own stopwatch, up to 0.4 s beside the game's time on the rig.
+    About a second later the recorder has written the lap down, with the time every page prints and
+    whether it was valid; from then on those count here too.
+    """
+    written = {lap.number: lap for lap in laps}
+    out = []
+    for entry in crossings:
+        lap = written.get(entry.get("n"))
+        if lap is not None:
+            entry = {**entry, "valid": bool(lap.valid)}
+            if lap.time_s:
+                entry["lap_time_s"] = round(float(lap.time_s), 3)
+        out.append(entry)
+    return out
+
+
 class LiveTracker:
     def __init__(self) -> None:
         self.session_start: float | None = None

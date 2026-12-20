@@ -2846,7 +2846,10 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
         start, end = corner.get("entry_m"), corner.get("exit_m")
         if start is None or end is None:
             continue
-        buttons.append(f"<button data-line='{float(start) - 40:.0f}:{float(end) + 80:.0f}'>"
+        # what the map says once this button has been pressed: the loss of this corner, as the bars have it
+        lost = float(corner.get("time_lost_s") or 0.0) + float(corner.get("carry_lost_s") or 0.0)
+        buttons.append(f"<button data-line='{float(start) - 40:.0f}:{float(end) + 80:.0f}' "
+                       f"data-lost='{lost:.3f}'>"
                        f"{_esc(corner.get('name') or corner.get('label'))}</button>")
     header = (f"<p class='muted'>the line of each ticked lap, each its own colour"
               + (f"; opening on <b>{_esc(focus['label'])}</b> ({focus['entry_m']:.0f} m, "
@@ -3745,13 +3748,14 @@ function render() {
   if (withPicture && picture.honesty && picture.soft_scale && scale > picture.soft_scale) {
     drawSoftNote(picture.honesty);
   }
-  if (LINES.focus && VIEWZoomed()) {
+  if (focusShown()) {
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     text.setAttribute('x', 14); text.setAttribute('y', 22);
     text.setAttribute('fill', withPicture ? '#ffffff' : css('--fg', '#111'));
     text.setAttribute('font-size', '13');
     if (withPicture) text.setAttribute('style', 'paint-order:stroke;stroke:#101114;stroke-width:3');
-    text.textContent = LINES.focus.label + ' — ' + LINES.focus.lost.toFixed(2) + ' s lost here';
+    text.textContent = FOCUS.label + (Math.abs(FOCUS.lost) < 0.005 ? '' : ' — '
+      + Math.abs(FOCUS.lost).toFixed(2) + (FOCUS.lost < 0 ? ' s gained here' : ' s lost here'));
     map.appendChild(text);
   }
   const slider = document.getElementById('zoomslider');
@@ -3766,6 +3770,19 @@ function render() {
   // redraw of the map has to lay them back on top — a zoom, a pan or a colour change clears this
   if (typeof window.replayRedraw === 'function') window.replayRedraw();
   drawCursorDot(CURSOR_AT);                 // G21 item 3: redrawn with everything else
+}
+// the corner named on the map: the one the page opens on, then the one whose button was pressed
+let FOCUS = LINES.focus || null;
+function focusShown() {
+  if (!FOCUS || !VIEWZoomed()) return false;
+  if (FOCUS.from_m === undefined) return true;
+  if (!FOCUS.points) {
+    const quarter = (FOCUS.to_m - FOCUS.from_m) / 4;
+    FOCUS.points = pointsInWindow(FOCUS.from_m + quarter, FOCUS.to_m - quarter);
+  }
+  // a name for a corner that has been dragged out of the picture would be a false one
+  return !FOCUS.points.length || FOCUS.points.some(([x, z]) => x >= VIEW.x && x <= VIEW.x + VIEW.w
+    && z >= VIEW.z && z <= VIEW.z + VIEW.h);
 }
 function VIEWZoomed() {
   return LINES_WHOLE ? (VIEW.w < LINES_WHOLE.w * 0.92) : true;
@@ -3848,7 +3865,7 @@ function drawSoftNote(text) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', 'text');
   node.setAttribute('class', 'satsoftnote');
   node.setAttribute('x', '14');
-  node.setAttribute('y', LINES.focus && VIEWZoomed() ? '40' : '22');
+  node.setAttribute('y', focusShown() ? '40' : '22');
   node.setAttribute('fill', '#ffffff');
   node.setAttribute('font-size', '13');
   node.setAttribute('style', 'paint-order:stroke;stroke:#101114;stroke-width:3');
@@ -4252,6 +4269,7 @@ if (map) {
     button.addEventListener('click', () => {
       const [from, to] = button.dataset.line.split(':').map(Number);
       if (!(to > from)) { resetView(); return; }
+      FOCUS = {label: button.textContent, lost: Number(button.dataset.lost) || 0, from_m: from, to_m: to};
       setView(boundsOf(pointsInWindow(from, to)));
     });
   }

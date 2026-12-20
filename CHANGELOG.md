@@ -46,6 +46,12 @@ laps, each with how it is measured. Both can be switched off.
 **The Session tab's list of drives is folded.** *Progress — best lap per session* has one row a drive and filled the screen; a
 click on its line opens it. The chart under it is as it was.
 
+**The map names the corner it shows.** A press on another corner moved the map and left the first corner's name and loss
+on it. And under *Time lost per corner* every bar stands on the same line; a long name had pushed its bar up.
+
+**The second screen has the game's lap time.** It went on showing the app's own stopwatch, 445.626 s for a lap of 445.253 s
+on the rig. About a second after the line it shows the time every page shows, and an invalid lap is no longer the best one there.
+
 **The overlay has a finished lap at once.** It looked for the lap a moment before the recorder had written it down, missed
 it, and looked again only when another file changed: 11 seconds after the line on the rig. It waits for the recorder's word
 now, and on two replayed drives it had the lap about a second after the line.

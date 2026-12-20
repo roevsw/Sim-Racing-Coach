@@ -851,7 +851,9 @@ def live_payload(raw: dict[str, Any], *, ideal: IdealLine | None, ideal_note: st
     timed = [entry for entry in crossings if entry.get("type") == "timed" and
              isinstance(entry.get("lap_time_s"), (int, float))]
     last = timed[-1] if timed else None
-    best = min(timed, key=lambda entry: float(entry["lap_time_s"])) if timed else None
+    #: a lap the recorder calls invalid is nobody's best; one it has not judged yet has no `valid`
+    best = min((entry for entry in timed if entry.get("valid") is not False),
+               key=lambda entry: float(entry["lap_time_s"]), default=None)
     lap_number = live.get("lap")
     lap_time = live.get("lap_time_s")
     distance = live.get("lap_dist_m")

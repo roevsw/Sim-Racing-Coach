@@ -607,3 +607,34 @@ def test_the_list_of_drives_on_the_session_tab_is_folded(monkeypatch) -> None:
     assert page.index("<h3>") < fold < page.index("oldest first (3)</summary>") < table
     assert table < page.index("</table></details>") and "<details class='progresslist'>" in page, "it starts folded"
     assert [page.count(name) for name in names] == [2, 2, 2] and "99.500 ★" in page
+
+
+def test_the_map_names_the_corner_it_shows() -> None:
+    """The Lines map went on naming the corner it opened on, with that corner's loss, over every other one."""
+    from core import serve_tabs
+
+    script = serve_tabs._lines_script()
+    click = script[script.index("querySelectorAll('[data-line]')"):]
+    assert click.index("FOCUS = {label: button.textContent") < click.index("setView(boundsOf(pointsInWindow(from, to)))")
+    drawn = script[script.index("if (focusShown()) {"):]
+    assert "FOCUS.label" in drawn[:900] and "LINES.focus.label" not in script
+
+
+def test_the_second_screen_shows_the_time_every_page_shows() -> None:
+    """On the rig it went on showing the app's own stopwatch, 445.626, for a lap of 445.253."""
+    from types import SimpleNamespace
+
+    from core import second_screen
+    from ingest.live import with_recorded_laps
+
+    crossings = [{"n": 2, "type": "timed", "lap_time_s": 449.811}, {"n": 3, "type": "timed", "lap_time_s": 440.2},
+                 {"n": 4, "type": "timed", "lap_time_s": 445.626}]
+    laps = [SimpleNamespace(number=2, time_s=449.454173, valid=True),
+            SimpleNamespace(number=3, time_s=440.1, valid=False)]
+    seen = with_recorded_laps(crossings, laps)
+    assert [entry["lap_time_s"] for entry in seen] == [449.454, 440.1, 445.626], "lap 4 is not written down yet"
+    assert crossings[0] == {"n": 2, "type": "timed", "lap_time_s": 449.811}, "the live clock's own list is not touched"
+    laps.append(SimpleNamespace(number=4, time_s=445.253111, valid=True))
+    answer = second_screen.live_payload({"recording": True, "live": {"crossings": with_recorded_laps(crossings, laps)}},
+                                        ideal=None, ideal_note="", build_s=None)
+    assert answer["last"] == {"n": 4, "time_s": 445.253} and answer["best"] == {"n": 4, "time_s": 445.253}
