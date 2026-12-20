@@ -528,11 +528,20 @@ def test_every_spawn_in_the_app_is_in_the_helper_s_table() -> None:
         "`core/no_window.SPAWNS` still judges files that spawn nothing: "
         f"{sorted(listed - set(derived))}")
     for name, verdict in no_window.SPAWNS.items():
-        assert verdict.startswith(("helper", "by-hand", "browser")), f"{name}: {verdict!r}"
+        assert verdict.startswith(("helper", "by-hand", "browser", "program")), (
+            f"{name}: {verdict!r}")
+        source = (ROOT / name).read_text(encoding="utf-8")
         if verdict.startswith("helper"):
-            source = (ROOT / name).read_text(encoding="utf-8")
             assert "no_window.launch(" in source, (
                 f"{name} is listed as using the helper and does not call it")
+        #: v0.4.10: a console program that is not this interpreter (the spoken cue voice's
+        #: `powershell.exe`) goes through `launch_program`, which carries CREATE_NO_WINDOW
+        #: and no DETACHED_PROCESS — the same flag `second_screen.make_certificate` gives
+        #: openssl, but started by the app while it runs, so the file is in this table.
+        if verdict.startswith("program"):
+            assert "no_window.launch_program(" in source, (
+                f"{name} is listed as starting a console program and does not call "
+                f"`no_window.launch_program`")
     print(f"{len(derived)} spawning files in the app, all judged: "
           f"{ {name: sorted(calls) for name, calls in derived.items()} }")
 

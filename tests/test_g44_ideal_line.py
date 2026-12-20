@@ -490,6 +490,10 @@ def test_a_simhub_sector_is_drawn_from_its_native_twin(bridge) -> None:
 def test_a_simhub_only_drive_says_where_the_line_is_and_draws_none(bridge, monkeypatch) -> None:
     """G35e's words for the ideal lap: no x/z here, and here is the drive that has one."""
     base, native, simhub = bridge
+    from core import serve as serve_module
+
+    # asked for by itself, as when the two recordings are not one drive: otherwise the other one opens
+    monkeypatch.setattr(serve_module, "_native_copy", lambda session_id: None)
     client = _client(monkeypatch, base)
     page = _page(client, simhub.name)
     assert "No x/z positions in this session" in page, "the page stopped saying why it has no line"
@@ -521,6 +525,7 @@ def test_the_address_answers_empty_without_reading_any_other_drive(bridge, monke
 
     base, native, simhub = bridge
     monkeypatch.setattr(serve_module, "SESSIONS_DIR", base)
+    monkeypatch.setattr(serve_module, "_native_copy", lambda session_id: None)
     seen: list[int] = []
     real = ideal_overlay._answers
 

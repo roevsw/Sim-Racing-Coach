@@ -26,10 +26,13 @@ older versions are not maintained.
     folder, in `%LOCALAPPDATA%\sim-coach-backups`;
   - **the corner-name tool** (`python -m analysis.gazetteer add`) asks OpenStreetMap for a new
     track's corner names, once per track;
-  - **the aerial picture** (Lines tab, **Download the aerial picture for this track**) is one request to the
-    Rheinland-Pfalz survey office's map service (`https://geo4.service24.rlp.de/wms/rp_dop20.fcgi`). It
-    asks for the area round the track, about 5 MB, and names no drive, lap or driver. The picture is kept in
-    the app's folder and used offline afterwards; no page asks for it by itself.
+  - **a picture under the line** (Lines tab or the picture page) is fetched when you press its download button, once
+    per track and kind, from one of four services: `https://tiles.maps.eox.at` (satellite, the whole world),
+    `https://geo4.service24.rlp.de` (aerial, the Nürburgring: one picture and up to some 270 sharp pieces, about 33 MB),
+    `https://servizigis.regione.emilia-romagna.it` (aerial, Imola) and
+    `https://imagery.nationalmap.gov` (aerial, Laguna Seca and Sebring). The request names the area round the
+    track and no drive, lap or driver; a redirect to another host is refused. The picture is kept in the app's folder
+    and used offline afterwards; no page asks for it by itself.
 - **The app answers only your own computer.** Its web server listens on `127.0.0.1` only, answers
   only requests addressed to `127.0.0.1` or `localhost`, and accepts an action (delete, import, end a
   session) only from its own page — another website open in your browser cannot trigger one.
@@ -40,6 +43,11 @@ older versions are not maintained.
   http on your home network.
 - **Imported zips are checked before anything is written:** no paths outside the drive's folder, no
   links, and no more than 4 GB unpacked or 20,000 files. A driver's name in a zip is treated as text, on every page.
+- **A duel file is treated as a stranger's.** It is read with limits on its size, its entries and its text before anything is
+  kept, nothing in it is unpacked by its name, and it never joins your drives. Its numbers are the sender's word: a
+  checksum shows that the file arrived whole, not who made it.
+- **The spoken cues** are off until you switch them on. One hidden helper program of Windows (`powershell.exe` with
+  `System.Speech`) reads the sentences aloud; it makes no request of any kind and ends with the app.
 - **A restore checks the whole backup first:** every file's size and checksum, and that no path leaves the
   app's folders. It refuses to write over drives that are already there. The phone's pairing token and the
   certificate are never in a backup.

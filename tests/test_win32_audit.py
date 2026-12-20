@@ -48,6 +48,8 @@ WIN32_CALLS: dict[str, frozenset[str]] = {
     # 2026-12-15: the second screen's app window — user32 to find the live window, bring it forward
     # and give it its size (row 28)
     "core/second_screen.py": frozenset({"WinDLL"}),
+    # 2026-12-20: asks Windows whether it knows a picture server's root certificate (row 29)
+    "core/satellite.py": frozenset({"WinDLL"}),
     # LOCAL FIX L76 (rig 2026-12-11): the opt-in per-thread CPU log (`OpenThread`, `GetThreadTimes`)
     "core/serve.py": frozenset({"WinDLL", "CloseHandle"}),
     "ingest/ams2/native.py": frozenset({"WinDLL", "windll", "OpenFileMappingW", "MapViewOfFile",

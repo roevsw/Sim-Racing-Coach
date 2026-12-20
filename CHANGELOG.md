@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.4.10 — a satellite picture for every driven track, spoken cues, driver profiles, duels by file, a leaderboard
+
+*Version note: 0.4.10 follows 0.4.9. No stored drive record is rebuilt: on the rig, all 169 stored answers are taken
+over as they are. The Career page's snapshot is made once more, a few seconds in the background, because its days
+are now the PC's own.*
+
+**A picture under the line, for every track.** The Lines tab has a *Picture* choice, remembered per track: **Aerial** where
+a free source exists, **Satellite**, **Your picture** and **None**. Aerial pictures are sharp enough to see the kerbs: the
+Rheinland-Pfalz DOP20 for the Nürburgring and Emilia-Romagna's flight of 2022 for Imola, both with pieces at 0.2 m a dot that
+are drawn over the whole-lap picture as they come into view, and USGS NAIP Plus for Laguna Seca and Sebring. Satellite is EOX
+Sentinel-2 cloudless 2025, about 10 m a dot, as every free satellite picture of the whole world: good for the whole lap, soft in a
+corner, and the map says so. For Monza nobody allows a copy of their aerial picture on a PC. Every button says the source,
+its licence and the size before it is pressed, and a picture is downloaded once. Once it is there no text stands beside it: the
+source is named on the picture, and how it was placed is on the picture page. On the rig the 24 h Nordschleife's 270 pieces took
+24 s and 33 MB, Imola 6 MB, Laguna Seca 1.6 MB and Sebring 1.8 MB.
+
+**The line finds its own place on the map.** A layout without a measured place is fitted from the lap's own shape to
+the OpenStreetMap line of the track, or refused in a sentence. On the rig's native laps of all nine layouts driven so far
+the line lies within 1.0 to 2.0 m of the mapped track at half the places.
+
+**Spoken cues (off by default).** **Turn the voice on** works with one press, and **Hear the voice now** reads a
+sentence at once. Windows' own voice says the lap time and its gap to the comparison lap,
+whether the lap was under or over the target, and *Out of the pits*. A cue starts only in a quiet moment, is dropped when none
+comes within four seconds, and is cut off when the car brakes or turns hard for a second. It is said as a driver would
+say it, *seven thirty seven point five, point four slower*, so that it is finished before the first corner. Of two open windows the one that
+reads the game speaks. A cue counts as spoken when the voice has read it to the end; what went wrong is on the run
+page. Measured on Windows 11: the voice is ready in half a second, and one look at the car takes 0.1 ms, four times a
+second.
+
+**Driver profiles on one PC (off by default).** Add a name at **Driver profiles** in the footer, and a bar under the
+title switches between people with one click. Each has their own History, Career page, best laps, ideal lap, progress and
+clean-up. A drive recorded while a profile is active gets its name when its folder is created; a drive already on disk is
+never changed. Give your own name there and drives that carry it count as yours. Drives whose name is in no profile are listed there. If the list of profiles cannot be read, the
+clean-up of old laps does not run.
+
+**Duels by file.** One valid timed lap in one file, for another driver: the gap to their own laps of the same car, track
+and layout, and where the time differs. No server: a deadline is a date in the file that nobody enforces, and the numbers are the
+sender's word. A file somebody else made is read with limits on its size, its entries and its text before anything is
+kept, and never joins your drives or your best laps.
+
+**Leaderboard and badges.** One table per car, track and layout with each driver on this PC, and badges from your own counted
+laps, each with how it is measured. Both can be switched off.
+
+**The Session tab's list of drives is folded.** *Progress — best lap per session* has one row a drive and filled the screen; a
+click on its line opens it. The chart under it is as it was.
+
+**The overlay has a finished lap at once.** It looked for the lap a moment before the recorder had written it down, missed
+it, and looked again only when another file changed: 11 seconds after the line on the rig. It waits for the recorder's word
+now, and on two replayed drives it had the lap about a second after the line.
+
+**A pause is taken out where it happened.** The first moment after a pause still held the whole pause in the time-gap
+curve: a spike of 16 s in a lap that ended 5 s behind. Two windows that open a drive in the same second now get a folder each; the second
+one could stop recording. The Lines tab of a drive that SimHub recorded opens the lines of the same drive as the other
+window recorded it, and says so: SimHub sends no positions. A page that is open while Sim Coach is started again loads
+itself again, so it never shows an older version. When a lap finishes, Sim Coach's own page no longer loads itself again over something you have
+changed and not saved.
+
 ## 0.4.9 — holes in a lap's positions, and a picture that is downloaded once
 
 *Version note: 0.4.9 follows 0.4.8. No stored drive record is rebuilt. The kept ideal lines are drawn once more in the

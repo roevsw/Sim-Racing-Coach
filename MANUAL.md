@@ -1,10 +1,10 @@
 # Sim Coach User Manual
 
-The user manual for Sim Coach version 0.4.9: how to install it, record your drives, read every
+The user manual for Sim Coach version 0.4.10: how to install it, record your drives, read every
 page, use the second screen and the in-game overlay, and what to do when something goes wrong.
 
 Read it here chapter by chapter, or download it as one Word document:
-[Sim-Coach-User-Manual-v0.4.9.docx](docs/manual/Sim-Coach-User-Manual-v0.4.9.docx).
+[Sim-Coach-User-Manual-v0.4.10.docx](docs/manual/Sim-Coach-User-Manual-v0.4.10.docx).
 
 ## Contents
 

@@ -283,7 +283,7 @@ def candidates(folders: Iterable[str | Path],
     for folder in folders:
         folder = Path(folder)
         who, why = core_driver.read(folder)
-        if why or not who:
+        if why or not who or core_driver.is_owner_name(who):
             continue
         try:
             answer = summary(folder)
@@ -341,7 +341,7 @@ def resolve(choice: Choice | None, *, sessions_dir: str | Path,
     who, why = core_driver.read(folder)
     if why:
         return None, f"the chosen friend's drive {name} cannot say whose it is: {why}"
-    if not who:
+    if not who or core_driver.is_owner_name(who):
         return None, f"the chosen drive {name} is now your own drive, not a friend's"
     try:
         answer = summary(folder)

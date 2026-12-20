@@ -396,6 +396,10 @@ def test_a_native_twin_on_disk_is_named_and_opened(base, monkeypatch) -> None:
                     date_utc="2026-12-01T09:00:15Z", no_positions=True)
     for folder in (native, simhub):
         _conditions(folder, label="dry", temp_band="cold")
+    from core import serve as serve_module
+
+    # asked for by itself: otherwise the Lines tab opens the native recording straight away
+    monkeypatch.setattr(serve_module, "_native_copy", lambda session_id: None)
     client = _client(monkeypatch, base)
 
     page = _page(client, simhub, "lines")

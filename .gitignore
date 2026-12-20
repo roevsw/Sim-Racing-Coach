@@ -11,17 +11,22 @@ node_modules/
 ui/dist/
 *.zip
 _testout/
-# gazetteer's fetch cache: only the dumps a shipped table was anchored on belong in the zip.
+# gazetteer's fetch cache: only the dumps a shipped table or catalogue relation was read from
+# belong in the zip.
 # Any `add` run from the repo root otherwise leaves every candidate relation it looked at here.
 analysis/data/osm/relation-*.json
 !analysis/data/osm/relation-38566.json
 !analysis/data/osm/relation-284565.json
 !analysis/data/osm/relation-9291096.json
+!analysis/data/osm/relation-7003292.json
+!analysis/data/osm/relation-21195763.json
+!analysis/data/osm/relation-38567.json
 analysis/data/osm/search-*.json
 
 # GitHub (2026-12-12, the driver: rig-reports stays on the rig; exports are drive zips)
 rig-reports/
 exports/
+/duels/
 simhub/bin/
 simhub/obj/
 
@@ -30,6 +35,11 @@ simhub/obj/
 overlay-settings.json
 target-times.json
 friend-reference.json
+leaderboard.json
+duel-settings.json
+profiles.json
+owner-name.json
+spoken-cues.json
 problem-reports/
 thinning.json
 thinning.lock

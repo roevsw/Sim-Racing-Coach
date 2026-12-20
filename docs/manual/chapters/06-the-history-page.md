@@ -36,7 +36,7 @@ You see that sentence on a fresh installation, and you see it when every drive o
 
 ## What every page of Sim Coach carries
 
-The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.4.9`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
+The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.4.10`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
 
 The body of History starts with the `Import session…` button, which the front page carries as well. What `Hide invalid` does on this page, and what `Import session…` does, are described below.
 
@@ -197,6 +197,28 @@ The `Career` link at the foot of the front page and of History opens a page abou
 The year strip marks every driven day of the year; the driven months are drawn below it in full, so a year with driving in two months does not leave ten empty grids on the page. Choose a track with the links above the collection when you have counted laps on more than one.
 
 **Preparing, saving and printing.** The page is drawn from a small snapshot kept in `.cache\career\` under the state root (chapter 15), keyed on the drives on disk and their names: nothing is read from a lap file while the page is drawn. The first visit after a change says the page is being prepared and the snapshot is built in a background process (a few seconds on a large pool); every visit after that reads the one file. While a drive is being recorded nothing is worked out: the page shows the last snapshot and says when it was made, and newer drives are added when the drive has ended. **Save picture** writes one drawing as an SVG file in the colour mode you are using; **Print** prints the page on paper. The three colour modes, the motion switch and the 375-pixel phone width work as on every other page.
+
+## Duels by file, Leaderboard and badges, and Driver profiles
+
+At the foot of History, beside Career and Back up and restore, **Duels by file** opens the duel page:
+open a duel file another driver sent you, and see the duel files already on this PC (chapter 13).
+**Leaderboard and badges** opens one table per car, track and layout — your best counted lap and each
+named driver's best as their own rows, with the gap to the quickest row — and the badges your own
+counted laps have earned: the first counted lap, 10, 100 and 1,000 laps, each track's first clean
+lap, PBs beaten and a streak of days driven. Each driver's laps are compared only with their own, so
+a friend's quicker lap is never your best; both parts can be switched off on that page.
+
+If you write your own name on your drives, say so once at **Driver profiles** in the footer, under **Your own name**: a
+drive with that name then counts as yours, like a drive without one.
+
+**Driver profiles** (off until you turn them on at **Driver profiles** in the footer) put a one-click
+switch bar under the title of every page. The owner — drives with no name — is always one profile;
+each name you add is another, and its History, Career page, best laps, ideal lap, progress and
+automatic clean-up count only that profile's drives. A drive recorded while a named profile is active
+gets the name beside it when its folder is created; switching or editing profiles never changes an
+existing drive, and turning profiles off gives back the pages exactly as they were. History says how many drives
+of other drivers it does not show, and the **Driver profiles** page lists the names that are in no profile, with a button to add
+them.
 
 ## When the page takes a while
 

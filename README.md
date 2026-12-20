@@ -8,7 +8,7 @@ It reads Automobilista 2 directly and any game SimHub supports through a small S
 drive stays on your own PC: no account, no cloud, no network beyond your own machine (and, if you
 want one, a tablet on your home Wi-Fi as a second screen).
 
-**Version 0.4.9** (2026-12-20). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
+**Version 0.4.10** (2026-12-20). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
 the Nordschleife 24h layout, Monza, Imola, Sebring and Laguna Seca.
 
 ---
@@ -74,9 +74,10 @@ metres. The **ideal line** is drawn too: where it changes from one lap's sector 
 is made where the two lines meet, and since v0.3.36 the remaining gap is spread over a smooth curve
 (quintic, or cubic where the quintic would turn more than the road does there) instead of a step.
 Below the map, the same track is coloured by where one lap gained or lost time against the other, and
-the **replay** shown above plays the two laps round it. On the Nürburgring's 24h layout one button downloads an
-aerial picture of the track once and draws it under the line; for any other track you load a picture of
-your own and mark three places on it. It can be dimmed or switched off.
+the **replay** shown above plays the two laps round it. A real picture can lie under the line: a **satellite**
+picture for any track that OpenStreetMap has mapped and your lap fits, a sharp **aerial** one for the Nürburgring,
+Imola, Laguna Seca and Sebring, or a picture of your own with three places marked on it. Each is downloaded once, when you press
+its button, and can be dimmed or switched off.
 
 **A friend's lap as the reference** — on Graphs, Lines and the overlay you can measure yourself against a lap
 of a drive somebody shared with their name on it. Your own best laps and ideal lap do not change.
@@ -105,6 +106,13 @@ somebody shared and it stays out of your best laps, ideal lap and progress.
 **Career** — distance, time, laps and days driven, a calendar of the year, and your top tracks and cars, with
 three pictures from your own laps: every lap as a small drawing of the track, your best lap as a mountain of
 height and speed, and your records as a staircase. Each can be saved as a picture, and the page printed.
+
+**Leaderboard and badges** — one table per car, track and layout with each driver on this PC, and badges from
+your own laps. **Duels by file** — send one lap as one file; the other driver's Sim Coach shows the gap to their own laps and
+where the time differs. **Driver profiles** — several people on one PC, each with their own History, Career and best laps.
+
+**Spoken cues** — off by default: Windows' own voice says your lap time, its gap and your target after each lap, in a
+quiet moment, offline.
 
 **One file to share or to ask for help with** — **Save this report as one file** writes a drive's report as a
 page that opens anywhere, offline. **Problem report** writes a text file about the app's state that you read
@@ -209,8 +217,8 @@ dump.bat [out.bin]       # capture 5 s of raw AMS2 shared memory
 
 ## Security
 
-Your drives stay on your PC: the app sends nothing to the internet while it runs (installing, an aerial
-picture you ask for and two optional helper tools are the exceptions, listed in `SECURITY.md`), its server answers only your own
+Your drives stay on your PC: the app sends nothing to the internet while it runs (installing, a
+picture of the track you ask for and two optional helper tools are the exceptions, listed in `SECURITY.md`), its server answers only your own
 computer, and only its own page can delete or import anything. The second screen is
 read-only and needs its pairing token. Installs use exact package versions with checksums
 (`requirements.lock`). Details, and how to report a problem privately, are in
@@ -224,4 +232,4 @@ read-only and needs its pairing token. Installs use exact package versions with 
 
 ## Still to come
 
-From the plan: optional voice cues, and Assetto Corsa EVO and Le Mans Ultimate.
+From the plan: Assetto Corsa EVO and Le Mans Ultimate.

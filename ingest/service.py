@@ -950,6 +950,9 @@ class RecorderService(threading.Thread):
                 "recording": self._recorder is not None,
                 "session_id": self._recorder.folder.name if self._recorder else self._last_folder,
                 "frames_written": self._frames_written,
+                #: the lap finished last, the moment its time is known, and how many `session.json` names
+                "finished": self._recorder.finished if self._recorder else None,
+                "laps_written": self._recorder.laps_written if self._recorder else None,
                 "connected": connected,
                 "game": status.game,
                 "track": status.track,

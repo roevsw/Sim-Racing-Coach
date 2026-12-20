@@ -47,6 +47,21 @@ A drive that is being recorded now is not exported, because the file it is still
 
 Press `End session` on the page (chapter 04), wait for the drive to be closed, and press `Export` again.
 
+## A duel is not a drive
+
+A **duel by file** (History → Duels by file, or *Duel by file* on a drive's page) is a single lap in
+one file, not a drive: it never appears in History and never changes your best laps. On a drive's
+page, *Duel by file* makes one zip holding the lap's facts and, if you tick the box, the lap's own
+trace columns (distance, time, speed, pedals, gear, steering, positions and the lap's validity
+flag). The browser saves it to your downloads and nothing is uploaded. On the other PC, *History →
+Duels by file* checks the file before keeping it (`duels/` in the app folder, its unpacked trace in
+`.cache/duels/`) and shows the gap to your own laps of the same car, track and layout and — when the
+file carries the trace — where the time differs. There is no server and no account: a deadline in
+the file is a date nobody enforces, the file can be opened and edited by anyone, and the numbers in
+it are the sender's word — its checksum shows the trace arrived whole, and a checksum is not a
+signature. *Forget this duel file* deletes the imported file and its unpacked trace from this PC;
+the sender's copy is untouched.
+
 ## Import: a zip becomes a drive again
 
 `Import session…` is the first button on the History page, above the All-time bests table. Rest the mouse on it and it says what it takes: `add a session zip made by Export, or one somebody shared with you`.

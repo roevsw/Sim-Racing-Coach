@@ -1601,7 +1601,9 @@ class Feed:
                 target_settings, target_problem = target_time.DEFAULT_SETTINGS, \
                     f"the target lap times could not be read ({type(exc).__name__})"
             folder = self.folder_for(state)
-            stamp = _stamp_of(folder) if folder is not None else None
+            #: the lap's file moves before `session.json` names the lap: a plan made in between would not
+            #: know it, and nothing would ask again until the next file moved (11 s on the rig, 2026-12-20)
+            stamp = (_stamp_of(folder), state.get("laps_written")) if folder is not None else None
             friend_stamp = (self._friend_stamp() if wanted["reference"] == FRIEND_LAP else None)
             with self._plan_lock:
                 self._wanted_folder = folder

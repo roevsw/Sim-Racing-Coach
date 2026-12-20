@@ -56,7 +56,7 @@ BELOW_THE_ADAPTER = ("laps", "analysis", "coach", "ideal")
 NETWORK_IMPORTS: dict[str, tuple[str, ...]] = {
     "analysis/gazetteer.py": ("urllib.error", "urllib.parse", "urllib.request", "socket"),
     # the aerial picture download (v0.4.7): one WMS request, only when the driver presses the button
-    "core/satellite.py": ("http.client", "urllib.error", "urllib.parse", "urllib.request"),
+    "core/satellite.py": ("http.client", "ssl", "urllib.error", "urllib.parse", "urllib.request"),
     "core/serve.py": ("socket", "urllib.parse", "webbrowser"),
     "core/second_screen.py": ("socket", "ssl", "urllib.parse"),
     "core/serve_tabs.py": ("urllib.parse",),
@@ -76,6 +76,13 @@ ALLOWED_HOSTS = {
     # the aerial picture download (v0.4.7): the Rheinland-Pfalz survey office's service and the
     # licence pages its attribution names
     "geo4.service24.rlp.de", "www.govdata.de", "www.lvermgeo.rlp.de",
+    # the world satellite picture (v0.4.10): EOX Sentinel-2 cloudless and its Creative Commons
+    # licence page
+    "tiles.maps.eox.at", "creativecommons.org",
+    # Imola's aerial picture (v0.4.10): Emilia-Romagna's orthophoto of 2022, CC BY 4.0
+    "servizigis.regione.emilia-romagna.it",
+    # the US aerial picture (v0.4.10): USGS NAIP Plus and the usgs.gov policy page it names
+    "imagery.nationalmap.gov", "www.usgs.gov",
 }
 #: Calls that would open an outbound connection, by name; only the two driver-started download
 #: modules (the corner-name tool and the aerial picture) may make them.
@@ -94,7 +101,11 @@ EXTERNAL_ASSET = re.compile(
 )
 URL_HOST = re.compile(r'https?://([^/\s"\'<>)]+)')
 
-ALLOWED_HOSTS_IN_PAGES = ("www.w3.org",)
+#: Hosts a rendered page may name as text: the SVG namespace and the licence credits the
+#: picture sources require on the picture (attribution text, never a fetched asset).
+ALLOWED_HOSTS_IN_PAGES = ("www.w3.org", "www.lvermgeo.rlp.de", "creativecommons.org",
+                          "www.usgs.gov", "tiles.maps.eox.at", "imagery.nationalmap.gov",
+                          "servizigis.regione.emilia-romagna.it")
 
 
 # ------------------------------------------------------------------------------------------------

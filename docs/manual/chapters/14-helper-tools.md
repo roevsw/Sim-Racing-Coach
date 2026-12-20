@@ -87,7 +87,7 @@ normal speed, so the console prints the same start lines as any other start (cha
 them:
 
 ```
-[Sim Coach] 0.4.9 · contract 1.9
+[Sim Coach] 0.4.10 · contract 1.9
 [Sim Coach] source: replay (given on the command line)
 [Sim Coach] open http://127.0.0.1:8766/  (Ctrl+C to stop)
 ```

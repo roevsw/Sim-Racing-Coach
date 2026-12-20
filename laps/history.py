@@ -121,7 +121,8 @@ def pb_card(folder: str | Path, *, conditions: str = "same",
     return _card(best, _corpus(folders).answer(best.folder))
 
 
-def pb_cards(folders: Sequence[Path] | None = None) -> list[dict[str, Any]]:
+def pb_cards(folders: Sequence[Path] | None = None, *,
+             driver: str | None = "") -> list[dict[str, Any]]:
     """The History card rows: **one per car + track + layout**, fastest first (driver, 2026-12-02).
 
     The card is compact by the driver's decision: a track and car with a dry and a wet best is one
@@ -130,12 +131,17 @@ def pb_cards(folders: Sequence[Path] | None = None) -> list[dict[str, Any]]:
     SimHub — is one drive, and the native copy is filled in from the drive fold here, because
     `personal_bests` answers per key and carries no `native_folder`, while the Lines tab needs the
     folder that has x/z (B7).
+
+    **Whose card**: `driver` is the driver key the rows are kept within (`laps.pb.personal_bests`'
+    own rule): `""` (the default, the owner) is the owner's card; a profile's name asks for that
+    profile's card; `None` asks for every driver, one row per driver as well as per car, track and
+    layout.
     """
     corpus = _corpus(folders)
     natives = {str(folder): _native_copy(drive)
                for drive in _fold(corpus) for folder, _answer in drive.copies}
     cards = []
-    for best in personal_bests(folders):
+    for best in personal_bests(folders, driver=driver):
         card = _card(best, corpus.answer(best.folder))
         if card["native_folder"] is None:
             native = natives.get(str(best.folder))
@@ -385,7 +391,8 @@ def _row(drive: _Drive, mine: PersonalBest, earlier: PersonalBest | None) -> dic
     }
 
 
-def pb_history(folders: Sequence[Path] | None = None) -> list[dict[str, Any]]:
+def pb_history(folders: Sequence[Path] | None = None, *,
+               driver: str | None = None) -> list[dict[str, Any]]:
     """Every drive's best lap with the gap to the PB **as it stood then**, earliest drive first.
 
     One row per drive and condition key (`best_s`, `pb_then_s`, `gap_s`, `was_pb`, and the lap the row
@@ -402,10 +409,14 @@ def pb_history(folders: Sequence[Path] | None = None) -> list[dict[str, Any]]:
 
     The order is the folder-name order History already sorts by, earliest first, so the list reads as
     the trend: `[row["gap_s"] for row in rows]` is the history of the driver's gap to their own best.
+    `driver` narrows the rows to one driver key (`laps.pb.personal_bests`' own key); `None`, the
+    default, keeps every driver — each trend is still kept within its own driver.
     """
     rows: list[dict[str, Any]] = []
     standing: dict[tuple[str, ...], PersonalBest] = {}
     for drive in sorted(_drives(_corpus(folders)), key=lambda item: (item.order, item.identity)):
+        if driver is not None and drive.driver != driver:
+            continue
         for condition in sorted(drive.bests):
             mine = drive.bests[condition]
             # the trend is the driver's own: another driver's quicker lap never becomes the PB

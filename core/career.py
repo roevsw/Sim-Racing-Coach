@@ -94,7 +94,8 @@ __all__ = [
 
 #: Bumped when the shape of the snapshot or the way it is worked out changes; a snapshot of another
 #: version is not read (the worker builds it again).
-CACHE_VERSION = 1
+#: 2: the calendar's days are the PC's own, not those of Greenwich.
+CACHE_VERSION = 2
 
 #: The folder under the state root's `.cache` (`core.state.cache_directory`).
 CACHE_DIRECTORY = "career"
@@ -158,23 +159,25 @@ def _esc(value: object) -> str:
 
 
 def _date_of(date_utc: object) -> dt.date | None:
-    """The calendar day of a drive: the date its `date_utc` begins with, or `None`."""
-    text = str(date_utc or "").strip()
-    if len(text) < 10:
-        return None
+    """The day a drive was driven on by this PC's own calendar, or `None` when it cannot be read."""
+    moment = _moment(date_utc)
+    if moment is not None:
+        return moment.date()
     try:
-        return dt.date.fromisoformat(text[:10])
+        return dt.date.fromisoformat(str(date_utc or "").strip()[:10])
     except ValueError:
         return None
 
 
 def _moment(date_utc: object) -> dt.datetime | None:
+    """A drive's `date_utc` on this PC's own clock: a drive after midnight belongs to the new day."""
     text = str(date_utc or "").strip()
     if not text:
         return None
     try:
-        return dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
-    except ValueError:
+        moment = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+        return moment if moment.tzinfo is None else moment.astimezone()
+    except (ValueError, OverflowError, OSError):
         return None
 
 
@@ -286,13 +289,17 @@ def _best_by_key(bests: Iterable[Any], key: Any) -> dict[Any, Any]:
 
 
 def career_summary(sessions_dir: str | Path | None = None,
-                   year: int | None = None) -> dict[str, Any]:
+                   year: int | None = None, driver: str = "") -> dict[str, Any]:
     """Every number the Career page prints, from the stored facts of the drives on disk.
 
     `sessions_dir` is the folder of drives (the app's `sessions/`, or a test's). `year` chooses the
     calendar year; the default is the year of the newest drive. Nothing here writes a file or
     measures a lap: the summaries are the stored reader answers, the fold is `laps.history._fold`
     and the best laps are `laps.pb.personal_bests`.
+
+    `driver` is whose Career page this is (`core.driver.key`: `""`, the default, is the owner's
+    own drives as before profiles existed; a name is that profile's drives). Only that driver's
+    drives count; every other driver's drive is named in `other_drivers`, never silently dropped.
 
     `laps` is the list the pictures are drawn from: one row per counted lap of the owner's drives,
     with the lap number in the counted (primary) folder, its time, the drive's date and the link
@@ -303,6 +310,7 @@ def career_summary(sessions_dir: str | Path | None = None,
     from laps import pb as pb_mod
 
     base = Path(sessions_dir) if sessions_dir is not None else Path(default_sessions())
+    wanted_driver = str(driver or "")
     folders = list_session_folders(base)
     corpus = pb_mod._corpus(folders)
     drives = history_mod._fold(corpus)
@@ -316,9 +324,9 @@ def career_summary(sessions_dir: str | Path | None = None,
     other_drivers: list[str] = []
     other_folders: set[str] = set()
     for drive in drives:
-        if drive.driver:
-            # another driver's drive (`core.driver`): not the owner's distance, as it is not the
-            # owner's best lap. Counted on the page as left out.
+        if drive.driver != wanted_driver:
+            # another driver's drive (`core.driver`): not this profile's distance, as it is not
+            # this profile's best lap. Counted on the page as left out.
             other_drivers.extend(str(other.name) for other, _answer in drive.copies[:1])
             other_folders.update(str(other.name) for other, _answer in drive.copies)
             continue
@@ -444,7 +452,7 @@ def career_summary(sessions_dir: str | Path | None = None,
     # the History card's own best laps: one per car + track + layout, folded onto the track and the
     # car of the table it belongs to. Never caught: a failure here is the page's failure, not a
     # table that quietly prints no best lap.
-    bests = list(pb_mod.personal_bests(folders))
+    bests = list(pb_mod.personal_bests(folders, driver=wanted_driver))
     track_best = _best_by_key(bests, lambda best: (
         str(pb_mod.identity(corpus.answer(best.folder))[1]),
         str(pb_mod.identity(corpus.answer(best.folder))[2])))
@@ -534,7 +542,7 @@ def recording_now(sessions_dir: str | Path | None = None) -> bool:
         return bool(warm.recording_folders(_sessions(sessions_dir)))
 
 
-def pool_key(sessions_dir: str | Path | None = None) -> str:
+def pool_key(sessions_dir: str | Path | None = None, *, driver: str | None = None) -> str:
     """A digest of everything the snapshot is an answer about: the drives and whose they are.
 
     One entry per drive folder: its name, `laps.facts.drive_key` (the size and save time of the
@@ -542,16 +550,24 @@ def pool_key(sessions_dir: str | Path | None = None) -> str:
     (`core.driver.stamp` and `core.driver.key`). A lap added, rewritten or deleted, a folder added
     or removed, a drive named or its name cleared: the digest moves, and the snapshot of the pool
     before it is not served as the pool now.
+
+    `driver` is whose snapshot it is (`core.driver.key`), defaulting to the active profile
+    (`core.profiles.active_key`: the owner's `""` when profiles are off). Switching profiles moves
+    the key, so one profile's numbers are never printed as another's.
     """
-    from core import driver
+    from core import driver as driver_mod
+    from core import profiles
     from core.session import list_session_folders, one_walk
     from laps import facts as lap_facts
 
+    wanted_driver = profiles.active_key() if driver is None else str(driver or "")
     base = _sessions(sessions_dir)
     digest = hashlib.sha1()
     # the rules the stored answers were made by belong to the key: a release that changes what counts
     # as a lap must not go on serving the numbers of the rules before it
     digest.update(f"career-snapshot-v{CACHE_VERSION}/{_rules()}\x00".encode("utf-8"))
+    if wanted_driver:                            # the owner's key is the one it always was
+        digest.update(f"profile:{wanted_driver}\x00".encode("utf-8"))
     try:
         digest.update(str(base.resolve()).encode("utf-8"))
     except OSError:
@@ -568,9 +584,9 @@ def pool_key(sessions_dir: str | Path | None = None) -> str:
             key = None
         digest.update(json.dumps(key, sort_keys=True, separators=(",", ":")).encode("utf-8"))
         digest.update(b"\x00")
-        digest.update(repr(driver.stamp(folder)).encode("utf-8"))
+        digest.update(repr(driver_mod.stamp(folder)).encode("utf-8"))
         digest.update(b"\x00")
-        digest.update(str(driver.key(folder)).encode("utf-8"))
+        digest.update(str(driver_mod.key(folder)).encode("utf-8"))
         digest.update(b"\x01")
     return digest.hexdigest()
 
@@ -944,13 +960,32 @@ def _track_pictures(summary: Mapping[str, Any]) -> tuple[dict[str, Any], list[st
     return tracks, keys
 
 
-def build_snapshot(sessions_dir: str | Path | None = None, *, key: str | None = None) -> dict[str, Any]:
+def snapshot_file(driver: str | None = None) -> str:
+    """The snapshot's file name for one driver key: `pool.json` for the owner, a hashed name else.
+
+    The owner's file is the one v0.4.9 wrote; a named profile gets a file of its own so switching
+    back to a profile shows its kept numbers at once instead of rebuilding them. The name is a
+    digest of the profile name (never the name itself), so a file name carries no personal text.
+    """
+    wanted = str(driver or "")
+    if not wanted:
+        return SNAPSHOT_FILE
+    return f"pool-{hashlib.sha1(wanted.encode('utf-8')).hexdigest()[:12]}.json"
+
+
+def build_snapshot(sessions_dir: str | Path | None = None, *, key: str | None = None,
+                   driver: str | None = None) -> dict[str, Any]:
     """The whole snapshot for the pool: `career_summary` plus every track's pictures.
 
     This is the one function that reads lap files (the facts of each counted lap's line, and the
     best lap's own columns for the height); it runs in the worker process, never on a page request.
+    `driver` is whose Career page the snapshot is for (`core.driver.key`), defaulting to the active
+    profile (`core.profiles.active_key`).
     """
+    from core import profiles
+
     started = time.perf_counter()
+    wanted_driver = profiles.active_key() if driver is None else str(driver or "")
     base = _sessions(sessions_dir)
     from core.session import one_walk, stored_only
 
@@ -959,13 +994,14 @@ def build_snapshot(sessions_dir: str | Path | None = None, *, key: str | None = 
         # a drive it has not reached yet is answered from its own claims and marked as being
         # updated — the sweep finishes the answer and `core.warm_worker` rebuilds this snapshot —
         # rather than reading the same laps a second time beside it.
-        current = key if key is not None else pool_key(base)
-        summary = career_summary(base)
+        current = key if key is not None else pool_key(base, driver=wanted_driver)
+        summary = career_summary(base, driver=wanted_driver)
         tracks, order = _track_pictures(summary)
     kept = {name: value for name, value in summary.items() if name != "laps"}
     return {
         "v": CACHE_VERSION,
         "key": current,
+        "driver": wanted_driver,
         "pool": _pool_name(base),
         "rules": _rules(),
         "built_s": round(time.perf_counter() - started, 3),
@@ -977,15 +1013,20 @@ def build_snapshot(sessions_dir: str | Path | None = None, *, key: str | None = 
 
 
 def load_snapshot(sessions_dir: str | Path | None = None, *, cache_dir: str | Path | None = None,
-                  key: str | None = None) -> dict[str, Any] | None:
+                  key: str | None = None, driver: str | None = None) -> dict[str, Any] | None:
     """The kept snapshot when it is this pool's, else `None` (never another pool's answer)."""
+    from core import profiles
+
+    wanted_driver = profiles.active_key() if driver is None else str(driver or "")
     base = _sessions(sessions_dir)
     cdir = cache_directory(cache_dir)
-    data = _read_json_file(cdir / SNAPSHOT_FILE)
+    data = _read_json_file(cdir / snapshot_file(wanted_driver))
     if not isinstance(data, dict) or data.get("v") != CACHE_VERSION:
         return None
-    current = key if key is not None else pool_key(base)
+    current = key if key is not None else pool_key(base, driver=wanted_driver)
     if data.get("key") != current:
+        return None
+    if str(data.get("driver") or "") != wanted_driver:
         return None
     if not isinstance(data.get("summary"), dict) or not isinstance(data.get("tracks"), dict):
         return None
@@ -993,16 +1034,23 @@ def load_snapshot(sessions_dir: str | Path | None = None, *, cache_dir: str | Pa
 
 
 def last_snapshot(sessions_dir: str | Path | None = None, *,
-                  cache_dir: str | Path | None = None) -> dict[str, Any] | None:
+                  cache_dir: str | Path | None = None,
+                  driver: str | None = None) -> dict[str, Any] | None:
     """The kept snapshot of this sessions folder, even when drives were added since.
 
     Only for while a drive is being recorded, and the page then says when it was made
-    (`while_recording_note`). Another folder's snapshot, or one made by other rules, is not it.
+    (`while_recording_note`). Another folder's snapshot, another profile's, or one made by other
+    rules, is not it.
     """
-    data = _read_json_file(cache_directory(cache_dir) / SNAPSHOT_FILE)
+    from core import profiles
+
+    wanted_driver = profiles.active_key() if driver is None else str(driver or "")
+    data = _read_json_file(cache_directory(cache_dir) / snapshot_file(wanted_driver))
     if not isinstance(data, dict) or data.get("v") != CACHE_VERSION:
         return None
     if data.get("pool") != _pool_name(_sessions(sessions_dir)) or data.get("rules") != _rules():
+        return None
+    if str(data.get("driver") or "") != wanted_driver:
         return None
     if not isinstance(data.get("summary"), dict) or not isinstance(data.get("tracks"), dict):
         return None
@@ -1023,7 +1071,7 @@ def _updating(snapshot: Any) -> int:
 
 
 def refresh(sessions_dir: str | Path | None = None, *, cache_dir: str | Path | None = None,
-            wait_s: float = 0.0) -> dict[str, Any]:
+            wait_s: float = 0.0, driver: str | None = None) -> dict[str, Any]:
     """Build the snapshot if the kept one is not this pool's; one builder at a time.
 
     Takes the cache folder's own lock (`ingest.lock.try_acquire`), so two windows asking at once
@@ -1034,7 +1082,9 @@ def refresh(sessions_dir: str | Path | None = None, *, cache_dir: str | Path | N
     visit tries again.
     """
     from ingest import lock as folder_lock
+    from core import profiles
 
+    wanted_driver = profiles.active_key() if driver is None else str(driver or "")
     base = _sessions(sessions_dir)
     cdir = cache_directory(cache_dir)
     cdir.mkdir(parents=True, exist_ok=True)
@@ -1050,21 +1100,23 @@ def refresh(sessions_dir: str | Path | None = None, *, cache_dir: str | Path | N
         # and nothing is worked out beside one
         if recording_now(base):
             return {"built": False, "why": RECORDING, "key": None}
-        result = _refresh_held(base, cdir)
+        result = _refresh_held(base, cdir, wanted_driver)
         for _again in range(2):
-            if not result["built"] or recording_now(base) or pool_key(base) == result["key"]:
+            if (not result["built"] or recording_now(base)
+                    or pool_key(base, driver=wanted_driver) == result["key"]):
                 break
-            result = _refresh_held(base, cdir)
+            result = _refresh_held(base, cdir, wanted_driver)
         return result
     finally:
         lock.release()
 
 
-def _refresh_held(base: Path, cdir: Path) -> dict[str, Any]:
+def _refresh_held(base: Path, cdir: Path, driver: str = "") -> dict[str, Any]:
     """One look and, when it is needed, one build. The caller holds the lock."""
-    key = pool_key(base)
-    kept = _read_json_file(cdir / SNAPSHOT_FILE)
+    key = pool_key(base, driver=driver)
+    kept = _read_json_file(cdir / snapshot_file(driver))
     if (isinstance(kept, dict) and kept.get("v") == CACHE_VERSION and kept.get("key") == key
+            and str(kept.get("driver") or "") == str(driver or "")
             and not _updating(kept)):
         _write_build(cdir, key, "ok", "")
         return {"built": False, "why": "already current", "key": key,
@@ -1078,8 +1130,9 @@ def _refresh_held(base: Path, cdir: Path) -> dict[str, Any]:
     except Exception:
         pass
     try:
-        snapshot = build_snapshot(base, key=key)
-        _write_json_compact(cdir / SNAPSHOT_FILE, snapshot)
+        snapshot = (build_snapshot(base, key=key, driver=driver) if driver
+                    else build_snapshot(base, key=key))
+        _write_json_compact(cdir / snapshot_file(driver), snapshot)
     except Exception as exc:
         _write_build(cdir, key, "failed", f"{type(exc).__name__}: {exc}")
         raise
@@ -1088,27 +1141,30 @@ def _refresh_held(base: Path, cdir: Path) -> dict[str, Any]:
 
 
 def status(sessions_dir: str | Path | None = None, *, cache_dir: str | Path | None = None,
-           key: str | None = None) -> dict[str, Any]:
+           key: str | None = None, driver: str | None = None) -> dict[str, Any]:
     """Is the snapshot ready? `ready`, `building`, `idle` or `failed` with its sentence.
 
     `key` names the pool the asking page wants; without it the drives on disk are looked through.
     `idle` is said when no process is building: the worker has not begun yet, or it was stopped. The
     page that hears it for a while opens itself again, which starts another one.
     """
-    base = _sessions(sessions_dir)
-    cdir = cache_directory(cache_dir)
+    from core import profiles
     from core.session import one_walk
     from ingest import lock as folder_lock
 
+    wanted_driver = profiles.active_key() if driver is None else str(driver or "")
+    base = _sessions(sessions_dir)
+    cdir = cache_directory(cache_dir)
+    snap_name = snapshot_file(wanted_driver)
     if key is None:
         with one_walk():
-            key = pool_key(base)
+            key = pool_key(base, driver=wanted_driver)
     # the small file first: it is written after the snapshot, and this is asked about once a second
     build = _read_json_file(cdir / BUILD_FILE)
     if (isinstance(build, dict) and build.get("key") == key and build.get("state") == "ok"
-            and (cdir / SNAPSHOT_FILE).is_file()):
+            and (cdir / snap_name).is_file()):
         return {"state": "ready", "key": key}
-    kept = _read_json_file(cdir / SNAPSHOT_FILE)
+    kept = _read_json_file(cdir / snap_name)
     if isinstance(kept, dict) and kept.get("v") == CACHE_VERSION and kept.get("key") == key:
         return {"state": "ready", "key": key, "built_s": kept.get("built_s")}
     if (isinstance(build, dict) and build.get("key") == key and build.get("state") == "failed"):
@@ -1127,7 +1183,7 @@ def status(sessions_dir: str | Path | None = None, *, cache_dir: str | Path | No
 
 
 def start_build(sessions_dir: str | Path | None = None, *,
-                cache_dir: str | Path | None = None) -> bool:
+                cache_dir: str | Path | None = None, driver: str | None = None) -> bool:
     """Start `core.career_worker` in a process of its own, with no console window; True when started.
 
     The same shape as `core.warm.spawn_worker`: `core.no_window.launch` picks the interpreter that
@@ -1139,9 +1195,14 @@ def start_build(sessions_dir: str | Path | None = None, *,
     from core import no_window
     from core.session import project_root
 
+    from core import profiles
+
+    wanted_driver = profiles.active_key() if driver is None else str(driver or "")
     args = [f"--pool={_sessions(sessions_dir)}"]
     if cache_dir is not None:
         args.append(f"--cache={Path(cache_dir)}")
+    if wanted_driver:
+        args.append(f"--driver={wanted_driver}")
     plan = no_window.launch("core.career_worker", *args)
     kwargs: dict[str, Any] = {"cwd": str(project_root()), "stdin": subprocess.DEVNULL,
                               "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
@@ -2032,18 +2093,24 @@ def career_body(sessions_dir: str | Path | None = None, year: int | None = None,
     totals = summary["totals"]
     calendar_data = summary["calendar"]
     chosen_year = int(year) if year is not None else int(calendar_data["year"])
+    driver_key = str(snapshot.get("driver") or "")
+    by = f" by {_esc(driver_key)}" if driver_key else ""
     parts = ["<div class='career'>", _CSS,
              "<div class='pic-head'><h2>Career</h2>"
              '<button type="button" id="career-print" class="screen-only" '
              'title="print this page on paper">Print</button></div>',
-             "<p class='muted lede'>Every drive on this PC, counted from what Sim Coach has stored "
-             "for it. Counted laps are whole, valid timed laps; out-laps, in-laps, link roads and "
-             "invalid laps are left out. A drive recorded through two windows counts once.</p>"]
+             f"<p class='muted lede'>Every drive{by} on this PC, counted from what Sim Coach has "
+             "stored for it. Counted laps are whole, valid timed laps; out-laps, in-laps, link "
+             "roads and invalid laps are left out. A drive recorded through two windows counts "
+             "once.</p>"]
     if note:
         parts.append(f"<p class='muted redo' role='status'>{_esc(note)}</p>")
     if not summary["drives"]:
-        parts.append("<p class='empty'>No drives on disk yet. Once a session is recorded its "
-                     "distance, time, laps and days appear here.</p>")
+        empty = (f"No drives on disk yet for {_esc(driver_key)}. Once a session is recorded its "
+                 "distance, time, laps and days appear here." if driver_key else
+                 "No drives on disk yet. Once a session is recorded its "
+                 "distance, time, laps and days appear here.")
+        parts.append(f"<p class='empty'>{empty}</p>")
         parts.append("<p class='muted'><a href='/'>← this run</a> · "
                      "<a href='/history'>History</a> · <a href='/backup'>Back up and restore</a></p>")
         parts.append("</div>")
@@ -2136,9 +2203,13 @@ def career_body(sessions_dir: str | Path | None = None, year: int | None = None,
                      + (" and more" if len(summary["skipped"]) > 5 else "") + ".</p>")
     if summary["other_drivers"]:
         count = len(summary["other_drivers"])
-        parts.append(f"<p class='muted note'>Left out: {count} drive{'s' if count != 1 else ''} with "
-                     "another driver's name on "
-                     + ("them" if count != 1 else "it") + ".</p>")
+        if driver_key:
+            parts.append(f"<p class='muted note'>Left out: {count} drive"
+                         f"{'s' if count != 1 else ''} from other profiles.</p>")
+        else:
+            parts.append(f"<p class='muted note'>Left out: {count} drive"
+                         f"{'s' if count != 1 else ''} with another driver's name on "
+                         + ("them" if count != 1 else "it") + ".</p>")
     if summary["notes"]:
         # one line a drive, and nearly every drive has two windows on a PC with SimHub: folded
         parts.append(f"<details><summary class='muted'>one drive, two windows "

@@ -368,6 +368,29 @@ def _age_s(path: Path) -> float | None:
 # ------------------------------------------------------------------------------------------------
 # acquire
 # ------------------------------------------------------------------------------------------------
+def wait_acquire(folder: Path, wait_s: float, *, refusal_s: float = 1.0) -> Lock:
+    """`try_acquire` again and again while another window holds the folder, for `wait_s` at most.
+
+    Windows also refuses for an instant while the other window's carrier is being deleted: nobody is
+    named then, just as with a folder that can never be written. Only a refusal that goes on for
+    `refusal_s` is the second.
+    """
+    started = time.monotonic()
+    nobody_since: float | None = None
+    while True:
+        held = try_acquire(folder)
+        now = time.monotonic()
+        if held.held or now - started > wait_s:
+            return held
+        if held.holder is None:
+            nobody_since = now if nobody_since is None else nobody_since
+            if now - nobody_since > refusal_s:
+                return held
+        else:
+            nobody_since = None
+        time.sleep(0.03)
+
+
 def try_acquire(folder: Path, *, attempts: int = ATTEMPTS, delay_s: float = DELAY_S) -> Lock:
     """Claim `folder`, or return the reason we could not. Never blocks, never waits for a timeout.
 

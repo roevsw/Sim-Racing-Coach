@@ -60,9 +60,40 @@ Rest the pointer on a mark and the browser names it with its corner and distance
 
 ## The picture under the line
 
-Above the map, **Download the aerial picture for this track** fetches one aerial picture of the track from the Rheinland-Pfalz survey office's DOP20 map service (`https://geo4.service24.rlp.de/wms/rp_dop20.fcgi`; the Nürburgring; licence dl-de/by-2-0, the source named on the picture). It is one request the driver starts and it is kept in `.cache\satellite` in the app folder; every later view works offline. The line, its colour and the four marks stay on top of the picture, with a casing so they read over the photograph: the picture is dimmed to 40 % by default, and **Show the picture under the line** switches it off (the map is the plain drawing again). A **dim** slider fades the picture in ten steps; both choices are remembered in the browser. The picture's own place in the world comes from the map service; where the game's line sits on it is a fit of your lap to the real map, and the page says how close it is. On the Nordschleife the line lies within about 1.6 m at half the places that OpenStreetMap covers; the Grand Prix loop is placed by the same fit. One dot of the picture is 1.65 m of ground on the 24h layout, so close up it is soft. A lap that does not fit the map is refused in a sentence, and nothing is saved.
+Above the map there is a **Picture** choice: **Aerial** (where a free aerial source is listed for the track),
+**Satellite**, **Your picture**, and **None**. The choice is remembered per track on this PC, so it survives a reload and a
+restart; the line, its colour and the four marks stay on top of the picture, with a casing so they read over the photograph.
+**None** shows the plain map. A **dim** slider fades the picture in ten steps (remembered in the browser).
 
-Where there is no free picture the app can place (Monza, for example, or another layout of the Nürburgring), the panel says so and offers **Load your own picture…**: a page where you load a PNG or JPEG from the PC, mark three places on it and the same three places on the drawn line, and press **Fit and save**. The disagreement between your marks is printed in metres (three marks fit exactly; more give a residual), the picture and its fit are kept in the same cache folder, and **Remove the picture**, pressed twice, deletes only that track's picture and its marks. A downloaded picture is never downloaded twice: **Take it off the map** sets it aside on this PC, and **Put the aerial picture back** shows it again at once. A photo that a phone stored on its side is turned as you see it. A picture of your own carries no attribution — it is your file.
+**Aerial** is taken from a plane and sharp enough to see the kerbs: the Nürburgring (Rheinland-Pfalz DOP20, dl-de/by-2-0) and
+Imola (Emilia-Romagna 2022, CC BY 4.0) at 0.2 m a dot, as a whole-lap picture with sharp pieces drawn over it where the view
+looks, and Laguna Seca and Sebring (USGS NAIP Plus, public domain). Monza has none: the owners of the aerial pictures there do
+not allow a copy on a PC. **Satellite** is EOX Sentinel-2 cloudless 2025 (CC BY-NC-SA 4.0, so not for commercial use). A dot is
+about 10 m, as in every free satellite picture of the whole world: good for the whole lap, soft in a corner, and the map says so
+when you zoom in further. The source stands on the picture itself; how the picture was placed is on **Pictures for this
+track**. Where a newer picture exists than the one you have, a button offers it.
+
+Each download button and the picture page say the source, its licence and the MB **before** you
+press the button (a few kB to 0.1 MB for the satellite picture; about 30 MB in some 270 pieces for the sharp
+Nürburgring aerial, half a minute on a quick line). A picture is downloaded once, when you press the button,
+and kept under `.cache\satellite` in the app folder; every later view works offline. Switching
+between pictures, taking one off the map (it stays kept on this PC), loading a picture of your own
+in between, leaving the page or restarting asks no map service again.
+
+The picture's own place in the world comes from the map service; where the game's line sits on it is
+a fit of your lap to the real map, and the page says how close it is. A track with a stored fit uses
+it (on the Nordschleife the line lies within about 1.6 m at half the places that OpenStreetMap
+covers); a layout without one is fitted from your own lap to the OpenStreetMap line of the track
+when you download, with the distance printed (1.0 to 2.0 m on all nine layouts this was tried on), and a lap that does not fit the map is refused in a sentence and nothing is saved.
+A track nobody has fitted and nobody has mapped keeps the driver's-own-picture path.
+
+Where there is no free picture the app can place, the panel says so and offers **Load your own
+picture…**: a page where you load a PNG or JPEG from the PC, mark three places on it and the same
+three places on the drawn line, and press **Fit and save**. The disagreement between your marks is
+printed in metres (three marks fit exactly; more give a residual), the picture and its fit are kept
+in the same cache folder, and **Remove the picture**, pressed twice, deletes only that track's own
+picture and its marks. A photo that a phone stored on its side is turned as you see it. A picture of
+your own carries no attribution — it is your file.
 
 ## The hover: where each line sits
 

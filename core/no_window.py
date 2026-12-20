@@ -57,7 +57,7 @@ from __future__ import annotations
 
 import os
 import sys
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 #: The three flags `ingest.recorder._spawn_worker` and `core.warm.spawn_worker` have always passed, in
 #: one place now so the two cannot drift (two copies is how the last two releases' Win32 bugs happened).
@@ -203,6 +203,26 @@ def launch_argv(*argv: Any, **resolved: Any) -> dict[str, Any]:
     return plan
 
 
+def launch_program(argv: Sequence[str]) -> dict[str, Any]:
+    """The plan for a console program that is not this interpreter — Windows' own PowerShell voice.
+
+    The same question `launch()` answers for a Python worker, asked of a program that is itself a
+    console executable (`powershell.exe`, the voice helper of `core.spoken_cues`). There is no venv
+    redirector to step around: the program is the program, so `CREATE_NO_WINDOW` alone is what
+    keeps a console window from appearing — and a window can take the foreground, which makes
+    AMS2 pause itself. `DETACHED_PROCESS` is not passed: it is ignored next to
+    `CREATE_NO_WINDOW`, and the caller hands the helper pipes for the cue sentences, so it is
+    started in the foreground of nobody, attached to those pipes. The environment is inherited
+    (`env=None`) and nothing here starts anything: the caller calls `subprocess.Popen`.
+    """
+    parts = [str(part) for part in argv]
+    if not parts:
+        raise ValueError("a program needs at least its executable")
+    return {"executable": parts[0], "why": "program", "launcher": None,
+            "note": "a console program started with CREATE_NO_WINDOW: no console window",
+            "argv": parts, "env": None, "creationflags": hidden_console_flags()}
+
+
 def describe(plan: dict[str, Any]) -> str:
     """One sentence naming the interpreter that was started and why — for a report, not a page."""
     return f"{plan.get('executable')} ({plan.get('why')}): {plan.get('note')}"
@@ -219,6 +239,9 @@ def describe(plan: dict[str, Any]) -> str:
 SPAWNS: dict[str, str] = {
     "core/career.py": "helper — `start_build` starts `core.career_worker` when the Career page is opened "
                       "before its snapshot for the pool on disk exists; detached, no pipe, no wait",
+    "core/leaderboard.py": "helper — `start_build` starts `core.leaderboard_worker` when the "
+                           "leaderboard page is opened before its snapshot for the pool on disk "
+                           "exists; detached, no pipe, no wait",
     "core/phone_report.py": "helper — `build_elsewhere` starts `core.phone_report_worker` when a phone "
                             "asks for a drive report that is not kept yet",
     "core/warm.py": "helper — `spawn_worker` starts `core.warm_worker` at the app's start-up",
@@ -250,4 +273,12 @@ SPAWNS: dict[str, str] = {
                              "page on this PC, detached from the app's console; by-hand — `make_certificate` runs `openssl` to mint the "
                              "certificate the https listener finds; nothing in the app calls it, and "
                              "it carries `no_window.CONSOLE_HIDDEN` so it cannot show a console window",
+    # v0.4.10: the spoken cue voice. One `powershell.exe` helper per app run, started only when
+    # the driver switches spoken cues on, through `launch_program` (CREATE_NO_WINDOW alone, never
+    # DETACHED_PROCESS): a console program that is not this interpreter, with pipes for the cue
+    # sentences and a hidden window, so it cannot take the foreground from the game.
+    "core/spoken_cues.py": "program — `WindowsSpeaker` starts `powershell.exe` (System.Speech) "
+                           "through `no_window.launch_program`; no console window (CREATE_NO_WINDOW), "
+                           "started only when spoken cues are switched on and closed when they are "
+                           "switched off or the app stops",
 }

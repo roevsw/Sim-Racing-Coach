@@ -22,7 +22,7 @@ Sim Coach draws one frame around every page it shows — the front page, History
 
 ### The title
 
-The title line reads `Sim Coach` beside the logo, with `v0.4.9` after it in grey. The title is also a link: click it to go back to the front page.
+The title line reads `Sim Coach` beside the logo, with `v0.4.10` after it in grey. The title is also a link: click it to go back to the front page.
 
 ### The live line
 
@@ -193,7 +193,7 @@ Rest the mouse on a cell and it reads out, for example, `lap 3 sector 5 (800–1
 
 ### Progress — best lap per session
 
-A table of every drive of this car, track and layout in the sessions folder, oldest first, with the columns `session`, `best lap`, `vs best`, `laps` and `folder`. The quickest lap of the lot wears the `★`. The best lap is the one History shows for that drive, and a drive with no such lap is left out. The caption is `every drive of this car, track and layout in the sessions folder, oldest first`.
+The list is folded: click `every drive of this car, track and layout in the sessions folder, oldest first (34)` to open it and again to close it; the number is how many drives are in it. It is a table with the columns `session`, `best lap`, `vs best`, `laps` and `folder`. The quickest lap of the lot wears the `★`. The best lap is the one History shows for that drive, and a drive with no such lap is left out.
 
 Read it top to bottom and you are reading your own progress on this track, one drive per row.
 

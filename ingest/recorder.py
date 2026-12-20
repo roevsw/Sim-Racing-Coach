@@ -323,12 +323,19 @@ class Recorder:
         if max_pending is None:
             max_pending = MAX_PENDING_ROWS if self.stream else MAX_PENDING_BLOCKS
         stem = session_folder_name(meta.date_utc, meta.game, meta.track, meta.car)
+        Path(base).mkdir(parents=True, exist_ok=True)   # a pool that cannot be made stops here, once
         root = Path(base) / stem
         suffix = 2
-        while root.exists():
-            root = Path(base) / f"{stem}-{suffix}"
-            suffix += 1
-        (root / LAPS_DIR).mkdir(parents=True, exist_ok=True)
+        while True:
+            try:
+                # made here or not at all: both windows open the same drive in the same second, and a
+                # folder that was only looked for first could be taken by the other one in between
+                root.mkdir()
+                break
+            except FileExistsError:
+                root = Path(base) / f"{stem}-{suffix}"
+                suffix += 1
+        (root / LAPS_DIR).mkdir()
         self.folder = SessionFolder(root=root, meta=meta)
         # F5 (rig v0.3.3 §1): one writer per folder, held for the whole session. A second Sim Coach
         # running `repair_at_start` over this folder finds the claim, names the pid and leaves it
@@ -339,7 +346,25 @@ class Recorder:
         if not self._lock.held:
             raise RuntimeError(f"session folder {root.name} is in use: "
                                f"{self._lock.note or 'session.lock is held'}")
+        # The active driver profile's name beside a drive that has just been created: one small
+        # file write before the first row, never a change to an existing drive (`core.profiles`
+        # writes nothing for the owner or while profiles are off). A failure is a sentence in the
+        # drive's own warnings, never a silent drop of the name.
+        try:
+            from core import profiles as _profiles
+
+            _profile_name, _profile_problem = _profiles.name_new_drive(root, source=str(meta.source or ""))
+        except Exception as _exc:              # the recorder must still record, and say why
+            _profile_name, _profile_problem = "", (
+                f"the driver profile name could not be written beside the drive "
+                f"({type(_exc).__name__}: {_exc})")
+        if _profile_problem:
+            meta.warnings.append(_profile_problem)
         self._raw = GzipTextWriter(root / RAW_CSV, exclusive=True) if self.stream else None
+        #: the lap that was finished last, as soon as its time is known (`_tell_finished`), and how many
+        #: laps `session.json` names by now. The writer thread replaces them, whole; anybody may read them.
+        self.finished: dict[str, Any] | None = None
+        self.laps_written = 0
         self._observed: set[str] = set()
         self._rows_in_lap: list[dict] = []
         self._block: list[dict] = []
@@ -1228,6 +1253,7 @@ class Recorder:
             # in the file at the line in any case, interval or not.
             self.meta.recorder_stats = dict(self.stats())
             self.folder.write_meta()
+            self.laps_written = len(self.meta.laps)
             self._meta_written_at = time.monotonic()
             #: a lap boundary already carried the block: the live refresh starts its 15 s from here,
             #: so a line is never followed by a second write of the same numbers (v0.3.34)
@@ -1292,6 +1318,7 @@ class Recorder:
         # `length` is captured on the frame thread when the lap closes (see `_queue_lap`): before the
         # game has reported one it is what this session's crossings measured, not a partial distance
         lap_type, valid, time_s = classify(rows, length, is_first=is_first, is_final=is_final)
+        self._tell_finished(number, lap_type, valid, time_s, "", settled=False)
         # E3: the *reason* is decided now, while this lap is the newest thing on disk, and not at
         # close of the session — that is what makes the page say "invalid – crashed, restarted" a
         # second after the lap ended instead of at the end of the drive. `classify_lap` runs on the
@@ -1345,9 +1372,25 @@ class Recorder:
                 ended_utc=ended_utc,
             )
         )
+        self._tell_finished(number, lap_type, valid, time_s, verdict.reason or "", settled=True)
         # `session.json` is written once per lap, by `_write_lap`'s `finally`, *with* the fresh
         # `recorder_stats`: the lap's name and the arm's counts reach the disk in one write, so a kill
         # a second later still says which arm the drive was (G56, rig 2026-12-05).
+
+    def _tell_finished(self, number: int, lap_type: str, valid: bool, time_s: float | None, reason: str,
+                       *, settled: bool) -> None:
+        """Say which lap was finished and how long it took, for the voice that reads it out.
+
+        Twice a lap: at once with the game's own flag, some milliseconds after the line, and again when the
+        whole lap has been judged (`settled`), a quarter of a second to a second later. The two times
+        beside it are those of the valid laps before: the best and the latest.
+        """
+        before = [float(lap.time_s) for lap in self.meta.laps
+                  if lap.number != number and lap.type == "timed" and lap.valid and lap.time_s]
+        self.finished = {"n": int(number), "type": lap_type, "valid": bool(valid),
+                         "time_s": None if time_s is None else float(time_s), "reason": reason,
+                         "settled": settled, "best_s": min(before) if before else None,
+                         "previous_s": before[-1] if before else None}
 
     def _finalise(self, channels: dict, observed: set[str]) -> None:
         if self._raw is not None:

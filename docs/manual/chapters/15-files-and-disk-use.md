@@ -38,6 +38,12 @@ letter that changes. Two conditions:
 | `friend-reference.json` | A friend's lap chosen as the reference for one car, track and layout: the drive folder's name, the lap number and the driver's name (chapter 07). Written when you press **Use this lap** on a drive's Graphs or Lines tab; without it the pages use your own best lap of the drive. |
 | `target-times.json` | Your target lap times, one per car, track and layout (chapter 11). Written when you save a target. |
 | `problem-reports\` | The problem report you saved (chapter 17). Pressing **Save report** again replaces the one file. |
+| `profiles.json` | The driver profiles on this PC and which one is active (chapter 06). Written when you turn profiles on or add, remove or switch a profile; without it profiles are off. |
+| `owner-name.json` | Your own name, when you gave one (chapter 06). Without it only drives without a name are yours. |
+| `spoken-cues.json` | The spoken cue switches: whether cues are spoken, which of the three, voice rate and volume (chapter 11). Written when you turn the voice on or off, or save what it says; without it the voice is off. |
+| `leaderboard.json` | The two switches of the Leaderboard and badges page (leaderboard and badges). Written when you press **Save switches**; without it both are shown. |
+| `duel-settings.json` | The switch for duels by file (chapter 13). Written when you change it on the duels page; without it duels are on. |
+| `duels\` | The duel files you opened, one self-contained zip each (chapter 13). Made when you open a duel file. |
 | `.venv\` | Sim Coach's own Python environment: the packages it needs, on top of the Python 3.12 you installed. Leave it alone. |
 | `requirements.lock` | The exact package versions, each with its checksum. `start.bat` looks for it at every start and does not start Sim Coach without it: `[Sim Coach] requirements.lock is missing from this folder, so nothing was installed.` |
 | `docs\` | The app's own reference notes and pictures. |
@@ -136,9 +142,10 @@ how much room is left (chapter 06).
 and car. It is what makes a page open at once instead of you waiting while the app measures every lap
 it compares. Inside it are one folder per kind of answer — `facts\`, `ideal\`, `theory\`,
 `verdicts\`, `warm\`, `ideal-chunk\`, `series\`, `phone-report\`, `career\` (the Career page's
-snapshot), `satellite\` (the aerial picture under the line, one per track) — and `second_screen\`,
-which holds the second
-screen's token and certificate.
+snapshot), `leaderboard\` (the Leaderboard and badges snapshot), `satellite\` (the pictures under
+the line: one folder per track and kind, the remembered choice, and the `kept\` copies of
+downloaded pictures taken off the map), `duels\` (the unpacked trace of each duel file you
+opened) — and `second_screen\`, which holds the second screen's token and certificate.
 
 **The answers are safe to delete.** Every answer in the store can be worked out again, and a page that
 needs a missing answer builds it itself; a missing answer costs time, never a wrong number. What you pay
@@ -183,6 +190,11 @@ restarts; deleting the folder is what removes them.
 | `overlay-settings.json` | With the app folder | Yes | Yes — the overlay goes back to this drive's best valid lap |
 | `friend-reference.json` | With the app folder | Yes | Yes — the graphs, the lines and the overlay go back to your own best lap of the drive |
 | `target-times.json` | With the app folder | Yes | Yes — your target lap times are gone |
+| `profiles.json` | With the app folder | Yes | Yes — profiles are off again; no drive or name file is changed |
+| `spoken-cues.json` | With the app folder | Yes | Yes — spoken cues are off again |
+| `leaderboard.json` | With the app folder | Yes | Yes — both parts are shown again |
+| `duel-settings.json` | With the app folder | Yes | Yes — duels are on again |
+| `duels\` | With the app folder | Yes | Yes — the imported duel files and their unpacked traces are gone |
 | `thinning.json` | With the app folder | No need | Yes, but the next clean-up that removes anything then keeps a backup copy again, as its first run did |
 | `requirements.lock` | With the app folder | Yes | No — Sim Coach does not start without it |
 | Files inside a drive's folder | No | — | No |

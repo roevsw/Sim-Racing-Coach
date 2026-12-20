@@ -62,6 +62,12 @@ class LiveTracker:
         #: the brake pedal, 0 to 1, as the last frame had it. The gear hint is gated on it: a neutral
         #: while braking into a corner is the fault, a neutral on a straight is not.
         self.brake: float | None = None
+        #: v0.4.10, additive like `brake`: the steering input (positive to the right, as the source
+        #: publishes it) and the lateral acceleration in g, as the last frame had them. The spoken
+        #: cue gate (`core.spoken_cues`) reads both to stay silent in heavy braking or turning; the
+        #: recorder's own rule is unchanged and neither value is written into a drive's record.
+        self.steering: float | None = None
+        self.lat_g: float | None = None
 
     # -- pauses -----------------------------------------------------------------------
     def paused_so_far(self, now: float) -> float:
@@ -168,6 +174,18 @@ class LiveTracker:
                 self.brake = float(pedal)
             except (TypeError, ValueError):
                 pass
+        steering = values.get("steering")
+        if steering is not None:
+            try:
+                self.steering = float(steering)
+            except (TypeError, ValueError):
+                pass
+        lat_g = values.get("lat_g")
+        if lat_g is not None:
+            try:
+                self.lat_g = float(lat_g)
+            except (TypeError, ValueError):
+                pass
         x, z = values.get("x_m"), values.get("z_m")
         if x is not None and z is not None:
             self.x_m, self.z_m = float(x), float(z)
@@ -206,7 +224,8 @@ class LiveTracker:
                     "track_temp_c": None, "rain_density": None, "compound_code": None,
                     "has_positions": False, "x_m": None, "z_m": None,
                     "path_x": [], "path_z": [], "raw_gear": None, "gear": None,
-                    "neutral": False, "neutral_s": 0.0, "neutral_at_m": None, "brake": None}
+                    "neutral": False, "neutral_s": 0.0, "neutral_at_m": None, "brake": None,
+                    "steering": None, "lat_g": None}
         at = self.last_frame
         paused = self.paused_so_far(at)
         lap_time = (at - self.lap_start) - (paused - self.paused_at_lap_start)
@@ -235,4 +254,8 @@ class LiveTracker:
             #: flashes on every downshift (AMS2 reads 0 for a moment at each one).
             **self.gear.snapshot(),
             "brake": None if self.brake is None else round(self.brake, 3),
+            #: v0.4.10, additive: the steering input and the lateral acceleration in g, for the
+            #: spoken cue gate. A source that does not report one leaves it None, never 0.
+            "steering": None if self.steering is None else round(self.steering, 3),
+            "lat_g": None if self.lat_g is None else round(self.lat_g, 3),
         }

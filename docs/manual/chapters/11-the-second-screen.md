@@ -181,6 +181,23 @@ projection, and it appears under the target as `the last lap was 0.512 s under t
 Neither box changes anything a device can do: they are reads like the rest of the page. They can be
 hidden with the checkboxes under **What to show** like every other box.
 
+## Spoken cues
+
+On Sim Coach's own page, at **Voice while driving**, you can let Windows' own voice read three short cues while
+you drive. It is off until you press **Turn the voice on**; **Hear the voice now** reads one sentence at once, so you
+know that it works and comes out of the right speakers. It says: the lap
+time (and the gap to the comparison lap the overlay already uses, or *new best*) when a lap
+finishes; whether that lap was under or over your target lap time, when one is set; and one note
+when you are back on the track after the pits. A cue waits for a quiet moment — no heavy braking or
+turning, not paused and not in the pits — and is dropped if that moment does not come within four
+seconds. It is as short as a driver would say it, for example *seven thirty seven point five, point four slower*,
+about three and a half seconds; with a target set, the gap to the target comes instead of the gap to the best lap. When
+you brake or turn hard for a second before it is finished, it is cut off. With both windows open, the one that reads the game directly speaks and the other stays silent. The lines under the
+buttons show what was last said and, if one was left out, why; when the voice does not work, they say so. Voice rate
+(−10 slow to 10 fast) and volume (0 to 100) are yours to set. The voice is the one Windows already
+has (`System.Speech`): nothing is downloaded and nothing leaves the PC; on a computer without it, the
+page says so. The choices are kept in `spoken-cues.json` in the app's folder.
+
 ## The delta to the ideal lap
 
 The delta is the difference between your lap clock and the ideal lap's clock at the distance you

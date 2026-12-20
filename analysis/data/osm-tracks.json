@@ -73,6 +73,33 @@
      "aliases": {},
      "table": "nordschleife-2025-24hr-names.json",
      "note": "The 24 h layout is the OSM ring plus the GP loop, which relation 38566 does not contain; the anchored window is 4351..25052 m of the lap (see the table's anchor block)."
+    },
+    {
+     "game": "AMS2",
+     "track": "Nurburgring_2020",
+     "layout": "Nordschleife_2020",
+     "lap_length_m": 20817.0,
+     "ring_direction": "forward",
+     "aliases": {},
+     "note": "The full Nordschleife ring: relation 38566 is the whole 20.8 km circuit, which is what this layout drives (the game track length is about 20,817 m). No corner-name table is shipped for this layout; the picture fit is measured from the driver's own lap by core.satellite_fit.fit_line."
+    },
+    {
+     "game": "AMS2",
+     "track": "Nurburgring_2020",
+     "layout": "Nordschleife_2025",
+     "lap_length_m": 20817.0,
+     "ring_direction": "forward",
+     "aliases": {},
+     "note": "The full Nordschleife ring (relation 38566, 20.8 km); the 2025 layout of the same circuit. No corner-name table is shipped for this layout; the picture fit is measured from the driver's own lap by core.satellite_fit.fit_line."
+    },
+    {
+     "game": "AMS2",
+     "track": "Nurburgring_2020",
+     "layout": "Nordschleife_2025_tourist",
+     "lap_length_m": 20817.0,
+     "ring_direction": "forward",
+     "aliases": {},
+     "note": "The full Nordschleife ring (relation 38566, 20.8 km). The tourist layout ends its timed lap at 19,090 m of the 20,817 m track (the finish is not the start; the link road returns to the start), so a timed lap covers about 92 % of the ring from the start line. The picture fit is measured from the driver's own lap by core.satellite_fit.fit_line, which handles a partial lap."
     }
    ]
   },
@@ -135,6 +162,52 @@
      "note": "Added on the rig 2026-11-30 (L9). OSM calls Variante Alta 'Gresini' (renamed 2021); drivers say Tamburello / Villeneuve for the 'Variante ...' names."
     }
    ]
+  },
+  {
+   "osm_type": "relation",
+   "osm_id": 7003292,
+   "osm_name": "Sebring International Raceway",
+   "osm_tags": {
+    "name": "Sebring International Raceway",
+    "type": "circuit",
+    "wikidata": "Q172883",
+    "wikipedia": "en:Sebring International Raceway"
+   },
+   "source_url": "https://api.openstreetmap.org/api/0.6/relation/7003292/full.json",
+   "fetched_utc": "2026-12-20T06:35:29Z",
+   "local_dump": "analysis/data/osm/relation-7003292.json",
+   "game_tracks": [],
+   "note": "Closed circuit ring, 5,865.1 m (OSM relation 7003292, read 2026-12-20): the OSM mapping of Sebring International Raceway. The real full circuit is 6.019 km (2.6 % longer), so the fit is measured on the driver's own lap at download time and refused in a sentence if the line does not match this ring. The name rule matches AMS2 Sebring sessions by the token \"sebring\"."
+  },
+  {
+   "osm_type": "relation",
+   "osm_id": 21195763,
+   "osm_name": "WeatherTech Raceway Laguna Seca",
+   "osm_tags": {
+    "name": "WeatherTech Raceway Laguna Seca",
+    "route": "road",
+    "type": "route"
+   },
+   "source_url": "https://api.openstreetmap.org/api/0.6/relation/21195763/full.json",
+   "fetched_utc": "2026-12-20T06:34:04Z",
+   "local_dump": "analysis/data/osm/relation-21195763.json",
+   "game_tracks": [],
+   "note": "Closed circuit ring, 3,599.2 m (OSM relation 21195763, read 2026-12-20; the real circuit is 3,602 m). The name rule matches AMS2 Laguna Seca sessions by the tokens \"laguna\" and \"seca\". No recording of this track is shipped, so the fit is measured on the driver's own lap at download time."
+  },
+  {
+   "osm_type": "relation",
+   "osm_id": 38567,
+   "osm_name": "Nürburgring Grand Prix Strecke",
+   "osm_tags": {
+    "name": "Nürburgring Grand Prix Strecke",
+    "type": "circuit",
+    "operator": "Nürburgring 1927 GmbH & Co. KG"
+   },
+   "source_url": "https://api.openstreetmap.org/api/0.6/relation/38567/full.json",
+   "fetched_utc": "2026-12-20T06:34:06Z",
+   "local_dump": "analysis/data/osm/relation-38567.json",
+   "game_tracks": [],
+   "note": "The Grand Prix circuit, 5,124.2 m (OSM relation 38567, read 2026-12-20): a different circuit from the 20.8 km Nordschleife ring (relation 38566). The 24 h Nordschleife layout drives the GP loop as well, but relation 38566 does not contain it; the fitted window is 4,351-25,052 m of the 24 h lap. Kept so the catalogue says what the GP loop is; not mapped to a game layout."
   }
  ]
 }

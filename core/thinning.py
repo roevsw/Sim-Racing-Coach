@@ -109,24 +109,32 @@ def _drives(sessions_dir: Path) -> list[Path]:
 
 
 def plan(sessions_dir: Path, *, now: datetime | None = None,
-         total_bytes: int | None = None) -> dict[str, Any]:
+         total_bytes: int | None = None, driver: str | None = None) -> dict[str, Any]:
     """What a run would do, without doing it: the age limit in force and each drive's invalid laps.
 
     `total_bytes` is the drives' size; when it is not given it is counted from the files, the same way
-    History's storage line counts it.
+    History's storage line counts it. `driver` narrows the plan to one driver's drives
+    (`core.driver.key`: `""` is the owner, a name is that profile's drives); `None`, the default,
+    keeps every drive on disk exactly as before profiles existed.
     """
     from core import manage
     from core.session import is_invalid_lap, read_json, summary
 
     now = now or datetime.now()
     drives = _drives(sessions_dir)
+    if driver is not None:
+        from core import driver as driver_mod
+
+        wanted = str(driver)
+        drives = [folder for folder in drives if driver_mod.key(folder) == wanted]
     if total_bytes is None:
         total_bytes = sum(manage.folder_bytes(folder) for folder in drives)
     full = total_bytes >= FULL_BYTES
     cutoff = (now - _days(FULL_AGE_DAYS)) if full else months_before(now, AGE_MONTHS)
-    rule = (f"drives take {manage.human_bytes(total_bytes)}, at or over 5 GB: drives older than "
+    whose = "drives" if driver is None else "this profile's drives"
+    rule = (f"{whose} take {manage.human_bytes(total_bytes)}, at or over 5 GB: drives older than "
             f"{FULL_AGE_DAYS} days" if full else
-            f"drives take {manage.human_bytes(total_bytes)}, under 5 GB: drives older than "
+            f"{whose} take {manage.human_bytes(total_bytes)}, under 5 GB: drives older than "
             f"{AGE_MONTHS} months")
     todo: list[dict[str, Any]] = []
     only_invalid: list[str] = []
@@ -216,8 +224,14 @@ def _back_up(folder: Path, laps: Iterable[int], into: Path) -> None:
 
 def run(sessions_dir: Path, *, now: datetime | None = None, total_bytes: int | None = None,
         forget: Callable[[str], None] | None = None, state_dir: Path | None = None,
-        backups: Path | None = None, wait_s: float = WAIT_FOR_OTHER_S) -> dict[str, Any]:
-    """Clean up once. Returns what was done and one `sentence` for the window's console."""
+        backups: Path | None = None, wait_s: float = WAIT_FOR_OTHER_S,
+        driver: str | None = None) -> dict[str, Any]:
+    """Clean up once. Returns what was done and one `sentence` for the window's console.
+
+    `driver` is `plan`'s own filter: `None` (the default) cleans every drive on disk as before,
+    `""` the owner's drives only and a name that profile's drives only. The name files beside the
+    drives are never written or removed by the clean-up.
+    """
     root = Path(state_dir) if state_dir is not None else _state_root()
     started = time.monotonic()
     while not _take_lock(root):
@@ -227,16 +241,17 @@ def run(sessions_dir: Path, *, now: datetime | None = None, total_bytes: int | N
         time.sleep(1.0)
     try:
         return _run(sessions_dir, now=now, total_bytes=total_bytes, forget=forget, root=root,
-                    backups=backups)
+                    backups=backups, driver=driver)
     finally:
         _drop_lock(root)
 
 
-def _run(sessions_dir: Path, *, now, total_bytes, forget, root: Path, backups) -> dict[str, Any]:
+def _run(sessions_dir: Path, *, now, total_bytes, forget, root: Path, backups,
+         driver: str | None = None) -> dict[str, Any]:
     from core import manage
 
     now = now or datetime.now()
-    planned = plan(sessions_dir, now=now, total_bytes=total_bytes)
+    planned = plan(sessions_dir, now=now, total_bytes=total_bytes, driver=driver)
     log = read_log(root)
     first = not log.get("first_run_backup")
     backup_dir = None

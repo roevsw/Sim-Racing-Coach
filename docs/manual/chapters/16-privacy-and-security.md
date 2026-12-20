@@ -12,7 +12,8 @@ writes them there. The store — the folder `.cache\` — is part
 of that folder too, which is why the whole thing can be copied to another disk or backed up as one
 piece.
 
-Four details are worth knowing, because they are the only times anything goes over a network:
+Six details are worth knowing: the only times anything goes over a network, and two new things that stay on
+your PC:
 
 * **Installing downloads the app's packages.** `start.bat` downloads the packages listed in
   `requirements.lock` from PyPI when they are not installed yet — on the first start, and after an
@@ -23,17 +24,35 @@ Four details are worth knowing, because they are the only times anything goes ov
   a command you run on purpose to give a new track its corner names; it asks three public
   OpenStreetMap services once per track and keeps the answer. The app never calls it, and it
   never runs on its own.
-* **The aerial picture under the line is one download you start.** On the Lines tab the button
-  *Download the aerial picture for this track* asks the Rheinland-Pfalz survey office's DOP20 map
-  service (`https://geo4.service24.rlp.de/wms/rp_dop20.fcgi`) once for one picture of the track
-  (the Nürburgring's 24h layout; about 5 MB). The request holds the area of the track and nothing about you,
-  your drives or your laps. It is kept in `.cache\satellite` inside the app folder with its
-  source and licence (dl-de/by-2-0, the source named on the picture) and every later view works
-  offline. Nothing is requested until you press the button, and no page asks for it by itself.
-  For a track without a free picture you can load a picture of your own from the PC
-  (`/session/<drive>/map-picture`), mark three places on it and on the line; it stays on this PC.
+* **The pictures under the line are downloads you start.** On the Lines tab or the picture page
+  (`/session/<drive>/map-picture`) a button fetches one picture of the track, once: **Satellite** is
+  EOX Sentinel-2 cloudless 2025 (`https://tiles.maps.eox.at/wms`, about 10 m a dot, licence CC BY-NC-SA 4.0, credit drawn on the
+  picture); **Aerial** is the Rheinland-Pfalz survey office's DOP20 service
+  (`https://geo4.service24.rlp.de/wms/rp_dop20.fcgi`, dl-de/by-2-0; about 33 MB for the Nürburgring 24 h layout),
+  Emilia-Romagna's orthophoto of 2022 for Imola (`https://servizigis.regione.emilia-romagna.it/wms/rer2022_rgb`, CC BY 4.0) and,
+  for Laguna Seca and Sebring, USGS NAIP Plus (`https://imagery.nationalmap.gov/.../exportImage`, public domain). The request holds the area of the track and nothing about you,
+  your drives or your laps; it carries a fixed name and no cookie, account or identifier, and a
+  redirect to another host or to plain http is refused. The bytes are kept in `.cache\satellite`
+  inside the app folder with the source and licence, and every later view works offline — switching
+  pictures, taking one off the map (it stays kept), loading your own in between, leaving the page or
+  restarting asks no map service again. Nothing is requested until you press the button, and no page
+  asks for it by itself. Monza has no aerial source: nobody allows a copy there. For any track you can load a picture of your own from the PC and mark three places on it
+  and on the line; it stays on this PC.
+* **A duel by file is one file you send yourself.** On a drive's page, *Duel by file* makes one zip
+  holding the lap's facts and, if you tick the box, the lap's own trace columns. The browser saves it
+  to your downloads and nothing is uploaded. On the other PC, *History → Duels by file* checks the
+  file before keeping it (`duels\` in the app folder, its unpacked trace in `.cache\duels\`) and
+  shows the comparison. There is no server and no account: a deadline in the file is a date nobody
+  enforces, the file can be opened and edited by anyone, and the numbers in it are the sender's word
+  — its checksum shows the trace arrived whole, and a checksum is not a signature. A duel never joins
+  your drives or your best laps.
+* **The spoken cues are Windows' own voice, on this PC.** When you switch them on, Sim Coach starts
+  one hidden `powershell.exe` helper that uses `System.Speech`; it reads the cues from Sim Coach and
+  makes no network request of any kind. Nothing is downloaded and nothing is sent.
 
 **Saving the report as one file** (chapter 08) is your browser saving a file: the app builds the page on this PC, the browser writes it where you choose, and nothing is sent anywhere. The file is yours to keep or share; it holds the drive's numbers and no token, no certificate and no folder path.
+
+**The leaderboard and badges** are worked out on this PC from the drives already in the app's folder, imported drives included, and kept as one small snapshot in `.cache\leaderboard` inside the app folder. They use the same rules as the History card and the Career page: only whole, valid, timed laps count, a drive recorded through two windows counts once, and each driver's rows are compared only with that driver's own drives. Nothing is sent anywhere; the two switches on the page turn either part off, and the setting is kept in `leaderboard.json` beside your drives.
 
 The app itself writes only inside its own folder, with one exception: the first run of the automatic
 clean-up of old drives that removes anything keeps a copy of what it removes in `sim-coach-backups`,
@@ -48,10 +67,16 @@ The app also **reads** SimHub's own map files (`PluginsData\Automobilista2\MapRe
 `MapRecords` in SimHub's folder) to draw the track on the overlay and on its own page. It opens them for
 reading only and never writes, moves or deletes them.
 
-Three small settings files sit in the app's own folder: `overlay-settings.json` (which lap the overlay
-measures against), `target-times.json` (your target lap times) and `friend-reference.json` (a friend's lap chosen as the reference for one car,
-track and layout: the drive folder's name, the lap number and the driver's name). They say nothing
-about a lap's content, are never written into a drive and are never sent anywhere.
+Eight small settings files sit in the app's own folder: `overlay-settings.json` (which lap the overlay
+measures against), `target-times.json` (your target lap times), `friend-reference.json` (a friend's lap chosen as the reference for one car,
+track and layout: the drive folder's name, the lap number and the driver's name), `profiles.json`
+(the names of the people who drive on this PC and which one is active), `owner-name.json` (your own name, when you gave one), `spoken-cues.json` (whether
+the spoken cues are on, which of them, and the voice rate and volume), `leaderboard.json` (the two
+switches of the Leaderboard and badges page) and `duel-settings.json` (the switch for duels by
+file). They say nothing about a lap's content, are never written into a drive and are never sent
+anywhere. A drive recorded while a named profile is active gets that name in `driver.json` beside
+the drive, as a shared drive already does; switching profiles writes no drive folder and makes no
+network request.
 
 ## Only your own computer can open the app's page
 

@@ -7,6 +7,9 @@ here, as `python -m core.career_worker`, and kept under `.cache/career` beside t
 page reads that one file.
 
     python -m core.career_worker [--pool <sessions folder>] [--cache <cache folder>]
+                                 [--driver <profile name>]
+
+Without `--driver` the worker asks `core.profiles.active_key()`: the profile active when it runs.
 
 `core.career.refresh` is the one function; it takes the cache folder's lock, so two windows asking
 at once build one snapshot, and does nothing when the kept snapshot is already this pool's.
@@ -30,6 +33,8 @@ def main(argv: list[str]) -> int:
                         help="the sessions folder (default: the app's own)")
     parser.add_argument("--cache", type=Path, default=None,
                         help="the cache folder (default: <state root>/.cache/career)")
+    parser.add_argument("--driver", default=None,
+                        help="the driver key whose Career page to build (default: the active profile)")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
     from core import career
@@ -43,7 +48,8 @@ def main(argv: list[str]) -> int:
                 print("a drive is being recorded; the Career page is prepared after it")
             return 0
         _go_idle(warm.game_running())
-        result = career.refresh(args.pool, cache_dir=args.cache, wait_s=120.0)
+        result = career.refresh(args.pool, cache_dir=args.cache, wait_s=120.0,
+                                driver=args.driver)
     except Exception as exc:
         if not args.quiet:
             print(f"career: {type(exc).__name__}: {exc}", file=sys.stderr)

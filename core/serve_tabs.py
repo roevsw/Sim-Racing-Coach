@@ -2813,8 +2813,10 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
     # the aerial picture under the line, when this track has one in the cache (never a download
     # here: `picture_state` reads the small record and opens the picture file, nothing else)
     from core import satellite
-    picture_state = satellite.picture_state(report.get("game"), report.get("track"),
-                                            report.get("layout"))
+    picture_state = satellite.pictures_state(report.get("game"), report.get("track"),
+                                              report.get("layout"))
+    picture_estimates = satellite.estimates_for(folder, report, picture_state,
+                                                kinds_wanted=(picture_state["choice"],))
     focus_payload = None
     if focus and focus.get("entry_m") is not None and focus.get("exit_m") is not None:
         focus_payload = {"label": focus.get("label"), "lost": focus.get("lost") or 0.0,
@@ -2827,9 +2829,10 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
                "reference_name": geometry.get("reference_name"),
                #: G25: the lap the ★ goes on — the reference only while it is a valid timed lap
                "best": report.get("best_lap"),
-               #: the picture under the line: its URL, pixel size, pixel-to-game matrix and the
-               #: source's attribution, or None when this track has no placed picture
-               "picture": satellite.payload(session_id, picture_state)}
+               #: the picture under the line for the remembered choice: its URL, pixel size,
+               #: pixel-to-game matrix and the source's attribution, or None when none is placed
+               "picture": satellite.active_payload(session_id, picture_state),
+               "pictureChoice": picture_state["choice"]}
     replay_bar, replay_payload = _replay_panel(geometry, replay, report.get("best_lap"),
                                                answers=(report.get("laps") or [])
                                                        + (report.get("missing") or []),
@@ -2879,7 +2882,8 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
         + "<div class='zoombar'><span class='muted'>corner</span> "
         + _fold(whole_lap, buttons, "corner") + "</div>"
         + replay_bar
-        + satellite.panel_html(session_id, picture_state, lap=report.get("reference_lap"))
+        + satellite.panel_html(session_id, picture_state, lap=report.get("reference_lap"),
+                               estimates=picture_estimates)
         + "<style>" + _LINES_HOVER_CSS + "</style>"
         + "<div class='linemapwrap'>"
           "<svg id='lineview' viewBox='0 0 980 520' class='trackmap' "
@@ -3672,12 +3676,13 @@ function render() {
   const vx = VIEW.x, vz = VIEW.z, vw = VIEW.w, vh = VIEW.h;
   const at = projection();
   const scale = at.scale, ox = at.ox, oy = at.oy;
-  // the real-world picture under the line, when this track has one and the driver has not
-  // switched it off; drawn first, in the same camera as the line, so the two move together
+  // the real-world picture under the line for the remembered choice; drawn first, in the same
+  // camera as the line, so the two move together. A tiled aerial picture draws its whole-lap
+  // overview while the view is wide and only the sharp pieces in view when zoomed in.
   const picture = LINES.picture;
-  const sat = window.simcoachSatellite || {on: true, dim: 40};
-  const withPicture = !!(picture && picture.url && sat.on);
-  if (withPicture) drawPicture(picture, ox, oy, scale, vx, vz, sat.dim);
+  const sat = window.simcoachSatellite || {dim: 40};
+  const withPicture = !!(picture && picture.url);
+  if (withPicture) drawPicture(picture, ox, oy, scale, vx, vz, sat.dim, vw, vh);
   const inside = (x, z) => x >= vx - vw && x <= vx + 2 * vw && z >= vz - vh && z <= vz + 2 * vh;
   const pixel = (x, z) => (ox + (x - vx) * scale).toFixed(1) + ' ' +
                           (oy + (z - vz) * scale).toFixed(1) + ' ';
@@ -3737,6 +3742,9 @@ function render() {
     drawMarks(lap, index, ox, oy, scale, vx, vz, withPicture);
   });
   if (withPicture && picture.attribution) drawAttribution(picture.attribution);
+  if (withPicture && picture.honesty && picture.soft_scale && scale > picture.soft_scale) {
+    drawSoftNote(picture.honesty);
+  }
   if (LINES.focus && VIEWZoomed()) {
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     text.setAttribute('x', 14); text.setAttribute('y', 22);
@@ -3762,41 +3770,90 @@ function render() {
 function VIEWZoomed() {
   return LINES_WHOLE ? (VIEW.w < LINES_WHOLE.w * 0.92) : true;
 }
-function drawPicture(picture, ox, oy, scale, vx, vz, dim) {
+function drawPicture(picture, ox, oy, scale, vx, vz, dim, vw, vh) {
   // `picture.matrix` is [a, b, c, d, e, f]: x = a*u + b*v + c and z = d*u + e*v + f, mapping a
   // picture pixel to the game's metres. The camera turns game metres into the page's 980 x 520
-  // units, so the image is one SVG matrix from its own pixels straight onto the page.
-  const m = picture.matrix;
-  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  // units, so each picture is one SVG matrix from its own pixels straight onto the page.
+  const ns = 'http://www.w3.org/2000/svg';
+  const group = document.createElementNS(ns, 'g');
   group.setAttribute('class', 'satpicture');
+  function placed(m) {
+    return 'matrix(' + [scale * m[0], scale * m[3], scale * m[1], scale * m[4],
+                        ox + scale * (m[2] - vx), oy + scale * (m[5] - vz)].map(function (v) {
+      return v.toFixed(4);
+    }).join(' ') + ')';
+  }
+  function picked(url, width, height) {
+    const image = document.createElementNS(ns, 'image');
+    image.setAttribute('x', '0'); image.setAttribute('y', '0');
+    image.setAttribute('width', String(width));
+    image.setAttribute('height', String(height));
+    image.setAttribute('preserveAspectRatio', 'none');
+    image.setAttribute('href', url);
+    return image;
+  }
   // dimming lets what is behind the picture through: a dark ground of its own, or a white page would
   // wash the picture out instead of dimming it. The ground is the picture's own shape and no more:
   // where the picture ends, the map keeps the colour of the page
-  const ground = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  const ground = document.createElementNS(ns, 'rect');
   ground.setAttribute('x', '0'); ground.setAttribute('y', '0');
   ground.setAttribute('width', String(picture.width));
   ground.setAttribute('height', String(picture.height));
   ground.setAttribute('fill', '#101114');
+  ground.setAttribute('transform', placed(picture.matrix));
   group.appendChild(ground);
+  const level = Math.max(0, Math.min(90, Number(dim) || 0));
+  let opacity = 1 - level / 100;
+  // a satellite source dot is about 10 m; drawn wider than `soft_scale` the picture is a smear,
+  // so it fades and the map carries the honesty sentence beside it (drawn in render)
+  if (picture.soft_scale && scale > picture.soft_scale) {
+    const over = Math.min(1, (scale - picture.soft_scale) / Math.max(picture.soft_scale, 1e-9));
+    opacity = opacity * Math.max(0.45, 1 - 0.5 * over);
+  }
+  // the pictures are dimmed together, so a sharp piece hides the soft one under it
+  const pictures = document.createElementNS(ns, 'g');
+  pictures.setAttribute('opacity', opacity.toFixed(2));
   // one picture for the life of the page: a zoom or a tick moves it, and never reads it again
   const held = window.simcoachPicture;
   const image = held && held.url === picture.url ? held.image
-                : document.createElementNS('http://www.w3.org/2000/svg', 'image');
+                : picked(picture.url, picture.width, picture.height);
   window.simcoachPicture = {url: picture.url, image: image};
-  image.setAttribute('x', '0'); image.setAttribute('y', '0');
-  image.setAttribute('width', String(picture.width));
-  image.setAttribute('height', String(picture.height));
-  image.setAttribute('preserveAspectRatio', 'none');
-  image.setAttribute('href', picture.url);
-  const matrix = [scale * m[0], scale * m[3], scale * m[1], scale * m[4],
-                  ox + scale * (m[2] - vx), oy + scale * (m[5] - vz)];
-  const placed = 'matrix(' + matrix.map(function (v) { return v.toFixed(4); }).join(' ') + ')';
-  ground.setAttribute('transform', placed);
-  image.setAttribute('transform', placed);
-  const level = Math.max(0, Math.min(90, Number(dim) || 0));
-  image.setAttribute('opacity', (1 - level / 100).toFixed(2));
-  group.appendChild(image);
+  image.setAttribute('transform', placed(picture.matrix));
+  pictures.appendChild(image);
+  const tiles = picture.tiles && picture.tiles.length ? picture.tiles : null;
+  if (tiles && picture.tiles_below_m && vw <= picture.tiles_below_m) {
+    // only the sharp pieces that intersect the view are drawn, over the whole-lap picture: it fills
+    // what the strip along the road leaves open
+    const cache = window.simcoachTileCache = window.simcoachTileCache || {};
+    const keep = {};
+    const padX = vw * 0.08, padZ = vh * 0.08;
+    for (let i = 0; i < tiles.length; i += 1) {
+      const tile = tiles[i];
+      const r = tile.rect;
+      if (r[2] < vx - padX || r[0] > vx + vw + padX ||
+          r[3] < vz - padZ || r[1] > vz + vh + padZ) continue;
+      const piece = cache[tile.url] = cache[tile.url] || picked(tile.url, tile.width, tile.height);
+      piece.setAttribute('transform', placed(tile.matrix));
+      keep[tile.url] = true;
+      pictures.appendChild(piece);
+    }
+    for (const key in cache) {
+      if (!keep[key]) delete cache[key];
+    }
+  }
+  group.appendChild(pictures);
   map.appendChild(group);
+}
+function drawSoftNote(text) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  node.setAttribute('class', 'satsoftnote');
+  node.setAttribute('x', '14');
+  node.setAttribute('y', LINES.focus && VIEWZoomed() ? '40' : '22');
+  node.setAttribute('fill', '#ffffff');
+  node.setAttribute('font-size', '13');
+  node.setAttribute('style', 'paint-order:stroke;stroke:#101114;stroke-width:3');
+  node.textContent = text;
+  map.appendChild(node);
 }
 function drawAttribution(text) {
   // the service's source note, on the picture itself and in a box that reads in every colour mode
@@ -4359,6 +4416,7 @@ def _pool_stamp(sessions: Path) -> tuple:
     drive changes whose progress table it belongs to, and the table must not answer from the pool
     as it was under the old name.
     """
+    from core import driver as core_driver
     from core.driver import DRIVER_JSON
     from core.session import SESSION_JSON
 
@@ -4370,7 +4428,9 @@ def _pool_stamp(sessions: Path) -> tuple:
             continue
         try:
             whose = (path / DRIVER_JSON).stat()
-            driver_stamp: tuple[str, int, int] | None = (path.name, whose.st_size, whose.st_mtime_ns)
+            driver_stamp: tuple[Any, ...] | None = (path.name, whose.st_size, whose.st_mtime_ns,
+                                                    core_driver.stamp(path) is not None
+                                                    and len(core_driver.stamp(path) or ()) > 2)
         except OSError:
             driver_stamp = None
         out.append((path.name, stat.st_size, stat.st_mtime_ns, driver_stamp))
@@ -4576,11 +4636,13 @@ def _progress(folder: str) -> str:
                     f"<td>{_num(time_s, 3)}{star}</td><td>{delta}</td>"
                     f"<td>{driven if driven is not None else '—'}</td>"
                     f"<td class='muted'>{_esc(name)}</td></tr>")
+    # one row a drive, and a track driven every day soon fills a screen: folded, as the notes under the chart
     return ("<h3>Progress — best lap per session</h3>"
-            "<p class='muted'>every drive of this car, track and layout in the sessions folder, oldest "
-            "first</p><table id='progress'>"
+            "<details class='progresslist'><summary class='muted'>every drive of this "
+            f"car, track and layout in the sessions folder, oldest first ({len(rows)})</summary>"
+            "<table id='progress'>"
             "<tr><th>session</th><th>best lap</th><th>vs best</th><th>laps</th>"
-            "<th>folder</th></tr>" + "".join(rows) + "</table>")
+            "<th>folder</th></tr>" + "".join(rows) + "</table></details>")
 
 
 def _progress_chart(folder: str) -> str:

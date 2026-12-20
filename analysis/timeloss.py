@@ -805,8 +805,9 @@ class LapTrace:
         running = 0.0
         paused_before = [0.0] * (kept_rows + 1)
         for index in range(kept_rows):
-            paused_before[index] = running
+            # a pause names the row after it, and that row's clock holds the pause already
             running += by_row.get(index, 0.0)
+            paused_before[index] = running
         paused_before[kept_rows] = running
 
         distance_at = distances                       # already `lap_dist_m`, converted once

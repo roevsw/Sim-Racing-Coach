@@ -51,7 +51,8 @@ recorded frames — the game does not have to be running:
   gear, rpm and steering, with the corner names along the bottom.
 * **Lines** — the path each lap took round the track, drawn on a map of it, with a mark where that lap
   braked, turned in, hit the apex and got back on the power. The **ideal lap**'s line is drawn on the same
-  map, and a real aerial picture of the track can sit under the line (dimmed or switched off).
+  map, and a real picture of the track can sit under the line: **Aerial** where a free source exists,
+  **Satellite**, **your own picture**, or **None** (dimmed or switched off).
 * **Session** — lap times over the session with the reason on every greyed row, a sector grid every 200 m,
   the grip circle, the rpm you actually shifted at in each gear, and tyre temperatures per lap.
 
@@ -68,6 +69,13 @@ and its name, the gap to a reference lap, the distance to that lap's braking poi
 pedals and speed against the reference lap's, and a map of the track whose dots light up like a
 wheel's shift lights. [Chapter 12](12-the-in-game-overlay.md) covers it.
 
+**Spoken cues** (off by default) let Windows' own voice read the lap time and its gap, whether the lap
+was under or over your target, and a note when you leave the pits — it starts in a quiet moment and is cut off
+when you brake or turn hard (chapter 11). **Driver profiles** keep several people's histories apart on one PC, one click to switch
+(chapters 06 and 16). **Duels by file** send one lap as one file and compare it with your own laps on
+the other PC (chapter 13). The **Leaderboard and badges** page shows your best counted lap and each
+named driver's best per car, track and layout, and badges from your own counted laps (chapter 06).
+
 ## What it does not do
 
 Stated plainly, because a manual that oversells is worse than a short one:
@@ -83,7 +91,8 @@ Stated plainly, because a manual that oversells is worse than a short one:
   finds the name free). It sends no inputs and installs nothing into the game.
 * **It is not a coach beside you.** After a drive the Report gives up to three short tips — what to do
   differently, at which corner, and what it cost (chapter 08). They come from fixed rules over your own laps.
-  Nothing is spoken while you drive, and no tip is given where the recording does not show a clear mistake.
+  No tip is spoken while you drive (the spoken cues only read times), and none is given where the recording does
+  not show a clear mistake.
 * **It does not draw over the game by itself.** The in-game overlay is drawn by SimHub, through a
   second plugin and three dashboards that come with the app (chapter 12); without SimHub there is no
   overlay, and the pages are a browser away, on the PC or on the second screen.

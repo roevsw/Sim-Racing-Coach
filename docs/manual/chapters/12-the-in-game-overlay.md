@@ -256,6 +256,10 @@ the start, or with no reference lap, the gap is empty and Sim Coach says why in 
 With the target line the corner card is 305 × 369 pixels; it was 305 × 335 before version 0.4.8. If
 another overlay stands right under it, move that one down by 34 pixels in SimHub's overlay layout.
 
+The same target and reference lap also feed the spoken cues on Sim Coach's own page (chapter 11):
+the voice reads the lap time, its gap to the reference lap and whether the lap was under or over
+the target.
+
 The plugin publishes the target and the gap for an overlay of your own:
 
 | Name | Type | Shows |

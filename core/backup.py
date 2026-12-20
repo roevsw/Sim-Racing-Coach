@@ -25,8 +25,12 @@ then checks size and time again, plus every drive's stored record against `laps.
   and a restore at another path still matches the identity-keyed records (the facts store and the
   drive records are named by the drive's own name and date, not by a folder path).
 * `exports/` — the session zips the driver exported, when the folder exists.
-* `overlay-settings.json`, `target-times.json`, `friend-reference.json` and `thinning.json` — the
-  driver's overlay choice, target lap times and friend's laps, and the clean-up's log.
+* `duels/` — the duel files the driver imported (one self-contained file per duel), when the
+  folder exists.
+* `overlay-settings.json`, `target-times.json`, `friend-reference.json`, `profiles.json`,
+  `spoken-cues.json`, `leaderboard.json`, `duel-settings.json` and `thinning.json` — the driver's
+  overlay choice, target lap times, friend's laps, driver profiles, the spoken cue switches, the
+  leaderboard and badge switches, the switch for duels by file and the clean-up's log.
 * `track-data/` — the corner names and track data in `analysis/data`, which the track tool adds to. A
   restore only adds files this PC does not have: the ones Sim Coach ships with stay this install's own.
 
@@ -107,7 +111,8 @@ EXCLUDED_CACHE = {
 }
 #: The driver's own small settings files beside `sessions/` and `.cache/`.
 SETTINGS_FILES = ("overlay-settings.json", "target-times.json", "friend-reference.json",
-                  "thinning.json")
+                  "profiles.json", "owner-name.json", "thinning.json", "spoken-cues.json", "leaderboard.json",
+                  "duel-settings.json")
 #: Where `analysis/data` is kept in an archive (`tracks_folder`).
 TRACKS = "track-data"
 #: A claim on a folder (`ingest.lock`), not session data: never carried into an archive.
@@ -154,12 +159,13 @@ def _allowed_logical(name: str) -> bool:
     """Is `name` a path this format carries: drives, the store, exports, or the two settings?"""
     if not _safe_logical(name):
         return False
-    if name in SETTINGS_FILES or name == "exports":
+    if name in SETTINGS_FILES or name in ("exports", "duels"):
         return True
     if name.startswith(TRACKS + "/"):
         # data the analysis reads, never anything the app would run
         return name.endswith(".json")
-    return any(name.startswith(prefix) for prefix in ("sessions/", ".cache/", "exports/"))
+    return any(name.startswith(prefix) for prefix in ("sessions/", ".cache/", "exports/",
+                                                       "duels/"))
 
 
 def tracks_folder() -> Path:
@@ -253,6 +259,10 @@ def _collect(sessions_dir: Path, state_root: Path, exports_dir: Path | None,
         exports = Path(exports_dir)
         entries.extend(_walk(exports, "exports"))
         entries.append({"path": "exports", "kind": "dir", "source": exports})
+    duels_dir = state_root / "duels"
+    if duels_dir.is_dir():
+        entries.extend(_walk(duels_dir, "duels"))
+        entries.append({"path": "duels", "kind": "dir", "source": duels_dir})
     if tracks_dir is not None and Path(tracks_dir).is_dir():
         entries.extend(entry for entry in _walk(Path(tracks_dir), TRACKS)
                        if entry["kind"] == "file" and entry["path"].endswith(".json"))
@@ -571,6 +581,8 @@ def _target_of(logical: str, sessions_dir: Path, state_root: Path,
         base = state_root / ".cache"
     elif head == "exports":
         base = exports_dir
+    elif head == "duels":
+        base = state_root / "duels"
     elif head == TRACKS:
         base = tracks_dir
     else:                                  # _allowed_logical makes this unreachable

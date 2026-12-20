@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
@@ -26,14 +27,15 @@ from fastapi.responses import (HTMLResponse, JSONResponse, RedirectResponse, Res
 
 from core.contract import CONTRACT_VERSION, FORMAT_VERSION
 from core import driver as core_driver
-from core import memory, map_view, overlay_feed, state, target_time
+from core import (memory, map_view, overlay_feed, profiles as profiles_mod, spoken_cues, state,
+                  target_time)
 from core import verdicts as verdict_cache
 from core.session import (forget_stored_answer, is_invalid_lap, list_session_folders, one_walk,
                           read_json, row_class, stored_answer, stored_only, stored_ok,
                           summary)
 from laps import factstore
 
-APP_VERSION = "0.4.9"
+APP_VERSION = "0.4.10"
 DEFAULT_PORT = 8765
 REPLAY_PORT = 8766          # A5: a replay is a second instance by nature; it never wants the live port
 ROOT = Path(__file__).resolve().parent.parent
@@ -105,11 +107,20 @@ async def _lifespan(_app: FastAPI):
         #: runs as `python -m core.serve`, so this module is `__main__`, and `import core.serve` from
         #: the feed would load a second copy with no recorder in it ("no source attached").
         overlay_feed.start(read_state=service_state, sessions_dir=lambda: SESSIONS_DIR)
+        #: v0.4.10: the spoken cues — one daemon thread (`core.spoken_cues`) that reads the
+        #: recorder's state and the overlay snapshot at four ticks a second and speaks a short
+        #: sentence at a quiet moment. Started here for the overlay feed's own reason: there is
+        #: nothing to read before the port is bound, and a test client starts neither thread.
+        #: Off by default: until the driver switches cues on, a tick only stats the settings file.
+        spoken_cues.start(read_state=service_state, read_snapshot=overlay_feed.answer,
+                          first=lambda: getattr(getattr(_service, "adapter", None), "source_id", "")
+                          == "native_ams2")
         _start_preparing_history()
         _start_thread_cpu_log()               # LOCAL FIX L76: only when its setting names a file
     try:
         yield
     finally:
+        spoken_cues.stop()
         overlay_feed.stop()
         if _service is not None:
             _service.stop()
@@ -134,7 +145,11 @@ def _start_cleanup_then_warm() -> None:
                 _forget_session(name)
                 _forget_twins(name)
 
-            result = thinning.run(SESSIONS_DIR, forget=forget)
+            # With profiles on, a window cleans the active profile's drives only; off, every drive on
+            # disk. A profile file that cannot be read stops it: nothing is deleted on a guess. The
+            # name files beside the drives are never touched.
+            result = thinning.run(SESSIONS_DIR, forget=forget,
+                                  driver=profiles_mod.clean_up_filter())
             print(f"[Sim Coach] {result['sentence']}", flush=True)
         except Exception as exc:
             print(f"[Sim Coach] clean-up did not run: {type(exc).__name__}: {exc}", flush=True)
@@ -188,13 +203,24 @@ def request_refusal(method: str, host: str, origin: str | None, fetch_site: str 
     return None
 
 
+#: The page address a request is for, so the profile bar can come back to it after a switch.
+_CURRENT_PATH: ContextVar[str] = ContextVar("simcoach_current_path", default="/")
+
+
 @app.middleware("http")
 async def _only_this_pc(request: Request, call_next):
     why = request_refusal(request.method, request.headers.get("host", ""),
                           request.headers.get("origin"), request.headers.get("sec-fetch-site"))
     if why:
         return JSONResponse({"detail": why}, status_code=403)
-    return await call_next(request)
+    query = request.url.query
+    # a page drawn in answer to a form has no address to come back to
+    here = request.url.path + ("?" + query if query else "") if request.method == "GET" else "/"
+    token = _CURRENT_PATH.set(here)
+    try:
+        return await call_next(request)
+    finally:
+        _CURRENT_PATH.reset(token)
 
 
 _started = time.time()
@@ -286,6 +312,101 @@ async def set_overlay_settings(request: Request):
     if from_page:
         return RedirectResponse(url="/", status_code=303)
     return JSONResponse(saved)
+
+
+@app.get("/api/cues/settings")
+def cue_settings() -> dict:
+    """The spoken cue switches, what the page may offer, and what the engine is doing.
+
+    Read from `spoken-cues.json` in the app's state root (`core.spoken_cues`), the same file the
+    cue thread reads four times a second. `cues` is the same list the page's control draws, so a
+    page and this answer cannot disagree about what exists; `voice` is the sentence this computer's
+    voice says about itself (on a computer without the Windows voice it says so, and a cue is not
+    drawn as spoken), and `problem` is a plain sentence when the file exists but could not be used.
+    """
+    settings, problem = spoken_cues.read_with_problem()
+    engine = spoken_cues.status()
+    return {"enabled": settings["enabled"], "lap": settings["lap"], "target": settings["target"],
+            "pit": settings["pit"], "rate": settings["rate"], "volume": settings["volume"],
+            "default": dict(spoken_cues.DEFAULT_SETTINGS),
+            "cues": [{"key": key, "label": label, "says": says}
+                     for key, label, says in spoken_cues.CUES],
+            "problem": problem,
+            "voice": str(engine.get("voice") or ""),
+            "voice_ready": bool(engine.get("voice_ready")),
+            "last_text": str(engine.get("last_text") or ""),
+            "last_reason": str(engine.get("last_reason") or ""),
+            "last_error": str(engine.get("last_exception") or engine.get("last_error") or ""),
+            "other_window": bool(engine.get("other_window")),
+            "spoken": int(engine.get("spoken") or 0),
+            "dropped": int(engine.get("dropped") or 0)}
+
+
+@app.post("/api/cues/settings")
+async def set_cue_settings(request: Request):
+    """Save the spoken cue switches: the page's own form (`form`) or a script (`json`).
+
+    The page posts a form so it needs no script of its own, and the answer to that is a redirect
+    back to the run page; anything else posts JSON and is answered with what was saved. A value
+    this build cannot use is a 400 with a sentence, never a silent fallback: the file on disk is
+    the driver's answer and must not disagree with what the page showed. Nothing here touches a
+    drive folder or reaches the network.
+    """
+    content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    from_page = content_type == "application/x-www-form-urlencoded"
+    if content_type == "application/json":
+        try:
+            payload: object = await request.json()
+        except Exception:
+            return JSONResponse({"detail": "the spoken cue settings must be a JSON object"},
+                                status_code=400)
+        stored, unreadable = spoken_cues.read_with_problem()
+        if isinstance(payload, dict) and not unreadable:
+            payload = {**stored, **payload}          # what is not sent stays as it is
+    elif from_page:
+        #: The same standard-library form reading `/api/overlay/settings` uses: the page's own
+        #: form is `application/x-www-form-urlencoded`, and `python-multipart` is not shipped.
+        #: The hidden `0` before each checkbox means an unticked box still says "off" instead of
+        #: disappearing, so saving with the switch off keeps the driver's cue choices.
+        fields = parse_qs((await request.body()).decode("utf-8", "replace"))
+        payload = {key: fields[key][-1]
+                   for key in ("enabled", "lap", "target", "pit", "rate", "volume") if fields.get(key)}
+        stored, unreadable = spoken_cues.read_with_problem()
+        if not unreadable:
+            payload = {**stored, **payload}          # each form holds its own part
+    else:
+        return JSONResponse({"detail": "send the spoken cue settings as a form or as JSON"},
+                            status_code=415)
+    try:
+        saved = spoken_cues.write_settings(payload)
+    except ValueError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+    except OSError:
+        return JSONResponse({"detail": "the spoken cue settings could not be saved: another program "
+                                       "holds the file, or the disk is full; nothing was changed"},
+                            status_code=500)
+    if from_page:
+        return RedirectResponse(url="/#voice", status_code=303)
+    return JSONResponse(saved)
+
+
+@app.post("/api/cues/try")
+async def try_cue_voice(request: Request):
+    """Say one sentence now, on or off, at the volume and speed of the form that asks, which are kept."""
+    from fastapi.concurrency import run_in_threadpool
+
+    fields = parse_qs((await request.body()).decode("utf-8", "replace"))
+    sent = {key: fields[key][-1] for key in ("lap", "target", "pit", "rate", "volume") if fields.get(key)}
+    stored, unreadable = spoken_cues.read_with_problem()
+    try:
+        if sent and not unreadable:
+            await run_in_threadpool(spoken_cues.write_settings, {**stored, **sent})
+        said = await run_in_threadpool(spoken_cues.try_voice)
+    except (ValueError, OSError) as exc:
+        said = spoken_cues.say_on_page(f"The voice settings could not be saved: {exc}")
+    if "application/json" in (request.headers.get("accept") or ""):
+        return JSONResponse({"sentence": said})
+    return RedirectResponse(url="/#voice", status_code=303)
 
 
 @app.get("/api/target/settings")
@@ -408,6 +529,7 @@ def live_state() -> dict:
     except Exception:                     # a state we cannot read is a state, never a 500
         state["warm"] = {"priority": {"running": False, "note": "the sweep's state could not be read"}}
     state["map"] = page_map_block(state)
+    state["boot"] = f"{_started:.3f}"              # an open page sees by it that the app was started again
     return state
 
 
@@ -657,7 +779,7 @@ def name_a_drive(session_id: str, body: dict = Body(...)) -> dict:
     except Exception:
         pass
     _forget_session(session_id)
-    phrase = core_driver.phrase(core_driver.key(folder))
+    phrase = core_driver.words(folder)
     sentence = (f"{session_id} now says {phrase}" if written
                 else f"{session_id} is the owner's own drive again")
     if len(windows) > 1:
@@ -1381,7 +1503,7 @@ def _session_blocks(entries: list[dict], *, live_id: str | None,
         sid = esc(entry['session_id'])
         # whose drive this is — nothing for the owner's own drives, so their pages stay as they
         # were; the name (or the sentence that it cannot be read) is the drive's own text, escaped
-        whose = core_driver.phrase(str(entry.get('driver') or ''))
+        whose = core_driver.words(SESSIONS_DIR / str(entry['session_id']))
         whose_bit = f' · <span class="driver">{esc(whose)}</span>' if whose else ""
         blocks.append(
             f"""<section class="{css}" data-session="{sid}">
@@ -1532,7 +1654,7 @@ def _delete_controls(entry: dict) -> str:
     # whose drive this is, editable beside Export — a friend's drive named, or a name corrected,
     # without touching `session.json`; an empty field makes it the owner's own drive again
     whose = str(entry.get("driver") or "")
-    shown = "" if core_driver.unreadable(whose) else whose
+    shown = "" if core_driver.unreadable(whose) else (whose or core_driver.written_name(folder))
     sid = html.escape(str(entry["session_id"]), quote=True)
     return (
         "<div class='manage'><p class='driverbox'>"
@@ -1571,10 +1693,17 @@ def _script(live_session: str, known_laps: int, *, main: bool) -> str:
 const liveSession = {json.dumps(live_session)};
 const knownLaps = {int(known_laps)};
 const isMain = {"true" if main else "false"};
+const BOOT = '{_started:.3f}';
 async function poll() {{
   try {{
     const r = await fetch('/api/live/state', {{cache: 'no-store'}});
     const s = await r.json();
+    // the app was started again, maybe in a newer version: this page is the old one's
+    if (s.boot && s.boot !== BOOT) {{
+      if (!unsaved) {{ location.reload(); return; }}
+      document.getElementById('livetext').textContent = 'Sim Coach was started again: save, then load this page again';
+      return;
+    }}
     document.getElementById('dot').className = 'dot' + (s.connected ? ' on' : '');
     const bits = [];
     if (s.recording) bits.push('recording');
@@ -1617,13 +1746,20 @@ async function poll() {{
       line = bits.length ? bits.join(' · ') : (s.message || 'waiting for the game');
     }}
     document.getElementById('livetext').textContent = line;{live_map_hook}
-    // a lap finished, or a new drive opened: the page is now stale
+    // a lap finished, or a new drive opened: the page is now stale. It loads itself again, but never
+    // over something the driver has changed and not saved yet
     if (isMain && s.recording &&
         (s.session_id !== liveSession || (live.crossings || []).length > knownLaps)) {{
-      setTimeout(() => location.reload(), 600);
+      if (unsaved) {{
+        document.getElementById('livetext').textContent = line + ' · a lap finished: this page shows it '
+          + 'after you save';
+      }} else {{
+        setTimeout(() => {{ if (!unsaved) location.reload(); }}, 600);
+      }}
     }}
   }} catch (e) {{}}
 }}
+let unsaved = false;
 document.getElementById('endsession').addEventListener('click', async () => {{
   const out = document.getElementById('endresult');
   out.textContent = ' closing…';
@@ -1634,6 +1770,37 @@ document.getElementById('endsession').addEventListener('click', async () => {{
     out.textContent = j.ended ? ' ended ' + j.session_id + ' (' + (j.laps || 0) + (j.laps === 1 ? ' lap)' : ' laps)') : ' nothing was recording';
     setTimeout(() => location.reload(), 1500);
   }} catch (e) {{ out.textContent = ' not ended: ' + e; }}
+}});
+document.addEventListener('input', (event) => {{
+  if (event.target && event.target.closest && event.target.closest('form')) unsaved = true;
+}});
+// the voice's volume, speed and ticks save themselves
+(function () {{
+  const form = document.getElementById('voiceform');
+  const told = document.getElementById('voicesaved');
+  if (!form || !told) return;
+  form.querySelectorAll('input[type=range]').forEach((slider) => slider.addEventListener('input', () => {{
+    const shown = slider.closest('label').nextElementSibling;
+    if (shown) shown.textContent = slider.value;
+  }}));
+  form.addEventListener('change', async () => {{
+    told.textContent = 'saving…';
+    try {{
+      const r = await fetch('/api/cues/settings', {{method: 'POST', headers: {{'content-type': 'application/json'}},
+        body: JSON.stringify(Object.fromEntries(new FormData(form)))}});
+      const j = await r.json();
+      told.textContent = r.ok ? 'Saved: volume ' + j.volume + ', speed ' + j.rate : 'Not saved: ' + (j.detail || r.status);
+      if (r.ok) unsaved = false;
+    }} catch (error) {{ told.textContent = 'Not saved: ' + error; }}
+  }});
+}})();
+// the boxes a driver has opened stay open when the page loads itself again
+document.querySelectorAll('details[class]').forEach((box) => {{
+  const name = 'simcoach.open.' + box.className;
+  try {{ if (sessionStorage.getItem(name) === '1') box.open = true; }} catch (error) {{}}
+  box.addEventListener('toggle', () => {{
+    try {{ sessionStorage.setItem(name, box.open ? '1' : '0'); }} catch (error) {{}}
+  }});
 }});
 document.querySelectorAll('button.export').forEach((b) => b.addEventListener('click', async () => {{
   const out = b.nextElementSibling;
@@ -2828,6 +2995,21 @@ def _page_frame(script: str, *, hidden: int = 0, hide_key: str | None = None,
     return head, foot
 
 
+def _profile_bar() -> str:
+    """The one-click driver-profile switch under the title, or `""` while profiles are off.
+
+    The bar is drawn from `core.profiles` in the page frame, so every page carries the same
+    control; the form's return address is this request's own path and query, kept in a context
+    variable by the middleware (a page built without a request falls back to `/`). A failure in
+    the bar is a sentence on the page, never a page without its numbers.
+    """
+    try:
+        return profiles_mod.bar(_CURRENT_PATH.get())
+    except Exception as exc:                   # one helper never costs a page (§13 D1)
+        return ('<p class="profileproblem" role="alert">the driver profile bar could not be '
+                f'drawn ({html.escape(type(exc).__name__, quote=True)})</p>')
+
+
 def _second_screen_chrome() -> str:
     """The second screen's two controls in the page's footer — and nothing when it is not running.
 
@@ -3042,6 +3224,14 @@ body {{ font: 15px/1.5 system-ui, sans-serif; margin: 2.5rem auto; max-width: 62
  .satbar input[type=range] {{ width: 7rem; vertical-align: middle; }}
  .satbar .satnote {{ flex: 1 1 16rem; min-width: 12rem; font-size: .76rem; }}
  .satbar .satproblem {{ flex: 1 1 100%; color: var(--bad); font-size: .78rem; }}
+ .satbar .satchoices {{ display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin: 0; }}
+ .satbar .satchoice, .satbar .satdownload {{ font: inherit; font-size: .78rem; padding: .15rem .5rem;
+         border: 1px solid var(--border); border-radius: 6px; background: var(--input, var(--panel));
+         color: var(--fg); cursor: pointer; }}
+ .satbar .satchoice[aria-pressed=true] {{ font-weight: 700; outline: 2px solid var(--sel);
+         outline-offset: 1px; }}
+ .satbar button:focus-visible, .satbar input:focus-visible {{ outline: 2px solid var(--sel);
+         outline-offset: 2px; }}
  .satattribution, .satpicture {{ pointer-events: none; }}
  .chart-box {{ margin: .15rem 0 .5rem; }}
  .chart-title {{ font-size: .78rem; color: var(--muted); }}
@@ -3088,6 +3278,22 @@ body {{ font: 15px/1.5 system-ui, sans-serif; margin: 2.5rem auto; max-width: 62
  .livemap-title {{ font-size: .68rem; color: var(--muted); margin: 0 0 .1rem .2rem; }}
  .livemap-svg {{ width: 168px; height: 112px; display: block; }}
  @media (max-width: 640px) {{ .livemap {{ display: none; }} }}
+ /* v0.4.10 driver profiles: the switch under the title. Plain forms, wraps at 375 px, and the
+    current profile says "current" in words as well as its style. */
+ .profilebar {{ display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .45rem;
+               margin: .35rem 0 .5rem; font-size: .8rem; max-width: 100%; }}
+ .profilebar .profileform {{ display: inline; margin: 0; }}
+ .profilebar button {{ font-size: .8rem; padding: .05rem .45rem; }}
+ .profilecurrent {{ border: 1px solid var(--sel); background: var(--sel-bg); border-radius: 6px;
+                    padding: .05rem .45rem; font-weight: 600; }}
+ .profileproblem {{ color: var(--bad); font-size: .8rem; margin: .2rem 0; }}
+ .profilebar .profileproblem {{ flex: 1 1 100%; margin: 0; }}
+ .profilebar a.profilemanage {{ margin-left: auto; }}
+ @media (max-width: 600px) {{ .profilebar a.profilemanage {{ margin-left: 0; }} }}
+ .profilespage .profileform {{ display: inline; margin: 0 0 0 .3rem; }}
+ .profilespage table {{ max-width: 100%; }}
+ .profilespage td, .profilespage th {{ vertical-align: middle; }}
+ @media (max-width: 600px) {{ .profilespage table {{ display: block; overflow-x: auto; }} }}
 </style></head><body>
 <canvas class="logogrow" id="logogrow" aria-hidden="true"></canvas>
 <div class="themes" role="group" aria-label="colour mode">
@@ -3096,11 +3302,12 @@ body {{ font: 15px/1.5 system-ui, sans-serif; margin: 2.5rem auto; max-width: 62
 <button class="t-dark" data-theme="dark" title="dark"></button>
 </div>{_motion_control()}
 <h1><a href="/" style="color:inherit;text-decoration:none">{_logo_html()}Sim Coach</a> <span class="muted">v{APP_VERSION}</span></h1>
+{_profile_bar()}
 <p id="live"><span class="dot" id="dot"></span><span id="livetext">checking…</span>
 <button id="endsession" title="close this recording; the next one starts when the car moves on or the session changes">End session</button><span id="endresult" class="muted"></span>
 {hide_button}<span id="hiddennote" class="muted hiddennote">{hide_note}</span></p>
 {body}
-<p class="muted" style="margin-top:2rem">contract {CONTRACT_VERSION} · lap files v{FORMAT_VERSION} · <a href="/diagnostics">Problem report</a>{_second_screen_chrome()}</p>
+<p class="muted" style="margin-top:2rem">contract {CONTRACT_VERSION} · lap files v{FORMAT_VERSION} · <a href="/diagnostics">Problem report</a> · <a href="/profiles">Driver profiles</a>{_second_screen_chrome()}</p>
 {_wait_html()}
 {_MOTION_SCRIPT}<script>{script}</script>
 <script>{_logo_js()}</script>
@@ -3233,6 +3440,79 @@ def _overlay_control() -> str:
     )
 
 
+def _cue_control() -> str:
+    """The voice while driving: one button for on and off, one to hear it, and the details in a box.
+
+    Off by default. Each button is a plain form that works at once, so there is no tick that only counts
+    after a second press. Volume, speed and the ticks are one form that saves itself when it is changed; the
+    button that lets you hear the voice sends the same form, so what you hear is what is set.
+    Everything posts to this PC's own pages and is kept in `spoken-cues.json`; the voice is the one
+    Windows already has (`System.Speech`). What is wrong is said beside the button, never only inside
+    the box.
+
+    A hidden `0` before each checkbox tells an unticked box from one that is not in the form.
+    """
+    from html import escape
+
+    settings, problem = spoken_cues.read_with_problem()
+    engine = spoken_cues.status()
+    enabled = bool(settings.get("enabled"))
+    ticked = [label for key, label, _ in spoken_cues.CUES if settings.get(key)]
+
+    def flag(name: str, text: str, checked: bool) -> str:
+        return (f'<label><input type="hidden" name="{escape(name)}" value="0">'
+                f'<input type="checkbox" name="{escape(name)}" value="1"'
+                f'{" checked" if checked else ""}> {escape(text)}</label>')
+
+    lines: list[str] = []
+    if problem:
+        lines.append(f'<p class="muted"><b>{escape(problem)}</b></p>')
+    trouble = str(engine.get("last_exception") or engine.get("last_error") or "") if enabled else ""
+    if trouble:
+        lines.append(f'<p class="muted"><b>The voice is not working: {escape(trouble)}</b></p>')
+    tried = spoken_cues.last_try()
+    if tried:
+        lines.append(f'<p class="muted" role="status"><b>{escape(tried)}</b></p>')
+    if enabled:
+        if not ticked:
+            lines.append('<p class="muted"><b>Nothing is ticked below, so it will say nothing.</b></p>')
+        if engine.get("other_window"):
+            lines.append('<p class="muted">The other Sim Coach window speaks.</p>')
+        last, reason = str(engine.get("last_text") or ""), str(engine.get("last_reason") or "")
+        if last:
+            lines.append(f'<p class="muted">Last said: &ldquo;{escape(last)}&rdquo;</p>')
+        if reason and int(engine.get("dropped") or 0):
+            lines.append(f'<p class="muted">Last one not said: {escape(reason)}</p>')
+    note = str(engine.get("voice") or "")
+    if note and note != trouble:
+        lines.append(f'<p class="muted">{escape(note)}</p>')
+    cues = "".join(
+        "<p>" + flag(key, f"{label} — {says}", bool(settings.get(key))) + "</p>"
+        for key, label, says in spoken_cues.CUES)
+    return (
+        '<section class="cuevoice" id="voice" aria-label="Voice while driving">'
+        f'<p>Voice while driving: <b>{"ON" if enabled else "off"}</b> '
+        '<form method="post" action="/api/cues/settings" style="display:inline">'
+        f'<input type="hidden" name="enabled" value="{0 if enabled else 1}">'
+        f'<button type="submit">{"Turn the voice off" if enabled else "Turn the voice on"}</button></form> '
+        '</p><form method="post" action="/api/cues/settings" id="voiceform">'
+        '<p><label>volume <input type="range" name="volume" min="0" max="100" step="5" '
+        f'value="{int(settings["volume"])}"></label> <output>{int(settings["volume"])}</output> '
+        '<label>speed <input type="range" name="rate" min="-10" max="10" step="1" '
+        f'value="{int(settings["rate"])}"></label> <output>{int(settings["rate"])}</output> '
+        '<button type="submit" formaction="/api/cues/try">Hear the voice now</button></p>'
+        '<p class="muted">After each valid lap a voice says your lap time and how far it is from your best, and '
+        '&ldquo;Out of the pits&rdquo; when you drive on.</p>' + "".join(lines) +
+        '<details class="cuechoice"><summary>What the voice says, and when</summary>'
+        + cues +
+        '<p><noscript><button type="submit">Save</button> </noscript><span class="muted">The voice starts in a quiet moment: not '
+        'while you brake or turn hard, not while the game is paused and not in the pits. When no such moment '
+        'comes within 4 seconds it says nothing, and it stops when you brake or turn hard. It is the voice '
+        'Windows has, offline, through the sound device Windows uses.</span></p>'
+        '</details><p class="muted" id="voicesaved" role="status"></p></form></section>'
+    )
+
+
 def _import_control() -> str:
     """G17: the Import button — pick a session zip made by Export and it joins History.
 
@@ -3356,10 +3636,14 @@ def _index_page(target_error: str = "") -> str:
     run = [str(name) for name in (state.get("run_sessions") or [])]
     live_id = state.get("session_id") if state.get("recording") else None
     folders = list_session_folders(SESSIONS_DIR)
+    profile_filter = profiles_mod.active_filter()
+    profile_key = profile_filter or ""
     by_name = {folder.name: folder for folder in folders}
     wanted = [by_name[name] for name in reversed(run) if name in by_name]   # newest first
     by_id = {entry["session_id"]: entry for entry in _entries(wanted)}
-    mine = [by_id[name] for name in reversed(run) if name in by_id]         # newest first
+    mine = [by_id[name] for name in reversed(run)
+            if name in by_id and (profile_filter is None
+                                  or str(by_id[name].get("driver") or "") == profile_filter)]
     # G21 items 8 and 12: the run page says when the drive being recorded has just taken a record.
     # It is the page the driver is on, and the reload after the lap is the moment — the badge is also
     # the mark's cue for its burst. Two conditions, both of them the driver's words: the newest lap
@@ -3375,11 +3659,22 @@ def _index_page(target_error: str = "") -> str:
     blocks, invalid_rows, _updating = _session_blocks(mine, live_id=live_id, new_best=just_set)
     body = _import_control() + blocks
     if not mine:
-        body += ('<p class="empty">No drive yet in this run. Start AMS2 and drive — recording begins '
-                 'on its own. <a href="/history">Older sessions are in History.</a></p>')
+        recording = by_id.get(live_id or "")
+        if recording is not None:                # only a profile's filter can hide the live drive
+            whose = profiles_mod.label(str(recording.get("driver") or ""))
+            body += (f'<p class="empty">A drive of {html.escape(whose)} is being recorded. Switch the '
+                     'profile above to see it.</p>')
+        elif profile_key:
+            body += (f'<p class="empty">No drive yet in this run for '
+                     f'{html.escape(profile_key)}. Start AMS2 and drive — recording begins on its '
+                     f'own and carries this profile. <a href="/history">Older sessions are in '
+                     f'History.</a></p>')
+        else:
+            body += ('<p class="empty">No drive yet in this run. Start AMS2 and drive — recording '
+                     'begins on its own. <a href="/history">Older sessions are in History.</a></p>')
     else:
         body += f'\n<p class="muted"><a href="/history">History — {len(folders)} session(s) on disk</a></p>'
-    body += '\n<p class="muted"><a href="/career">Career</a> · <a href="/backup">Back up and restore</a></p>'
+    body += '\n<p class="muted"><a href="/career">Career</a> · <a href="/leaderboard">Leaderboard and badges</a> · <a href="/backup">Back up and restore</a></p>'
     identity = {key: state.get(key) for key in ("car", "track", "layout")}
     if not all(identity.values()):
         for entry in mine:
@@ -3387,6 +3682,7 @@ def _index_page(target_error: str = "") -> str:
             if all(found.values()):
                 identity = found
                 break
+    body += _cue_control()
     body += _target_control(identity, error=target_error)
     body += _overlay_control()
     if just_set:
@@ -5170,10 +5466,11 @@ def session_report_file_route(session_id: str, lap: int | None = None) -> Respon
 
 
 # ---------------------------------------------------------------------------------------------
-# The picture under the line (`core/satellite.py`): one download per track started by the driver,
-# a picture the driver loads from the PC, the marks that place it, and the bytes served to the
-# browser. The only network call in this group is `map_picture_download`, and it is a POST that
-# runs when the driver presses the button — no page render reaches the map service.
+# The picture under the line (`core/satellite.py`): pictures downloaded once per track when the
+# driver asks (satellite, sharp aerial pieces or a single aerial picture), a picture the driver
+# loads from the PC, the marks that place it, the remembered choice and the bytes served to the
+# browser. The only network calls in this group are inside `satellite.download`, run by a POST
+# when the driver presses a button — no page render reaches a map service.
 # ---------------------------------------------------------------------------------------------
 def _session_track(folder: Path) -> tuple[object, object, object]:
     """The game, track and layout a drive's own record states — the picture's key, nothing more."""
@@ -5184,9 +5481,28 @@ def _session_track(folder: Path) -> tuple[object, object, object]:
     return meta.get("game"), meta.get("track"), meta.get("layout")
 
 
+def _picture_response(data: bytes, v: str = "") -> Response:
+    """Serve picture bytes with the media type the bytes themselves are, never the record's word.
+
+    The browser may keep them when `v` is the bytes' own mark, not the record's: another window may
+    have changed the picture in between.
+    """
+    keep = bool(v) and hashlib.sha256(data).hexdigest()[:16] == v
+    media = "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
+    return Response(content=data, media_type=media,
+                    headers={"Cache-Control": ("private, max-age=31536000, immutable" if keep
+                                               else "no-store"),
+                             "X-Content-Type-Options": "nosniff"})
+
+
+def _picture_problem(sentence: str, status_code: int = 404) -> Response:
+    return Response(content=sentence.encode("utf-8"), status_code=status_code,
+                    media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/session/{session_id}/map-picture", response_class=HTMLResponse)
 def session_map_picture_route(session_id: str) -> HTMLResponse:
-    """The picture page: download the track's picture, load your own, mark places, fit and save."""
+    """The picture page: what exists for the track, its MB, download, own picture, marks."""
     from core import satellite
 
     folder = _session_folder(session_id)
@@ -5202,43 +5518,127 @@ def session_map_picture_route(session_id: str) -> HTMLResponse:
                         "Lines tab and try again"), status_code=500)
 
 
-@app.get("/session/{session_id}/map-picture/image")
-def session_map_picture_image(session_id: str, v: str = "") -> Response:
-    """The picture's own bytes, from the cache under the state root. Never a made-up image.
+@app.get("/session/{session_id}/map-picture/image/{kind}")
+def session_map_picture_kind_image(session_id: str, kind: str, v: str = "") -> Response:
+    """One kind's picture bytes, from the cache under the state root. Never a made-up image.
 
-    `v` is the picture's own fingerprint: with it the browser may keep the picture, so coming back to
-    the page does not read megabytes again. Another picture has another address.
+    `v` is the picture's own fingerprint: with it the browser may keep the picture, so coming back
+    to the page does not read megabytes again. Another picture has another address.
     """
     from core import satellite
 
     folder = _session_folder(session_id)
     game, track, layout = _session_track(folder)
-    state_of = satellite.picture_state(game, track, layout)
-    meta = state_of.get("meta") if state_of.get("present") else None
+    info = satellite.picture_meta(game, track, layout, kind)
+    meta = info.get("meta") if kind in satellite.KINDS else None
     if not meta:
-        sentence = state_of.get("problem") or "this track has no picture; download one or load your own"
-        return Response(content=sentence.encode("utf-8"), status_code=404,
-                        media_type="text/plain; charset=utf-8")
-    image = meta.get("image") or {}
-    path = satellite.picture_directory(str(state_of["key"])) / str(image.get("file") or "")
+        sentence = (info.get("problem")
+                    or "this track has no picture of that kind; download one or load your own")
+        return _picture_problem(sentence)
+    path = satellite.picture_path(str(info["key"]), kind, meta)
     try:
         data = path.read_bytes()
     except OSError:
-        return Response(content=b"the picture file could not be read; download it again",
-                        status_code=404, media_type="text/plain; charset=utf-8")
-    # what the bytes are, not what the record says they are
-    media = "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
-    # the bytes' own mark, not the record's: another window may have changed the picture in between
-    keep = bool(v) and hashlib.sha256(data).hexdigest()[:16] == v
-    return Response(content=data, media_type=media,
-                    headers={"Cache-Control": ("private, max-age=31536000, immutable" if keep
-                                               else "no-store"),
-                             "X-Content-Type-Options": "nosniff"})
+        return _picture_problem("the picture file could not be read; download it again")
+    return _picture_response(data, v)
+
+
+@app.get("/session/{session_id}/map-picture/tile/{kind}/{index}")
+def session_map_picture_tile(session_id: str, kind: str, index: int, v: str = "") -> Response:
+    """One sharp aerial piece from the cache under the state root; no network, no image library."""
+    from core import satellite
+
+    folder = _session_folder(session_id)
+    game, track, layout = _session_track(folder)
+    if kind != "aerial":
+        return _picture_problem("only the aerial picture has sharp pieces")
+    info = satellite.picture_meta(game, track, layout, kind, pieces=False)
+    meta = info.get("meta")
+    if not meta:
+        return _picture_problem(info.get("problem")
+                                or "this track has no aerial picture; download one first")
+    tiles = meta.get("tiles")
+    if meta.get("kind") != "tiles" or not isinstance(tiles, list):
+        return _picture_problem("this track has the older single aerial picture, not sharp "
+                                "pieces; download the sharp aerial close-up to get them")
+    if index < 0 or index >= len(tiles):
+        return _picture_problem(f"piece {index} is not in this track's aerial picture")
+    tile = tiles[index] if isinstance(tiles[index], dict) else {}
+    name = str(tile.get("file") or "")
+    if not satellite.plain_name(name):
+        return _picture_problem("the picture record names no usable piece file; download the "
+                                "aerial picture again")
+    path = satellite.kind_directory(str(info["key"]), "aerial") / name
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return _picture_problem("the sharp piece is missing from the cache; download the aerial "
+                                "picture again")
+    try:
+        recorded = int(tile.get("bytes"))
+    except (TypeError, ValueError):
+        recorded = -1
+    if recorded != len(data):
+        return _picture_problem("the sharp piece in the cache does not match its record; download "
+                                "the aerial picture again")
+    return _picture_response(data, v)
+
+
+@app.get("/session/{session_id}/map-picture/image")
+def session_map_picture_image(session_id: str, v: str = "") -> Response:
+    """The v0.4.9 picture address: `v` names the picture by its mark, whichever kind carries it.
+
+    With no mark it serves the remembered choice's picture when there is one, otherwise the first
+    picture this track has, never cached. It keeps old caches and links working.
+    """
+    from core import satellite
+
+    folder = _session_folder(session_id)
+    game, track, layout = _session_track(folder)
+    state = satellite.pictures_state(game, track, layout)
+    key = str(state["key"])
+    kinds = state["kinds"]
+    if v:
+        for kind in satellite.KINDS:
+            st = kinds[kind]
+            meta = st.get("meta") if st.get("present") else None
+            if meta and satellite.fingerprint(meta) == v:
+                path = satellite.picture_path(key, kind, meta)
+                try:
+                    return _picture_response(path.read_bytes(), v)
+                except OSError:
+                    break
+    choice = state.get("choice") or satellite.DEFAULT_CHOICE
+    order: list[str] = []
+    if choice == "own":
+        order.append("driver")
+    elif choice in ("satellite", "aerial"):
+        order.append(choice)
+    order.extend(kind for kind in ("driver", "aerial", "satellite") if kind not in order)
+    meta = None
+    kind = None
+    for candidate in order:
+        st = kinds[candidate]
+        if st.get("present") and st.get("meta"):
+            meta = st["meta"]
+            kind = candidate
+            break
+    if meta is None or kind is None:
+        problem = next((str(kinds[k]["problem"]) for k in satellite.KINDS
+                        if kinds[k].get("problem")), "")
+        return _picture_problem(problem or "this track has no picture; download one or load your own")
+    path = satellite.picture_path(key, kind, meta)
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return _picture_problem("the picture file could not be read; download it again")
+    return _picture_response(data)
 
 
 @app.post("/session/{session_id}/map-picture/download")
-def map_picture_download(session_id: str, lap: int | None = None) -> JSONResponse:
-    """Download this track's aerial picture once — the driver's click is the only caller."""
+def map_picture_download(session_id: str, kind: str = "satellite",
+                         lap: int | None = None) -> JSONResponse:
+    """Download this track's picture once — the driver's click is the only caller."""
     from core import satellite
 
     folder = _session_folder(session_id)
@@ -5246,8 +5646,9 @@ def map_picture_download(session_id: str, lap: int | None = None) -> JSONRespons
         report = analysis_report(session_id)
     try:
         meta = satellite.download(report.get("game"), report.get("track"), report.get("layout"),
-                                  folder, lap=lap,
-                                  track_length_m=report.get("track_length_m") or None)
+                                  folder, kind=kind, lap=lap,
+                                  track_length_m=report.get("track_length_m") or None,
+                                  sharp=True if kind == "aerial" else None)
     except satellite.PictureError as exc:
         return JSONResponse({"detail": str(exc)}, status_code=409,
                             headers={"Cache-Control": "no-store"})
@@ -5255,13 +5656,30 @@ def map_picture_download(session_id: str, lap: int | None = None) -> JSONRespons
         return JSONResponse({"detail": f"the picture could not be kept on this PC: "
                                        f"{exc.strerror or exc}; nothing was saved"},
                             status_code=500, headers={"Cache-Control": "no-store"})
+    shown = "is now under the line"
+    try:
+        satellite.write_choice(report.get("game"), report.get("track"), report.get("layout"), kind)
+    except (satellite.PictureError, OSError):
+        shown = f"is on this PC; choose {kind} on the Lines tab to see it"
+    image = meta.get("image") or {}
+    total = int(meta.get("total_bytes") or image.get("bytes") or 0)
+    tiles = len(meta.get("tiles") or [])
+    if meta.get("was_kept"):
+        sentence = ("the picture is back under the line; it was still on this PC, so nothing was "
+                    "downloaded")
+    elif meta.get("was_present"):
+        sentence = "the picture is already under the line; nothing was downloaded"
+    else:
+        name = "satellite" if kind == "satellite" else "aerial"
+        sentence = f"the {name} picture was downloaded and {shown}"
+        if tiles:
+            sentence += f" ({tiles} sharp pieces, {total / 1048576.0:.1f} MB)"
     return JSONResponse(
-        {"ok": True, "sentence": ("the picture is back under the line; it was still on this PC, so "
-                                  "nothing was downloaded" if meta.get("was_kept") else
-                                  "the picture was downloaded and is now under the line"),
-         "attribution": meta.get("attribution"), "bytes": meta["image"]["bytes"],
-         "width": meta["image"]["width"], "height": meta["image"]["height"],
-         "fit": meta["fit"]["residual_m"]},
+        {"ok": True, "kind": kind, "sentence": sentence,
+         "attribution": meta.get("attribution"), "bytes": total,
+         "width": image.get("width"), "height": image.get("height"), "tiles": tiles,
+         "estimate_bytes": meta.get("estimate_bytes"),
+         "fit": (meta.get("fit") or {}).get("residual_m")},
         headers={"Cache-Control": "no-store"})
 
 
@@ -5333,14 +5751,15 @@ def map_picture_fit(session_id: str, body: dict = Body(...)) -> JSONResponse:
 
 
 @app.post("/session/{session_id}/map-picture/remove")
-def map_picture_remove(session_id: str, seen: str | None = None) -> JSONResponse:
-    """Remove this track's picture from the cache; the plain map is what is left."""
+def map_picture_remove(session_id: str, kind: str | None = None,
+                       seen: str | None = None) -> JSONResponse:
+    """Take one picture kind off the map; a downloaded one stays kept on this PC."""
     from core import satellite
 
     folder = _session_folder(session_id)
     game, track, layout = _session_track(folder)
     try:
-        removed = satellite.remove_picture(game, track, layout, seen=seen or None)
+        removed = satellite.remove_picture(game, track, layout, kind=kind, seen=seen or None)
     except satellite.PictureError as exc:
         return JSONResponse({"detail": str(exc)}, status_code=409)
     except OSError as exc:
@@ -5348,8 +5767,58 @@ def map_picture_remove(session_id: str, seen: str | None = None) -> JSONResponse
                             status_code=500)
     if not removed:
         return JSONResponse({"detail": "this track has no picture to remove"}, status_code=404)
-    return JSONResponse({"ok": True, "sentence": "the picture was removed; the map is plain again"},
-                        headers={"Cache-Control": "no-store"})
+    if kind in ("satellite", "aerial") and satellite.pictures_state(game, track, layout)["kinds"][kind]["kept"]:
+        sentence = (f"the {kind} picture was taken off the map; it is kept on this PC, so putting it back "
+                    "downloads nothing")
+    else:
+        sentence = "the picture was removed"
+    return JSONResponse({"ok": True, "sentence": sentence}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/session/{session_id}/map-picture/choice")
+async def map_picture_choice(session_id: str, request: Request) -> Response:
+    """Remember the Lines page's picture choice for this track under the state root.
+
+    A plain form posts `kind` and is sent back to the Lines tab; a script may send JSON and gets
+    JSON back. Satellite is the default and first; aerial is refused where none is listed.
+    """
+    from core import satellite
+
+    folder = _session_folder(session_id)
+    game, track, layout = _session_track(folder)
+    content_type = (request.headers.get("content-type") or "").lower()
+    accept = (request.headers.get("accept") or "").lower()
+    wants_json = "application/json" in content_type or "application/json" in accept
+    kind = ""
+    if "application/json" in content_type:
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if isinstance(body, dict):
+            kind = str(body.get("kind") or "")
+    else:
+        raw = (await request.body()).decode("utf-8", "replace")
+        parsed = parse_qs(raw, keep_blank_values=True)
+        kind = str((parsed.get("kind") or [""])[0])
+    try:
+        chosen = satellite.write_choice(game, track, layout, kind)
+    except satellite.PictureError as exc:
+        if wants_json:
+            return JSONResponse({"detail": str(exc)}, status_code=409,
+                                headers={"Cache-Control": "no-store"})
+        return HTMLResponse(satellite.refusal_page(session_id, str(exc),
+                                                   title="Picture under the line"), status_code=409)
+    except OSError as exc:
+        sentence = (f"the picture choice could not be kept on this PC: {exc.strerror or exc}; "
+                    "nothing was changed")
+        if wants_json:
+            return JSONResponse({"detail": sentence}, status_code=500,
+                                headers={"Cache-Control": "no-store"})
+        return HTMLResponse(satellite.refusal_page(session_id, sentence), status_code=500)
+    if wants_json:
+        return JSONResponse({"ok": True, "choice": chosen}, headers={"Cache-Control": "no-store"})
+    return RedirectResponse(url=f"/session/{session_id}?tab=lines", status_code=303)
 
 
 #: LOCAL FIX L77: how long a page waits for the line from its own process. A cold line measured
@@ -5494,8 +5963,11 @@ def _friend_page_parts(report: dict, folder: Path, session_id: str, next_url: st
     choice, problem = friend_reference.choice_for(*identity)
     try:
         # every folder in the pool: the family an ideal lap may add up is one driver's, and the
-        # friend's drive is by definition another driver's
-        candidates = friend_reference.candidates(list_session_folders(SESSIONS_DIR), identity)
+        # friend's drive is by definition another driver's — never this drive's own profile
+        own_driver = core_driver.key(folder)
+        candidates = [item for item in
+                      friend_reference.candidates(list_session_folders(SESSIONS_DIR), identity)
+                      if str(item.get("driver") or "") != own_driver]
     except Exception:                          # one unreadable folder never costs the control
         candidates = []
     friend = trace = None
@@ -5667,7 +6139,8 @@ def _save_friend_reference(session_id: str, choice_text: str, next_url: str, fro
 def session_page_route(session_id: str, lap: int | None = None, tab: str = "report",
                        laps: str | None = None, hide: int = 0, pbc: str = "same",
                        vs: str = "drive", withpb: int = 0, withideal: int = 0,
-                       tips: int = 1, corner: str | None = None):
+                       tips: int = 1, corner: str | None = None,
+                       simhub: str | None = None):
     """The session page, sent in **two chunks** (design §3 D, 2026-12-03).
 
     The rig measured the click the driver complains about: Lines without the ideal line 0.3–0.4 s,
@@ -5679,9 +6152,21 @@ def session_page_route(session_id: str, lap: int | None = None, tab: str = "repo
 
     Everything else about the page is unchanged: the two chunks' bytes are the bytes
     `session_page()` joins, which is what every test and every export reads.
+
+    The Lines tab of a drive that SimHub recorded opens the same drive as the other window recorded it,
+    and says so (`simhub` names the recording that was asked for): SimHub sends no positions.
     """
+    if tab == "lines":
+        found = _native_copy(session_id)
+        if found is not None:
+            there, offset = found
+            query = {"tab": "lines", "simhub": session_id, "hide": hide or None}
+            if laps and all(part.strip().isdigit() for part in laps.split(",")):
+                query["laps"] = ",".join(str(int(part) + offset) for part in laps.split(","))
+            asked = urlencode({key: value for key, value in query.items() if value})
+            return RedirectResponse(url=f"/session/{quote(there.name, safe='')}?{asked}", status_code=303)
     return StreamingResponse(session_page_parts(session_id, lap, tab, laps, hide, pbc, vs, withpb,
-                                               withideal, tips, corner),
+                                               withideal, tips, corner, simhub or ""),
                              media_type="text/html")
 
 
@@ -5701,7 +6186,8 @@ def session_page(session_id: str, lap: int | None = None, tab: str = "report",
 def session_page_parts(session_id: str, lap: int | None = None, tab: str = "report",
                        laps: str | None = None, hide: int = 0, pbc: str = "same",
                        vs: str = "drive", withpb: int = 0, withideal: int = 0,
-                       tips: int = 1, corner: str | None = None):
+                       tips: int = 1, corner: str | None = None,
+                       asked_for: str = ""):
     """The page in two parts: the shell, then the heavy half (`None` when there is none).
 
     A generator, so the work between the two `yield`s — the ideal lap's line, and nothing else today
@@ -5725,7 +6211,7 @@ def session_page_parts(session_id: str, lap: int | None = None, tab: str = "repo
     """
     with memory.hold():
         body = _session_page_parts(session_id, lap, tab, laps, hide, pbc, vs, withpb, withideal,
-                                   tips, corner)
+                                   tips, corner, asked_for)
         while True:
             #: **this chunk answers from what is stored** (v0.3.32): `stored_only` is taken around
             #: the build of a chunk, so the drive's record, the ideal and the reader's answers are
@@ -5742,7 +6228,8 @@ def session_page_parts(session_id: str, lap: int | None = None, tab: str = "repo
 def _session_page_parts(session_id: str, lap: int | None = None, tab: str = "report",
                         laps: str | None = None, hide: int = 0, pbc: str = "same",
                         vs: str = "drive", withpb: int = 0, withideal: int = 0,
-                        tips: int = 1, corner: str | None = None):
+                        tips: int = 1, corner: str | None = None,
+                        asked_for: str = ""):
     """`session_page_parts`' body — the page itself, one ask (`memory.hold`)."""
     from core import serve_tabs
 
@@ -5799,11 +6286,14 @@ def _session_page_parts(session_id: str, lap: int | None = None, tab: str = "rep
     header = f"<h2>{html.escape(title)}</h2>"
     # whose drive this is, for another driver's drive; nothing for the owner's own drives, so
     # their pages stay byte for byte as they were
-    whose = core_driver.phrase(core_driver.key(folder))
+    whose = core_driver.words(folder)
     if whose:
         header += f' <p class="muted driver">{html.escape(whose, quote=True)}</p>'
     header += serve_tabs.tabs_bar(tab, session_id, lap, chosen, hide_invalid,
                                                        extra=extra)
+    from core import duel as duel_mod
+    header += _native_copy_link(session_id, tab, asked_for)
+    header += duel_mod.session_link(session_id)
     if report.get("updating"):
         #: v0.3.32: one short line, and only while it is true — the page shows the stored answer
         #: and says so; the sweep's answer is what the next visit prints. Never "kept on" about a
@@ -5965,6 +6455,40 @@ def _keep_pool_answers(asked: Path | None = None) -> None:
         return
 
 
+def _native_copy(session_id: str) -> tuple[Path, int] | None:
+    """The same drive as the window that reads the game recorded it, and how its lap numbers differ.
+
+    None for a drive that has its own positions, and for a SimHub recording that is alone on this PC.
+    """
+    try:
+        from laps import pb as pb_mod
+
+        folder = SESSIONS_DIR / session_id
+        if folder.parent != SESSIONS_DIR \
+                or str(read_json(folder / "session.json").get("source") or "") != "simhub":
+            return None
+        found = pb_mod.record_copy(folder, folders=list_session_folders(SESSIONS_DIR))
+    except Exception:                              # one helper never costs a page
+        return None
+    return (Path(found[0]), int(found[1])) if found else None
+
+
+def _native_copy_link(session_id: str, tab: str, asked_for: str = "") -> str:
+    """The line that says which of a drive's two recordings this is, and the way to the other one."""
+    if tab == "lines" and asked_for and asked_for != session_id:
+        return ('<p class="muted nativecopy">SimHub sends no positions, so these are the lines of the same drive '
+                f'as Sim Coach\'s other window recorded it. <a href="/session/{quote(asked_for, safe="")}">Back to '
+                'the SimHub recording</a></p>')
+    if tab not in ("report", "graphs"):
+        return ""
+    found = _native_copy(session_id)
+    if found is None:
+        return ""
+    return ('<p class="muted nativecopy">This is the SimHub window\'s recording, without positions. '
+            f'<a href="/session/{quote(found[0].name, safe="")}?tab={tab}">Open the same drive from the window '
+            'that reads the game</a></p>')
+
+
 def _laps_memory_js(laps: str | None) -> str:
     """Remember this session's lap selection in the browser and restore it on a bare visit.
 
@@ -5997,6 +6521,353 @@ def _laps_memory_js(laps: str | None) -> str:
 """
 
 
+
+# ---------------------------------------------------------------------------------------------
+# Duels by file (`core/duel.py`): one lap in one file the driver chooses to send, compared on the
+# other PC with that driver's own laps of the same car, track and layout. There is no server and
+# no network here: plain forms and links only, so the pages work with scripts switched off. The
+# switch lives in `duel-settings.json` under the state root; while it is off nothing is imported,
+# exported or compared and the pages say so.
+# ---------------------------------------------------------------------------------------------
+def _duel_page(body: str, *, status_code: int = 200) -> HTMLResponse:
+    """One duel page in the app's frame: themes, motion control and the footer, no own script."""
+    return HTMLResponse(_page(body, _script("", 0, main=False)), status_code=status_code)
+
+
+def _duel_refusal(session_id: str, sentence: str) -> RedirectResponse:
+    """Send the browser back to the export page with the sentence it has to read."""
+    url = f"/session/{quote(str(session_id), safe='')}/duel?error=" + quote(sentence, safe="")
+    return RedirectResponse(url=url, status_code=303)
+
+
+@app.get("/duels", response_class=HTMLResponse)
+def duels_page(error: str = "", message: str = "") -> str:
+    """The duels page: the switch, the import form and the duel files already on this PC."""
+    from core import duel as duel_mod
+
+    return _duel_page(duel_mod.duels_body(error=error, message=message))
+
+
+@app.post("/duels/import")
+async def duels_import(request: Request, filename: str = "") -> Response:
+    """Open a duel file the driver picked: a multipart form from the page, or the raw bytes.
+
+    The file is checked in memory and kept under the state root only when every check passed
+    (`core.duel.import_duel`); a failure is a sentence and nothing is written. The page's own
+    form is `multipart/form-data`, which Python's own `email` parser reads — the app ships no
+    multipart package and needs none.
+    """
+    from core import duel as duel_mod
+
+    content_type = request.headers.get("content-type") or ""
+    is_form = content_type.split(";")[0].strip().lower() == "multipart/form-data"
+    limit = duel_mod.MAX_DUEL_BYTES + 1024 * 1024
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        if not chunk:
+            continue
+        total += len(chunk)
+        if total > limit:
+            sentence = (f"the file is larger than {duel_mod.MAX_DUEL_BYTES // (1024 * 1024)} MB, "
+                        "larger than any duel file; nothing was imported")
+            if is_form:
+                return _duel_page(duel_mod.duels_body(error=sentence), status_code=413)
+            return JSONResponse({"detail": sentence}, status_code=413)
+        chunks.append(bytes(chunk))
+    body = b"".join(chunks)
+    from fastapi.concurrency import run_in_threadpool
+
+    def open_it() -> dict:
+        """Away from the loop that answers every other page, the overlay among them."""
+        if not is_form:
+            return duel_mod.import_duel(body)
+        parsed = duel_mod.multipart_file(content_type, body)
+        if parsed is None:
+            raise duel_mod.DuelError("no file arrived — pick the duel file again; nothing was imported")
+        return duel_mod.import_duel(parsed[1])
+
+    try:
+        result = await run_in_threadpool(open_it)
+    except duel_mod.DuelError as exc:
+        if is_form:
+            page = await run_in_threadpool(duel_mod.duels_body, error=str(exc))
+            return _duel_page(page, status_code=exc.status)
+        return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+    if is_form:
+        return RedirectResponse(url=f"/duels/{result['id']}", status_code=303)
+    return JSONResponse({"ok": True, "id": result["id"], "url": f"/duels/{result['id']}",
+                         "sentence": result["sentence"]},
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/duels/settings")
+async def duel_settings(request: Request) -> Response:
+    """Switch duels by file on or off: the page's plain form, or JSON for a script."""
+    from core import duel as duel_mod
+
+    content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    from_page = content_type == "application/x-www-form-urlencoded"
+    if content_type == "application/json":
+        try:
+            payload = await request.json()
+        except Exception:
+            return JSONResponse({"detail": "the duel settings must be a JSON object"},
+                                status_code=400)
+        if not isinstance(payload, dict):
+            return JSONResponse({"detail": "the duel settings must be a JSON object"},
+                                status_code=400)
+        raw: object = payload.get("enabled")
+    elif from_page:
+        fields = parse_qs((await request.body()).decode("utf-8", "replace"))
+        raw = (fields.get("enabled") or [""])[-1]
+    else:
+        return JSONResponse({"detail": "send the duel settings as a form or as JSON"},
+                            status_code=415)
+    if isinstance(raw, str):
+        wanted = raw.strip().lower() in ("1", "true", "yes", "on")
+    elif isinstance(raw, bool):
+        wanted = raw
+    else:
+        return JSONResponse({"detail": "the duel switch must be on or off"}, status_code=400)
+    try:
+        saved = duel_mod.write_settings(wanted)
+    except OSError:
+        sentence = ("the duel settings could not be saved: another program holds the settings "
+                    "file, or the disk is full; nothing was changed")
+        if from_page:
+            return RedirectResponse(url="/duels?error=" + quote(sentence, safe=""), status_code=303)
+        return JSONResponse({"detail": sentence}, status_code=500)
+    if from_page:
+        message = ("duels by file are switched on" if saved["enabled"]
+                   else "duels by file are switched off")
+        return RedirectResponse(url="/duels?message=" + quote(message, safe=""), status_code=303)
+    return JSONResponse(saved)
+
+
+@app.post("/duels/{duel_id}/remove")
+def duel_remove(duel_id: str) -> Response:
+    """Forget one imported duel file and its unpacked trace; the sender's copy is not touched."""
+    from core import duel as duel_mod
+
+    try:
+        removed = duel_mod.remove_duel(duel_id)
+    except duel_mod.DuelError as exc:
+        return _duel_page(duel_mod.duels_body(error=str(exc)), status_code=exc.status)
+    sentence = ("the duel file was forgotten; it is no longer on this PC" if removed
+                else "there was no duel file with that name on this PC; nothing was removed")
+    return RedirectResponse(url=f"/duels?{'message' if removed else 'error'}=" + quote(sentence, safe=""), status_code=303)
+
+
+@app.get("/duels/{duel_id}", response_class=HTMLResponse)
+def duel_page(duel_id: str, against: str = "", error: str = "") -> HTMLResponse:
+    """One imported duel compared with this PC's own laps of the same car, track and layout."""
+    from core import duel as duel_mod
+
+    if not duel_mod.enabled():
+        return _duel_page(duel_mod.duels_body())
+    try:
+        stored = duel_mod.read_duel(duel_id)
+    except duel_mod.DuelError as exc:
+        return _duel_page(duel_mod.duels_body(error=str(exc)), status_code=exc.status)
+    if not stored.ok:
+        return _duel_page(duel_mod.duels_body(error=stored.problem or "this duel file cannot be "
+                                                                "read"), status_code=409)
+    try:
+        with one_walk(), stored_only("the duel page"):
+            comparison = duel_mod.compare_duel(stored, SESSIONS_DIR,
+                                               against_key=against or None)
+    except duel_mod.DuelError as exc:
+        return _duel_page(duel_mod.duels_body(error=str(exc)), status_code=exc.status)
+    return _duel_page(duel_mod.duel_page_body(stored, comparison,
+                                              against_key=against or None, error=error))
+
+
+@app.get("/session/{session_id}/duel", response_class=HTMLResponse)
+def session_duel_page(session_id: str, error: str = "") -> HTMLResponse:
+    """The export page of one drive: pick a whole valid timed lap and download its duel file."""
+    from core import duel as duel_mod
+
+    folder = _session_folder(session_id)
+    with one_walk(), stored_only("the duel page"):
+        answer = summary(folder)
+    return _duel_page(duel_mod.session_duel_body(folder, session_id, report=answer, error=error))
+
+
+@app.get("/session/{session_id}/duel/download")
+def session_duel_download(session_id: str, lap: int | None = None, name: str = "",
+                          trace: int = 0, deadline: str = "") -> Response:
+    """Make and send one lap's duel file. Nothing is written on the server or sent anywhere else."""
+    from core import duel as duel_mod
+
+    folder = _session_folder(session_id)
+    if not duel_mod.enabled():
+        return _duel_refusal(session_id, "duels by file are switched off; switch them on at Duels "
+                                         "by file first; nothing was made")
+    if lap is None:
+        return _duel_refusal(session_id, "no lap was chosen, so no duel file was made")
+    try:
+        with one_walk(), stored_only("the duel page"):
+            answer = summary(folder)
+            blob, filename, _manifest = duel_mod.build_duel(
+                folder, int(lap), name=name, include_trace=bool(trace), deadline=deadline,
+                summary=answer)
+    except duel_mod.DuelError as exc:
+        return _duel_refusal(session_id, str(exc))
+    except Exception:
+        return _duel_refusal(session_id, "the duel file could not be made for this lap; nothing "
+                                         "was made")
+    return Response(content=blob, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                             "Cache-Control": "no-store"})
+
+
+async def _profile_form_fields(request: Request) -> tuple[dict[str, object] | None, int, str]:
+    """The `/profiles` forms' fields, from a plain form post or a JSON object.
+
+    No `python-multipart` is shipped, so a form is read from its urlencoded body the same way
+    `POST /api/target/settings` reads its own (`parse_qs`); anything else is refused with a
+    sentence and the status that says why.
+    """
+    content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    if content_type == "application/json":
+        try:
+            payload = await request.json()
+        except Exception:
+            return None, 400, "the profile form must be a JSON object"
+        if not isinstance(payload, dict):
+            return None, 400, "the profile form must be a JSON object"
+        return payload, 200, ""
+    if content_type == "application/x-www-form-urlencoded":
+        raw = parse_qs((await request.body()).decode("utf-8", "replace"))
+        return {key: values[-1] for key, values in raw.items() if values}, 200, ""
+    return None, 415, "send the profile form as a form or as JSON"
+
+
+@app.get("/profiles", response_class=HTMLResponse)
+def profiles_page(error: str = "", message: str = "") -> str:
+    """Driver profiles on one PC: the list, which one is active, and the switches.
+
+    Plain forms, one click, no script needed. The counts are one listing of the sessions folder
+    under `one_walk` (`core.profiles.drive_counts`); no lap file and no drive record is read.
+    Switching here changes only the active profile in the state root: no drive folder is written.
+    """
+    settings, problem = profiles_mod.read_with_problem()
+    with one_walk():
+        counts = profiles_mod.drive_counts(sessions_dir=SESSIONS_DIR)
+    body = profiles_mod.page_body(settings, problem, counts, error=error, message=message)
+    return _page(body, _script("", 0, main=False))
+
+
+@app.post("/profiles/switch")
+async def profiles_switch(request: Request):
+    """Make one profile (or the owner) active and come back to the page the driver was on.
+
+    A plain form post answers a 303 to the same-app `next` path (only a path on this app is
+    accepted, never another host); a JSON post answers the saved settings. A name not in the list
+    is a 400 or a sentence back on `/profiles`, and the active profile is left as it was.
+    """
+    from fastapi.concurrency import run_in_threadpool
+
+    is_json = (request.headers.get("content-type") or "").split(";")[0].strip().lower() == "application/json"
+    fields, status, why = await _profile_form_fields(request)
+    if fields is None:
+        return JSONResponse({"detail": why}, status_code=status)
+    try:
+        saved = await run_in_threadpool(profiles_mod.switch, fields.get("name"))
+    except ValueError as exc:
+        if is_json:
+            return JSONResponse({"detail": str(exc)}, status_code=400)
+        return RedirectResponse(url="/profiles?error=" + quote(str(exc), safe=""), status_code=303)
+    except OSError:
+        sentence = ("the profile could not be switched: the driver profiles file could not be "
+                    "written; nothing was changed")
+        if is_json:
+            return JSONResponse({"detail": sentence}, status_code=400)
+        return RedirectResponse(url="/profiles?error=" + quote(sentence, safe=""), status_code=303)
+    if is_json:
+        return JSONResponse(saved)
+    return RedirectResponse(url=profiles_mod.safe_next(fields.get("next")), status_code=303)
+
+
+def _forget_whose() -> None:
+    """Drop what this window remembers about whose laps compare with whose. No drive is read again for it."""
+    from core import serve_tabs
+    from laps import pb as pb_mod
+
+    _REPORT_CACHE.clear()
+    with one_walk():
+        for folder in list_session_folders(SESSIONS_DIR):
+            if core_driver.stamp(folder) is not None:
+                serve_tabs.forget(folder.name)
+    pb_mod.forget()
+    try:
+        from analysis import series, theory
+
+        theory.forget(memory_only=True)
+        series.clear_cache()
+    except Exception:                              # a cache that cannot be dropped answers by its own key
+        pass
+
+
+@app.post("/profiles/settings")
+async def profiles_settings(request: Request):
+    """Turn profiles on or off, add a profile, or remove one from the list.
+
+    A plain form answers a 303 back to `/profiles` with one sentence; JSON answers the saved
+    settings or a 400 with the sentence. Nothing here touches a drive folder: the list and the
+    active choice live in the state root, and removing a profile leaves its drives and their name
+    files as they are.
+    """
+    from fastapi.concurrency import run_in_threadpool
+
+    is_json = (request.headers.get("content-type") or "").split(";")[0].strip().lower() == "application/json"
+    fields, status, why = await _profile_form_fields(request)
+    if fields is None:
+        return JSONResponse({"detail": why}, status_code=status)
+    action = str(fields.get("action") or "").strip().lower()
+    try:
+        if action == "add":
+            saved = await run_in_threadpool(profiles_mod.add, fields.get("name"))
+            note = f"Added profile {core_driver.clean(fields.get('name'))}."
+        elif action == "remove":
+            removed = core_driver.clean(fields.get("name"))
+            saved = await run_in_threadpool(profiles_mod.remove, fields.get("name"))
+            note = (f"Removed {removed} from the list; its drives and their name files were left "
+                    "as they are.")
+        elif action == "enable":
+            saved = await run_in_threadpool(profiles_mod.set_enabled, True)
+            note = "Profiles are on."
+        elif action == "disable":
+            saved = await run_in_threadpool(profiles_mod.set_enabled, False)
+            note = "Profiles are off: every page shows the owner's drives and new recordings carry no name."
+        elif action == "owner":
+            mine = await run_in_threadpool(core_driver.set_owner_name, fields.get("name"))
+            await run_in_threadpool(_forget_whose)
+            saved = profiles_mod.read_settings()
+            note = (f"Drives with the name {mine} count as your own now." if mine else
+                    "Your own name was taken away: only drives without a name count as yours.")
+        elif action == "switch":
+            saved = await run_in_threadpool(profiles_mod.switch, fields.get("name"))
+            note = "Profile switched."
+        else:
+            raise ValueError("there is no action called " + repr(action)
+                             + "; the actions are add, remove, enable, disable, owner and switch")
+    except ValueError as exc:
+        if is_json:
+            return JSONResponse({"detail": str(exc)}, status_code=400)
+        return RedirectResponse(url="/profiles?error=" + quote(str(exc), safe=""), status_code=303)
+    except OSError:
+        sentence = ("the change could not be saved: the driver profiles file could not be written; "
+                    "nothing was changed")
+        if is_json:
+            return JSONResponse({"detail": sentence}, status_code=400)
+        return RedirectResponse(url="/profiles?error=" + quote(sentence, safe=""), status_code=303)
+    if is_json:
+        return JSONResponse(saved)
+    return RedirectResponse(url="/profiles?message=" + quote(note, safe=""), status_code=303)
+
+
 @app.get("/history", response_class=HTMLResponse)
 def history() -> str:
     """Everything from earlier runs (rig fix L6 keeps these off the main page).
@@ -6021,10 +6892,19 @@ def _history() -> str:
     """`history`'s body, inside the one walk (`core.session.one_walk`)."""
     state = service_state()
     run = set(str(name) for name in (state.get("run_sessions") or []))
-    # G21 item 8: a new best is measured against **every** drive on disk, including this run's — the
-    # list History shows is only the part of the comparison that is also on the page (and it is the
-    # same `_entries()` call History already made: no folder is read twice, which is what G15 fixed).
-    every = _entries()
+    # Whose History this is (v0.4.10, driver profiles): with profiles off this is exactly the page
+    # every release before them drew (every drive listed, a named one marked "driver: …", the PB
+    # card the owner's). With profiles on, only one profile's drives are listed and compared: the
+    # owner's (`""`) or a named profile's. One walk still answers the whole page — every summary
+    # already carries `driver` (`core.driver.key`).
+    profile_filter = profiles_mod.active_filter()
+    profile_key = profile_filter or ""
+    every_all = _entries()
+    if profile_filter is not None:
+        every = [entry for entry in every_all
+                 if str(entry.get("driver") or "") == profile_filter]
+    else:
+        every = every_all
     entries = [entry for entry in every if entry["session_id"] not in run]
     # G33 (i) and (j), the driver's placement (2026-12-02): one compact PB card per track and car at
     # the top of History, and each drive's own best beside its gap to the PB as it stood then.
@@ -6033,19 +6913,35 @@ def _history() -> str:
     try:
         from laps.history import pb_cards, pb_history
         # `laps.pb` reads folders, not History's summary dicts: the same sessions, spelled the way
-        # the corpus wants them
+        # the corpus wants them; the card and the trend are this profile's own when profiles are on
         pb_folders = [SESSIONS_DIR / str(entry["session_id"]) for entry in every]
-        cards = _pb_cards_html(pb_cards(pb_folders))
-        gaps = {row["session_id"]: row.get("gap_s") for row in pb_history(pb_folders)}
+        if profile_filter is not None:
+            cards = _pb_cards_html(pb_cards(pb_folders, driver=profile_key))
+            gaps = {row["session_id"]: row.get("gap_s")
+                    for row in pb_history(pb_folders, driver=profile_key)}
+        else:
+            cards = _pb_cards_html(pb_cards(pb_folders))
+            gaps = {row["session_id"]: row.get("gap_s") for row in pb_history(pb_folders)}
     except Exception:                      # no cards is a History without them, never a 500 (§13 D1)
         cards, gaps = "", {}
     blocks, invalid_rows, updating_rows = _session_blocks(entries, live_id=None, allow_delete=True,
                                                           new_best=new_best_ids(every), gaps=gaps)
-    body = _import_control() + cards + _redo_line(updating_rows) + blocks
+    profile_note = (f'<p class="muted profilenote">Showing the drives of '
+                    f'{html.escape(profile_key)} only.</p>' if profile_key else "")
+    if len(every) < len(every_all):
+        hidden = len(every_all) - len(every)
+        profile_note += (f'<p class="muted profilenote">{hidden} drive{"s" if hidden != 1 else ""} of other '
+                         'drivers not shown: <a href="/profiles">Driver profiles</a> lists them.</p>')
+    body = profile_note + _import_control() + cards + _redo_line(updating_rows) + blocks
     if not entries:
-        body += '<p class="empty">Nothing here yet: every session on disk belongs to this run.</p>'
+        if profile_filter is not None and profile_key:
+            body += (f'<p class="empty">No drives yet for {html.escape(profile_key)}. A drive '
+                     f'recorded while this profile is active appears here.</p>')
+        else:
+            body += ('<p class="empty">Nothing here yet: every session on disk belongs to this '
+                     'run.</p>')
     body += _storage_line()
-    body += '\n<p class="muted"><a href="/">← back to this run</a> · <a href="/career">Career</a> · <a href="/backup">Back up and restore</a></p>'
+    body += '\n<p class="muted"><a href="/">← back to this run</a> · <a href="/career">Career</a> · <a href="/leaderboard">Leaderboard and badges</a> · <a href="/duels">Duels by file</a> · <a href="/backup">Back up and restore</a></p>'
     body += _new_best_glow()
     body += f"<script>{_manage_js()}</script>"
     return _page(body, _script("", 0, main=False), hidden=invalid_rows)
@@ -6056,7 +6952,9 @@ def career_page(year: int | None = None, track: str | None = None) -> str:
     """The Career page — the collection, the mountain, the staircase, the calendar and the tables.
 
     The numbers and the three pictures are drawn from the snapshot `core.career` keeps under the
-    state root (`.cache/career/pool.json`), keyed on the drives on disk; the summary is the stored
+    state root (`.cache/career/pool.json` for the owner, one hashed file per named driver profile),
+    keyed on the drives on disk and the active profile (`core.profiles.active_key`); the summary is
+    the stored
     answers (`stored_only`) and the fold and best-lap rules the other pages already use. No lap
     file is read on this path: when the snapshot is not this pool's, the page says it is being
     prepared and asks `core.career_worker` (a process of its own) to build it.
@@ -6066,22 +6964,24 @@ def career_page(year: int | None = None, track: str | None = None) -> str:
     """
     from core import career
 
-    if career.recording_now(SESSIONS_DIR):
-        last = career.last_snapshot(SESSIONS_DIR)
-        if last is None:
-            return _page(career.waiting_body(), career.waiting_script())
-        body = career.career_body(SESSIONS_DIR, year=year, track=track, snapshot=last,
-                                  note=career.while_recording_note(last))
+    profile_key = profiles_mod.active_key()        # whose Career page: the active profile's
+    with one_walk():                               # one look at the pool for the whole page
+        if career.recording_now(SESSIONS_DIR):
+            last = career.last_snapshot(SESSIONS_DIR, driver=profile_key)
+            if last is None:
+                return _page(career.waiting_body(), career.waiting_script())
+            body = career.career_body(SESSIONS_DIR, year=year, track=track, snapshot=last,
+                                      note=career.while_recording_note(last))
+            return _page(body, career.page_script())
+        with stored_only("the career page"):
+            key = career.pool_key(SESSIONS_DIR, driver=profile_key)
+            snapshot = career.load_snapshot(SESSIONS_DIR, key=key, driver=profile_key)
+        if snapshot is None:
+            if _STARTED_BY_MAIN and not career.start_build(SESSIONS_DIR, driver=profile_key):
+                return _page(career.not_started_body())
+            return _page(career.preparing_body(), career.preparing_script(key))
+        body = career.career_body(SESSIONS_DIR, year=year, track=track, snapshot=snapshot)
         return _page(body, career.page_script())
-    with one_walk(), stored_only("the career page"):
-        key = career.pool_key(SESSIONS_DIR)
-        snapshot = career.load_snapshot(SESSIONS_DIR, key=key)
-    if snapshot is None:
-        if _STARTED_BY_MAIN and not career.start_build(SESSIONS_DIR):
-            return _page(career.not_started_body())
-        return _page(career.preparing_body(), career.preparing_script(key))
-    body = career.career_body(SESSIONS_DIR, year=year, track=track, snapshot=snapshot)
-    return _page(body, career.page_script())
 
 
 @app.get("/api/career/status")
@@ -6095,7 +6995,7 @@ def career_status(key: str | None = None) -> dict:
     from core import career
 
     with one_walk():
-        return career.status(SESSIONS_DIR, key=key)
+        return career.status(SESSIONS_DIR, key=key, driver=profiles_mod.active_key())
 
 
 @app.get("/career/picture.svg")
@@ -6109,11 +7009,12 @@ def career_picture(picture: str = "collection", track: str | None = None,
     """
     from core import career
 
-    if career.recording_now(SESSIONS_DIR):
-        snapshot = career.last_snapshot(SESSIONS_DIR)      # the one the page is showing
-    else:
-        with one_walk():
-            snapshot = career.load_snapshot(SESSIONS_DIR)
+    profile_key = profiles_mod.active_key()
+    with one_walk():
+        if career.recording_now(SESSIONS_DIR):
+            snapshot = career.last_snapshot(SESSIONS_DIR, driver=profile_key)  # the page's own
+        else:
+            snapshot = career.load_snapshot(SESSIONS_DIR, driver=profile_key)
     if snapshot is None:
         return HTMLResponse("<p>The Career page is being prepared; try again in a moment.</p>",
                             status_code=503)
@@ -6124,6 +7025,100 @@ def career_picture(picture: str = "collection", track: str | None = None,
     name = f"sim-coach-career-{picture}.svg"
     return Response(content=svg, media_type="image/svg+xml",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@app.get("/leaderboard", response_class=HTMLResponse)
+def leaderboard_page(settings_error: str = "") -> str:
+    """The local leaderboard and badges page — this PC's counted laps, by driver, and milestones.
+
+    The numbers come from the kept snapshot (`core.leaderboard`, `.cache/leaderboard`), built in a
+    process of its own: this request reads one JSON file and the switches (`leaderboard.json` in
+    the state root) and no lap file. While a drive is being recorded nothing is built and the page
+    shows the last snapshot with the time it was made; when the snapshot is not this pool's the
+    page says it is preparing and asks `core.leaderboard_worker` once. Both switches off is a page
+    that says so and still offers the control to switch them back on.
+    """
+    from core import leaderboard
+
+    settings, problem = leaderboard.read_with_problem()
+    if not settings["leaderboard"] and not settings["badges"]:
+        return _page(leaderboard.page_body(None, settings, problem=problem,
+                                           error=settings_error), "")
+    if leaderboard.recording_now(SESSIONS_DIR):
+        last = leaderboard.last_snapshot(SESSIONS_DIR)
+        if last is None:
+            return _page(leaderboard.page_body(None, settings, problem=problem,
+                                               error=settings_error, waiting=True),
+                         leaderboard.waiting_script())
+        body = leaderboard.page_body(last, settings, problem=problem, error=settings_error,
+                                     note=leaderboard.while_recording_note(last))
+        return _page(body, "")
+    with one_walk(), stored_only("the leaderboard page"):
+        key = leaderboard.pool_key(SESSIONS_DIR)
+        snapshot = leaderboard.load_snapshot(SESSIONS_DIR, key=key)
+    if snapshot is None:
+        if _STARTED_BY_MAIN and not leaderboard.start_build(SESSIONS_DIR):
+            return _page(leaderboard.page_body(None, settings, problem=problem,
+                                               error=settings_error, start_failed=True), "")
+        return _page(leaderboard.page_body(None, settings, problem=problem,
+                                           error=settings_error, preparing=True),
+                     leaderboard.preparing_script(key))
+    return _page(leaderboard.page_body(snapshot, settings, problem=problem, error=settings_error),
+                 "")
+
+
+@app.get("/api/leaderboard/status")
+def leaderboard_status(key: str | None = None) -> dict:
+    """Is the leaderboard snapshot ready? Asked by the page while it waits (two small file reads)."""
+    from core import leaderboard
+
+    with one_walk():
+        return leaderboard.status(SESSIONS_DIR, key=key)
+
+
+@app.post("/leaderboard/settings")
+async def set_leaderboard_settings(request: Request):
+    """Save the two switches: the page's own form (no script) or JSON. Nothing in a drive changes."""
+    from core import leaderboard
+
+    content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    from_page = content_type == "application/x-www-form-urlencoded"
+    if content_type == "application/json":
+        try:
+            payload: object = await request.json()
+        except Exception:
+            return JSONResponse({"detail": "the leaderboard settings must be a JSON object"},
+                                status_code=400)
+        if not isinstance(payload, dict):
+            return JSONResponse({"detail": "the leaderboard settings must be a JSON object"},
+                                status_code=400)
+        fields: dict[str, object] = payload
+    elif from_page:
+        #: `request.form()` needs `python-multipart`, which this app does not ship and does not
+        #: need: the page's own form is `application/x-www-form-urlencoded`, read here with the
+        #: standard library. A checkbox has a hidden `0` before it, so the last value is the answer.
+        raw = parse_qs((await request.body()).decode("utf-8", "replace"))
+        fields = {key: values[-1] for key, values in raw.items() if values}
+    else:
+        return JSONResponse({"detail": "send the leaderboard settings as a form or as JSON"},
+                            status_code=415)
+    try:
+        saved = leaderboard.save_settings(fields.get("leaderboard"), fields.get("badges"))
+    except ValueError as exc:
+        if from_page:
+            return RedirectResponse(url="/leaderboard?settings_error=" + quote(str(exc), safe=""),
+                                    status_code=303)
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+    except OSError:
+        sentence = ("the switches could not be saved: another program holds the settings file, "
+                    "or the disk is full; nothing was changed")
+        if from_page:
+            return RedirectResponse(url="/leaderboard?settings_error=" + quote(sentence, safe=""),
+                                    status_code=303)
+        return JSONResponse({"detail": sentence}, status_code=400)
+    if from_page:
+        return RedirectResponse(url="/leaderboard", status_code=303)
+    return JSONResponse(saved)
 
 
 @app.get("/diagnostics", response_class=HTMLResponse)

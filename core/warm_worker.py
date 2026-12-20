@@ -193,6 +193,14 @@ def main(argv: list[str]) -> int:
         career.refresh(Path(pool) if pool is not None else None)
     except Exception:
         pass
+    #: The leaderboard and badges snapshot is drawn from the same stored answers; built here in
+    #: the same idle process so the page opens ready, and never fatal to the sweep.
+    try:
+        from core import leaderboard
+
+        leaderboard.refresh(Path(pool) if pool is not None else None)
+    except Exception:
+        pass
     if not args.quiet:
         print(f"warmed {result['folders']} folder(s), {result['laps']} lap(s), "
               f"{result['reports']} page record(s), {result['ideals']} ideal(s), "

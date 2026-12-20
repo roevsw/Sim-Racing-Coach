@@ -106,8 +106,7 @@ def test_a_page_that_is_out_of_date_removes_nothing(downloaded) -> None:
     satellite.store_upload(*TRACK, _png(100, 100))
     with pytest.raises(satellite.PictureError, match="another window"):
         satellite.remove_picture(*TRACK, seen=seen)
-    with pytest.raises(satellite.PictureError, match="your own"):
-        satellite.download(*TRACK, folder)
+    assert satellite.download(*TRACK, folder)["was_present"], "both stay side by side"
     state = satellite.picture_state(*TRACK)
     assert state["present"] and state["meta"]["kind"] == "driver" and len(asked) == 1
 
@@ -164,7 +163,7 @@ def test_pressing_put_back_in_both_windows_asks_for_nothing(downloaded) -> None:
     folder, asked = downloaded
     satellite.remove_picture(*TRACK)
     first, second = satellite.download(*TRACK, folder), satellite.download(*TRACK, folder)
-    assert first["was_kept"] and second["was_kept"] and len(asked) == 1
+    assert first["was_kept"] and second["was_present"] and len(asked) == 1
 
 
 def test_what_is_left_of_a_broken_picture_can_be_cleared_away(downloaded) -> None:
@@ -201,9 +200,9 @@ def test_a_picture_held_by_another_program_stays_where_it_is(downloaded, monkeyp
 
 def test_a_damaged_size_is_a_sentence_and_goes(downloaded) -> None:
     key = satellite.track_key(*TRACK)
-    meta, _problem = satellite.read_meta(key)
+    meta, _problem = satellite.read_meta(key, "aerial")
     meta["image"]["bytes"] = "many"
-    satellite.write_meta(key, meta)
+    satellite.write_meta(key, meta, "aerial")
     assert satellite.picture_state(*TRACK)["problem"]
     assert satellite.remove_picture(*TRACK) is True
 
@@ -281,10 +280,10 @@ def test_a_plain_link_can_be_read_on_the_dark_page() -> None:
 def test_the_picture_is_dimmed_onto_a_dark_ground_in_every_colour_mode() -> None:
     script = serve_tabs._lines_script()
     drawn = script[script.index("function drawPicture"):script.index("function drawAttribution")]
-    assert drawn.index("ground.setAttribute('fill', '#101114')") < drawn.index("appendChild(image)")
+    assert drawn.index("ground.setAttribute('fill', '#101114')") < drawn.index("pictures.appendChild(image)")
     # the picture's own shape and place: around it the map keeps the colour of the page
     assert "ground.setAttribute('width', String(picture.width))" in drawn
-    assert "ground.setAttribute('transform', placed)" in drawn and "'980'" not in drawn
+    assert "ground.setAttribute('transform', placed(picture.matrix))" in drawn and "'980'" not in drawn
     casing = script[script.index("createElementNS('http://www.w3.org/2000/svg', 'path');\n      casing"):][:400]
     assert "'stroke', '#ffffff'" in casing and "css('--bg'" not in casing
 
