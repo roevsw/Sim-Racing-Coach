@@ -52,6 +52,7 @@ namespace SimCoach
             + "AgeText, CoachAgeS, CoachAgeText, Schema, KeysMissing, "
             + "Note, Recording, TrackLengthM, Lap, DeltaBest, "
             + "DeltaBestText, ReferenceLabel, ReferenceLap, ReferenceTimeText, ReferenceSpeedKmh, "
+            + "TargetTimeS, TargetTimeText, TargetGap, TargetGapText, TargetLastGap, TargetLastGapText, "
             + "MapDot1X-MapDot216Y, MapLiveX, MapLiveY, MapGhostX, MapGhostY, MapGhostLap, MapGhostFinished, HasCorner, "
             + "CornerName, CornerDirection, CornerPhase, CornerToEntryM, CornerToExitM, "
             + "CornerEntryKmh, CornerSlowestKmh, CornerGear, BrakeInM, CornerNote, "
@@ -274,6 +275,13 @@ namespace SimCoach
             Attach("ReferenceLap", () => Current().Whole(Current().Values.ReferenceLap));
             Attach("ReferenceTimeText", () => OverlayText.LapTime(Current().Number(Current().Values.ReferenceTimeS)));
             Attach("ReferenceSpeedKmh", () => Current().Number(Current().Values.ReferenceSpeedKmh));
+
+            Attach("TargetTimeS", () => Current().Number(Current().Values.TargetTimeS));
+            Attach("TargetTimeText", () => OverlayText.LapTime(Current().Number(Current().Values.TargetTimeS)));
+            Attach("TargetGap", () => Current().Number(Current().Values.TargetGapS));
+            Attach("TargetGapText", () => OverlayText.Delta(Current().Number(Current().Values.TargetGapS)));
+            Attach("TargetLastGap", () => Current().Number(Current().Values.TargetLastGapS));
+            Attach("TargetLastGapText", () => OverlayText.Delta(Current().Number(Current().Values.TargetLastGapS)));
 
             // The map element binds its two dots to these four numbers and to nothing else. An unknown
             // is null here, exactly as it is in Sim Coach's answer, and the element hides the dot.

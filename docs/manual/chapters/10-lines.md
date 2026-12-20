@@ -8,6 +8,8 @@ Open a drive from the History page, then click "Lines" in the row of four tabs: 
 
 The tab opens with the same laps ticked as the other tabs — the drive's reference lap and the most recent valid timed lap — and with one extra tick box available: the ideal lap, offered only where its line can be drawn, and left unticked when the page opens.
 
+A friend's lap can be the reference here too: the same control under the tick boxes as on Graphs (chapter 07). When it is, the friend's line is drawn on the map in its own colour and named `Alice's lap 12`, every ticked lap's offset in metres is measured from that line, the coloured time-gained map below is measured against it — its heading reads `Time gained and lost — lap 3 against Alice's lap 12` — and the replay drives a dot for the friend's lap as well. The friend's line carries no braking, turn-in, apex or exit marks: those are corners of the drive on screen, not of the friend's drive.
+
 Above the map the page states what it is showing: "the line of each ticked lap, each its own colour; opening on T1 (108 m, +0.12 s lost there). Small marks on each line: a red square where that lap braked, a thin diagonal where it turned in, a dot at its apex, a cross where it got back on the power. Hover the map to read where each line sits, in metres from the best lap's line.". The corner named in that sentence is the worst corner of the newest ticked lap, with the time it lost there.
 
 ![The Lines tab as it opens: two laps ticked, the map on the worst corner.](../images/10-lines-on-load.png)
@@ -55,6 +57,12 @@ The braking point and the apex are that lap's own. The turn-in and the exit are 
 A mark is drawn only where that lap's own analysis has the place; the reference lap, which has no measured differences of its own, takes its marks from another lap's corner list and its own measured values, so the best lap is not the one line with nothing on it.
 
 Rest the pointer on a mark and the browser names it with its corner and distance: "T1 brake at 108 m", "T1 turn-in at 108 m", "T1 apex at 130 m", "T1 exit at 160 m".
+
+## The picture under the line
+
+Above the map, **Download the aerial picture for this track** fetches one aerial picture of the track from the Rheinland-Pfalz survey office's DOP20 map service (`https://geo4.service24.rlp.de/wms/rp_dop20.fcgi`; the Nürburgring; licence dl-de/by-2-0, the source named on the picture). It is one request the driver starts and it is kept in `.cache\satellite` in the app folder; every later view works offline. The line, its colour and the four marks stay on top of the picture, with a casing so they read over the photograph: the picture is dimmed to 40 % by default, and **Show the picture under the line** switches it off (the map is the plain drawing again). A **dim** slider fades the picture in ten steps; both choices are remembered in the browser. The picture's own place in the world comes from the map service; where the game's line sits on it is a fit of your lap to the real map, and the page says how close it is. On the Nordschleife the line lies within about 1.6 m at half the places that OpenStreetMap covers; the Grand Prix loop is placed by the same fit. One dot of the picture is 1.65 m of ground on the 24h layout, so close up it is soft. A lap that does not fit the map is refused in a sentence, and nothing is saved.
+
+Where there is no free picture the app can place (Monza, for example, or another layout of the Nürburgring), the panel says so and offers **Load your own picture…**: a page where you load a PNG or JPEG from the PC, mark three places on it and the same three places on the drawn line, and press **Fit and save**. The disagreement between your marks is printed in metres (three marks fit exactly; more give a residual), the picture and its fit are kept in the same cache folder, and **Remove the picture**, pressed twice, deletes only that track's picture and its marks. A photo that a phone stored on its side is turned as you see it. A picture of your own carries no attribution — it is your file.
 
 ## The hover: where each line sits
 

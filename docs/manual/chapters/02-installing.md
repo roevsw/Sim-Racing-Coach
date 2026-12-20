@@ -83,8 +83,8 @@ the block while one of its options is set.
 
 In AMS2's options, set **Shared Memory** to **Project CARS 2**. The app names the same setting when it
 cannot find the block: Sim Coach's own hint reads "set Options -> System -> Shared Memory to 'Project
-CARS 2'". While the block cannot be found, the live line on the app's page ends with
-`error: no-section`.
+CARS 2'". While the block cannot be found, the live line on the app's page says in plain words that
+the game is not running, or that AMS2's shared memory is switched off, and names the same setting.
 
 
 Set it before your first drive. Chapter 03 covers what to do if you use SimHub instead.
@@ -110,7 +110,7 @@ What the console does, in order:
 4. It starts the app, which prints:
 
    ```
-   [Sim Coach] 0.4.5 · contract 1.9
+   [Sim Coach] 0.4.8 · contract 1.9
    [Sim Coach] source: AMS2 shared memory
    [Sim Coach] open http://127.0.0.1:8765/  (Ctrl+C to stop)
    ```
@@ -130,13 +130,13 @@ console prints the address it actually uses — read it there.
 
 AMS2 can be closed; the page still opens. With AMS2 closed you should see:
 
-- The heading **Sim Coach v0.4.5**.
-- A grey dot and the word **checking…**, which within a second or two turns into a line that names AMS2
-  and ends with an error code. Which code depends on the PC: **AMS2 · error: no-section** means AMS2's
-  shared memory is not there at all; **AMS2 · paused · error: stale** means the memory is still there
-  from an earlier session (another program such as SimHub can keep it) but nothing new arrives. Both are
-  normal while the game is closed. Once AMS2 runs with the setting above and frames arrive, the dot
-  turns green.
+- The heading **Sim Coach v0.4.8**.
+- A grey dot and the word **checking…**, which within a second or two turns into the sentence
+  **the game is not running**. While AMS2's shared memory is not there at all, the line says so and
+  names the setting to check (`the game is not running, or AMS2's shared memory is switched off:
+  $pcars2$ is not published … Start AMS2 and set Options -> System -> Shared Memory to 'Project
+  CARS 2'.`). Both are normal while the game is closed. Once AMS2 runs with the setting above and
+  frames arrive, the dot turns green.
 - Until you have recorded a drive in this run, the line **No drive yet in this run. Start AMS2 and
   drive — recording begins on its own. Older sessions are in History.**
 - At the foot of the page, **contract 1.9 · lap files v1**.
@@ -269,11 +269,11 @@ first start. Your drives are not touched: they are in `sessions\`, not in `.venv
 
 Three places say it:
 
-- the version line in the console: `[Sim Coach] 0.4.5 · contract 1.9`;
-- the heading of every page: **Sim Coach v0.4.5**;
+- the version line in the console: `[Sim Coach] 0.4.8 · contract 1.9`;
+- the heading of every page: **Sim Coach v0.4.8**;
 - the foot of every page: **contract 1.9 · lap files v1**.
 
-This manual describes version 0.4.5. If the heading shows another number, you have another version of
+This manual describes version 0.4.8. If the heading shows another number, you have another version of
 the app, and some sentences here may not match what you see.
 
 ## Removing Sim Coach

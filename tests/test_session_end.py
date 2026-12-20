@@ -98,6 +98,9 @@ def test_end_session_leaves_a_complete_folder_and_the_next_frame_opens_a_new_one
     from ingest.lifecycle import OK, inspect, marker_path
     from ingest.service import RecorderService
 
+    # a writer thread another test in this worker left behind is not this service's: remember
+    # which ones were already running and check only the ones this test's service starts
+    before = {id(thread) for thread in threading.enumerate() if thread.name == "sim-coach-writer"}
     feeder = _Feeder()
     service = RecorderService(feeder, tmp_path)
     service.start()
@@ -131,7 +134,8 @@ def test_end_session_leaves_a_complete_folder_and_the_next_frame_opens_a_new_one
             assert path.read_bytes()[:4] == b"SCC2", path.name
             assert not (folder / "laps" / f"{path.stem}.csv").exists()
         assert sum(load(path).rows for path in laps) == len(frames)
-        assert not any(t.name == "sim-coach-writer" and t.is_alive() for t in threading.enumerate())
+        assert not any(t.name == "sim-coach-writer" and id(t) not in before and t.is_alive()
+                       for t in threading.enumerate())
         assert service.state()["recording"] is False
 
         # the next frame on track opens a second folder, not a continuation of the first

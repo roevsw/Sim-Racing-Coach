@@ -8,7 +8,7 @@ It reads Automobilista 2 directly and any game SimHub supports through a small S
 drive stays on your own PC: no account, no cloud, no network beyond your own machine (and, if you
 want one, a tablet on your home Wi-Fi as a second screen).
 
-**Version 0.4.5** (2026-12-19). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
+**Version 0.4.8** (2026-12-20). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
 the Nordschleife 24h layout, Monza, Imola, Sebring and Laguna Seca.
 
 ---
@@ -74,7 +74,12 @@ metres. The **ideal line** is drawn too: where it changes from one lap's sector 
 is made where the two lines meet, and since v0.3.36 the remaining gap is spread over a smooth curve
 (quintic, or cubic where the quintic would turn more than the road does there) instead of a step.
 Below the map, the same track is coloured by where one lap gained or lost time against the other, and
-the **replay** shown above plays the two laps round it.
+the **replay** shown above plays the two laps round it. On the Nürburgring's 24h layout one button downloads an
+aerial picture of the track once and draws it under the line; for any other track you load a picture of
+your own and mark three places on it. It can be dimmed or switched off.
+
+**A friend's lap as the reference** — on Graphs, Lines and the overlay you can measure yourself against a lap
+of a drive somebody shared with their name on it. Your own best laps and ideal lap do not change.
 
 <p align="center"><img src="docs/media/lines.png" width="760" alt="Lines tab"></p>
 
@@ -97,7 +102,13 @@ somebody shared and it stays out of your best laps, ideal lap and progress.
 
 <p align="center"><img src="docs/media/history.png" width="760" alt="History page"></p>
 
-**Career** — distance, time, laps and days driven, a calendar of the year, and your top tracks and cars.
+**Career** — distance, time, laps and days driven, a calendar of the year, and your top tracks and cars, with
+three pictures from your own laps: every lap as a small drawing of the track, your best lap as a mountain of
+height and speed, and your records as a staircase. Each can be saved as a picture, and the page printed.
+
+**One file to share or to ask for help with** — **Save this report as one file** writes a drive's report as a
+page that opens anywhere, offline. **Problem report** writes a text file about the app's state that you read
+before you decide to send it.
 
 **Back up and restore** — one file with everything Sim Coach keeps, checked after it is written. It keeps
 each file's exact time, so a restore on a new PC has nothing to work out again.
@@ -109,7 +120,7 @@ off). Wheel zoom, drag-box zoom, pan, pinch and double-tap on a tablet.
 ### Second screen
 
 A read-only live page for a tablet, a phone or a second monitor on the rig: lap, last, best, the delta
-to your ideal lap, the sector, speed, and whether the recorder is writing. Pair a tablet by scanning the
+to your ideal lap, your **target lap time** and the gap to it, the sector, speed, and whether the recorder is writing. Pair a tablet by scanning the
 QR code on the app's page; it answers only devices on your own home network that hold the pairing
 token, over https, and asks the tablet to keep its screen on. From your first timed lap the delta is measured
 against the ideal lap of your stored history for that car and track.
@@ -124,8 +135,8 @@ Through SimHub, three overlays drawn over the game while you drive: a corner car
 and its name, the gap to a reference lap, the metres to that lap's braking point, the gear to select
 and the pit lane; a strip with your pedals and your speed against the reference lap's; and a map of
 the track whose dots light up like a wheel's shift lights, with your car and a ghost of the reference
-lap. You choose the reference — this drive's best valid lap, your previous valid lap or your all-time best —
-on the app's page, and you place and size each overlay in SimHub yourself.
+lap. You choose the reference — this drive's best valid lap, your previous valid lap, your all-time best or a
+friend's lap — and a target lap time on the app's page, and you place and size each overlay in SimHub yourself.
 
 ---
 
@@ -174,7 +185,7 @@ replay.bat <folder>      # replay a session at 4x
 dump.bat [out.bin]       # capture 5 s of raw AMS2 shared memory
 ```
 
-**Tests** — no game needed; about 13,500 tests:
+**Tests** — no game needed; about 13,900 tests:
 
 ```
 .venv\Scripts\python.exe -m pytest -n 6 --dist loadfile -m "not load"
@@ -198,8 +209,8 @@ dump.bat [out.bin]       # capture 5 s of raw AMS2 shared memory
 
 ## Security
 
-Your drives stay on your PC: the app sends nothing to the internet while it runs (installing and two
-optional helper tools are the exceptions, listed in `SECURITY.md`), its server answers only your own
+Your drives stay on your PC: the app sends nothing to the internet while it runs (installing, an aerial
+picture you ask for and two optional helper tools are the exceptions, listed in `SECURITY.md`), its server answers only your own
 computer, and only its own page can delete or import anything. The second screen is
 read-only and needs its pairing token. Installs use exact package versions with checksums
 (`requirements.lock`). Details, and how to report a problem privately, are in
@@ -213,5 +224,4 @@ read-only and needs its pairing token. Installs use exact package versions with 
 
 ## Still to come
 
-From the plan: optional voice cues, a satellite picture under the line, and Assetto Corsa EVO and Le Mans
-Ultimate.
+From the plan: optional voice cues, and Assetto Corsa EVO and Le Mans Ultimate.

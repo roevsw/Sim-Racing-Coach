@@ -89,10 +89,10 @@ from bisect import bisect_right
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import parse_qs, unquote
 
-from core import live_page, no_window, phone_app, phone_report
+from core import live_page, no_window, phone_app, phone_report, target_time
 
 #: The second port: the app's own port plus 20 (8765 live -> 8787, 8766 replay -> 8788), above the
 #: twenty `core.serve._free_port` scans, so two app instances never fight over the second screen.
@@ -832,9 +832,14 @@ def _session_folder(sessions_dir: Path | None, session_id: str | None) -> Path |
 
 
 def live_payload(raw: dict[str, Any], *, ideal: IdealLine | None, ideal_note: str,
-                 build_s: float | None) -> dict[str, Any]:
+                 build_s: float | None, target_settings: Mapping[str, Any] | None = None,
+                 target_problem: str = "") -> dict[str, Any]:
     """The poll's answer: the recorder's live state trimmed to what the small page draws, plus the
-    ideal's line as one delta.
+    ideal's line as one delta and the driver's target lap time with its projected gap.
+
+    `target_settings` is `core.target_time.read_with_problem`'s answer, read by the state thread
+    (never on the poll's request path); a test may hand one in. The gap to the target is projected
+    from the same ideal lap the delta is measured against: the ideal's own total, plus the delta.
 
     Trimmed on purpose: `core.serve`'s own `/api/live/state` carries the live map's outline (up to
     400 points, several kB) and the warm-up's priority block, and the whole point of this page is that
@@ -878,13 +883,30 @@ def live_payload(raw: dict[str, Any], *, ideal: IdealLine | None, ideal_note: st
     else:
         delta = delta_at(ideal, float(distance), float(lap_time))
     where = {key: raw.get(key) for key in ("game", "track", "layout", "car", "car_class")}
+    #: the target lap time for this car, track and layout and the gap projected from the ideal lap:
+    #: the delta already computed plus the ideal lap's own margin over the target (see
+    #: `core.target_time`); before a lap starts, or with no ideal lap, the block says why
+    target_for_lap = target_time.target_for(target_settings, where)
+    gap_s: float | None = None
+    if delta is not None and ideal is not None and target_for_lap is not None:
+        gap_s = delta + float(ideal.time_s) - target_for_lap
+    target_block = target_time.block(
+        target_settings, where, gap_s=gap_s,
+        gap_why=note or "no gap to the target yet",
+        last_time_s=(float(last["lap_time_s"]) if last is not None else None),
+        source="ideal lap", problem=target_problem)
+    connected = bool(raw.get("connected"))
     return {
         "poll_ms": POLL_MS,
         "server_time_s": round(time.time(), 3),
         "recording": bool(raw.get("recording")),
-        "connected": bool(raw.get("connected")),
-        "paused": bool(raw.get("paused")),
-        "in_pit": bool(raw.get("in_pit")),
+        "connected": connected,
+        #: No pause claim without a connection; `game_running` is False once the process table
+        #: has said the game is gone (the page prints that in plain words).
+        "paused": bool(raw.get("paused")) and connected,
+        "game_running": raw.get("game_running"),
+        "quiet_menu": bool(raw.get("quiet_menu")),
+        "in_pit": bool(raw.get("in_pit")) and connected,
         "session_id": raw.get("session_id"),
         "message": raw.get("changed") or raw.get("message") or "",
         "error": raw.get("error") or "",
@@ -892,6 +914,7 @@ def live_payload(raw: dict[str, Any], *, ideal: IdealLine | None, ideal_note: st
         "lap": lap,
         "last": ({"n": last.get("n"), "time_s": last.get("lap_time_s")} if last else None),
         "best": ({"n": best.get("n"), "time_s": best.get("lap_time_s")} if best else None),
+        "target": target_block,
         "ideal": ({"time_s": round(ideal.time_s, 3), "sectors": ideal.sectors,
                    "complete": ideal.complete, "trusted": ideal.trusted,
                    "build_s": build_s, "note": ideal.note} if ideal is not None else None),
@@ -1631,7 +1654,8 @@ class SecondScreen:
                  ideal: IdealCache | None = None,
                  report_cache: "phone_report.PhoneReportCache | None" = None,
                  token_file: str | Path | None = None,
-                 certificate: tuple[str | Path, str | Path] | None = None) -> None:
+                 certificate: tuple[str | Path, str | Path] | None = None,
+                 targets: Callable[[], tuple[Mapping[str, Any], str]] | None = None) -> None:
         #: `token_file` is None for a measurement, a kiosk and every test: a token in memory, gone with
         #: the process. `main()` passes the app's own path so a paired tablet survives a restart (v0.3.31
         #: item 2c) — and when the file has no usable token, the minted one is written there at once, so
@@ -1684,6 +1708,11 @@ class SecondScreen:
         self._raw_at = 0.0
         self._raw_took = 0.0
         self._raw_reads = 0
+        #: the driver's target lap times, read beside the recorder's state (cached on the file's
+        #: stamp in `core.target_time`), and the sentence when the file could not be used
+        self._targets = targets or target_time.read_with_problem
+        self._target_settings: dict[str, Any] = {}
+        self._target_problem = ""
         self._ideal_line: IdealLine | None = None
         self._ideal_note = ""
         self._ideal_at = 0.0
@@ -1965,6 +1994,11 @@ class SecondScreen:
         self._raw = raw
         self._raw_at = time.time()
         self._raw_reads += 1
+        try:
+            self._target_settings, self._target_problem = target_time.read_pair(self._targets)
+        except Exception as exc:          # a target file that cannot be read is a sentence
+            self._target_settings, self._target_problem = target_time.DEFAULT_SETTINGS, \
+                f"the target lap times could not be read ({type(exc).__name__})"
         return raw
 
     def read_ideal(self) -> IdealLine | None:
@@ -2263,10 +2297,12 @@ class SecondScreen:
 
         `?s=<session>` picks a drive; without it the newest finished drive is served, so the page a
         phone keeps open is the drive that just ended (and a drive still being recorded says so and
-        refreshes until it closes). `?lap=<n>` picks the lap whose corners are shown. The payload is
-        answered from `PhoneReportCache` — memory or the cache folder under the state root — and a
-        miss starts one background build and answers a short page that refreshes itself; the
-        listener's thread never runs the report build.
+        refreshes until it closes). `?lap=<n>` picks the lap whose corners are shown.
+        `?download=1` answers the same report as one self-contained HTML file to save
+        (`core.report_file`): no link to the server and no external URL, so it opens offline. The
+        payload is answered from `PhoneReportCache` — memory or the cache folder under the state
+        root — and a miss starts one background build and answers a short page that refreshes
+        itself; the listener's thread never runs the report build.
         """
         sessions = self._report_cache.sessions_folder()
         wanted = (params.get("s") or [""])[0]
@@ -2294,11 +2330,22 @@ class SecondScreen:
                 token=token, refresh_s=5).encode("utf-8"))
         lap_text = (params.get("lap") or [""])[0]
         lap = int(lap_text) if lap_text.isascii() and lap_text.isdigit() and len(lap_text) < 6 else None
+        # `download=1` is the same report as one self-contained HTML file (`core.report_file`): the
+        # phone page's own button, served here so a phone can save it and open it offline later.
+        download = (params.get("download") or [""])[0] in ("1", "true")
         payload, state = self._report_cache.status(folder, lap)
         if payload is not None:
+            if download:
+                from core import report_file
+
+                page = report_file.page(payload)
+                name = report_file.filename(payload)
+                return Response(200, page.encode("utf-8"), "text/html; charset=utf-8",
+                                extra=(("Content-Disposition",
+                                        f'attachment; filename="{name}"'),))
             recent = self._report_cache.recent()
-            return Response(200, phone_report.render(payload, token=token, recent=recent)
-                            .encode("utf-8"))
+            return Response(200, phone_report.render(payload, token=token, recent=recent,
+                                                       lap=lap).encode("utf-8"))
         if state == "failed":
             detail = self._report_cache.failure(folder, lap) or "unknown error"
             return Response(200, phone_report.render_notice(
@@ -2406,7 +2453,9 @@ class SecondScreen:
         if reading:
             self.read_ideal()
         payload = live_payload(raw, ideal=self._ideal_line, ideal_note=self._ideal_note,
-                               build_s=self._ideal_took)
+                               build_s=self._ideal_took,
+                               target_settings=self._target_settings or target_time.DEFAULT_SETTINGS,
+                               target_problem=self._target_problem)
         payload["state_age_s"] = self.state_age_s()
         return payload
 

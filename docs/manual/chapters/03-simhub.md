@@ -296,7 +296,8 @@ Three checks, in the order they become true:
 3. **The drives** appear on the page and in `sessions\` as usual.
 
 Before a game is running, the line is not an error: the plugin sends nothing until SimHub has a game,
-and the page simply says `waiting for the game`.
+and the page says in plain words what the bridge is doing (`listening on 127.0.0.1:8766 for the
+SimHub bridge (nothing heard yet)`), or `waiting for the game` when there is nothing to say.
 
 ## What SimHub adds
 
@@ -344,7 +345,8 @@ before you wonder why a drive looks different from a native one.
   with another game,
   press **End session** when you stop, and close the game after that. Chapter 04 covers End session.
 - A bridge that goes silent — SimHub closed, the plugin switched off, the game gone — is noticed on its
-  own: the page's live line then ends with `error: dropout`.
+  own: when the game's process is gone the page's live line says `the game is not running`, and while
+  the game is still there the line ends with `error: dropout`.
 
 ## When something goes wrong
 

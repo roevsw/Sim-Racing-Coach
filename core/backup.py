@@ -25,7 +25,8 @@ then checks size and time again, plus every drive's stored record against `laps.
   and a restore at another path still matches the identity-keyed records (the facts store and the
   drive records are named by the drive's own name and date, not by a folder path).
 * `exports/` — the session zips the driver exported, when the folder exists.
-* `overlay-settings.json` and `thinning.json` — the driver's overlay choice and the clean-up's log.
+* `overlay-settings.json`, `target-times.json`, `friend-reference.json` and `thinning.json` — the
+  driver's overlay choice, target lap times and friend's laps, and the clean-up's log.
 * `track-data/` — the corner names and track data in `analysis/data`, which the track tool adds to. A
   restore only adds files this PC does not have: the ones Sim Coach ships with stay this install's own.
 
@@ -105,7 +106,8 @@ EXCLUDED_CACHE = {
     "second_screen": "the phone pairing token and certificate belong to this PC's network address",
 }
 #: The driver's own small settings files beside `sessions/` and `.cache/`.
-SETTINGS_FILES = ("overlay-settings.json", "thinning.json")
+SETTINGS_FILES = ("overlay-settings.json", "target-times.json", "friend-reference.json",
+                  "thinning.json")
 #: Where `analysis/data` is kept in an archive (`tracks_folder`).
 TRACKS = "track-data"
 #: A claim on a folder (`ingest.lock`), not session data: never carried into an archive.
@@ -1121,7 +1123,7 @@ def page_body(sessions_dir: str | Path, state_root: str | Path,
                  "and <code>python -m core.backup restore</code>.</p></noscript>"
                  "<script>" + _JS + "</script>"
                  "<p class='muted'><a href='/'>← this run</a> · <a href='/history'>History</a> · "
-                 "<a href='/career'>Career</a></p>"
+                 "<a href='/career'>Career</a> · <a href='/diagnostics'>Problem report</a></p>"
                  "</div>")
     return "".join(parts)
 

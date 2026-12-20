@@ -1,5 +1,150 @@
 # Changelog
 
+## 0.4.8 — corrections to the new pages after their first check on the rig
+
+*Version note: 0.4.8 follows 0.4.7, and 0.4.6 to 0.4.8 reach the rig together. No stored record is rebuilt and no
+version constant moves. On the rig's first drive with it, about 12 minutes, SimHub logged no error from the Sim Coach
+overlays; the two logs before it held 52 and 54.*
+
+**Settings survive.** Saving one target lap time wrote the whole file again even when it could not be read, and
+every other target was gone; one added byte-order mark was enough. A target or a friend's choice is now saved only
+over a file that was read in full, a file held by another program is asked for again, a save that Windows refuses
+is a sentence, and **Back up everything** takes both files.
+
+**A driver's name is text inside a page's script as well.** Choosing a friend's lap puts the name of an imported
+drive into the Graphs and Lines scripts; a name holding `</script>` could have run as code there.
+
+**The Career page leaves a drive alone.** Opened while driving, it started a build of the whole history and looked
+through every drive once a second. It now shows the last numbers and their time, and starts nothing. A build that
+was stopped, or could not write its answer, no longer leaves *Preparing* on the page for ever. The saved picture of
+the collection drew every lap a thousand units wide, over the others; each stands in its own cell now. The staircase
+climbed with every record although the page calls them steps down; it goes down now, and runs on to the last lap.
+
+**The picture under the line.** A download that broke off half-way was kept as a success; its length and its end are
+checked now, and it cannot be sent on to another address. The sentence states how well this lap fitted, not the
+number measured once for the track, and a lap that does not fit is refused. The button is offered only for a layout
+whose fit is measured. A phone's photo stored on its side is measured as it is shown. Removing asks once.
+
+**The gap on the overlay.** No gap is worked out on the first lap of a drive, whose clock does not count from the
+line (the second screen had that rule already). The corner block took the reference lap for the driver's own last
+lap when both carried the same number in different drives. The card says **VS FRIEND** when that is the reference.
+
+**Smaller.** **Save this report as one file** shows its sentence when the report cannot be saved. The problem report
+leaves out the whole of a folder path with spaces in it. With a drive open and AMS2 quiet in a menu, the page says
+`paused in a menu · the drive stays open`, and choosing another track there closes the old drive again. The release check
+(`python -m installer.release_check --scripts`) opens the pages again: since 0.3.36 they refused the name it used.
+
+## 0.4.7 — the aerial picture under the line, the target lap time, a friend's lap, the offline report and the problem report
+
+*Version note: 0.4.7 follows 0.4.6 and adds no stored-record change: no version constant moves
+(`RULES_VERSION`, `DRIVE_RULES`, `DRIVE_VERSION`, `FACTS_VERSION`), nothing is written into a
+drive's `session.json`, and installing rebuilds 0 drives.*
+
+**The aerial picture under the line.** The Lines tab can draw a real picture of the track
+underneath the driven line. For the Nürburgring, **Download the aerial picture for this track**
+makes one WMS request to the Rheinland-Pfalz survey office's DOP20 service (20 cm, licence
+dl-de/by-2-0, the source named on the picture), keeps the image and its licence record in
+`.cache/satellite` under the state root, and every later view works offline. The line, its colour
+and the brake, turn-in, apex and exit marks stay on top in the map's own camera; the picture is
+dimmed to 40 % by default with a dim slider and a **Show the picture under the line** switch (both
+remembered), and the map is today's plain drawing when it is off. Where no free picture is listed
+(Monza, for example), or for any track, the driver loads a picture of their own on the picture
+page and marks three places on it and on the line; the picture is fitted from the marks (residual
+printed in metres) and kept in the same cache. No Python image library was added: the bytes are
+served to the browser and the image size is read from the PNG/JPEG header. The line sits on the
+picture by the track's measured fit (median 1.62 m over the Nordschleife part the OpenStreetMap
+relation covers) and the Grand Prix loop, which the relation does not cover, is placed by the same
+rigid map and named as an extension of the fit.
+
+**The target lap time.** The driver can set one target lap time per car, track and layout —
+a plain form at the foot of the run page, kept in `target-times.json` under the state root
+(never in a drive), cleared or switched off without losing the numbers; bad input is a sentence.
+The second screen shows **target lap** and **gap to target** (signed, ahead in green, behind in
+red, projected from the ideal lap; the last lap's own gap underneath), both in **What to show**
+and on by default. The overlay feed carries a `target` block (projected gap from the reference
+lap, last gap, a sentence whenever nothing can be projected) and the SimHub plugin publishes
+`TargetTimeS`, `TargetTimeText`, `TargetGap`, `TargetGapText`, `TargetLastGap`,
+`TargetLastGapText`; the corner card grows to 305 × 369 with a `VS TARGET` line and the signed gap.
+The plugin source and the dashboard were regenerated; the DLLs still need `simhub\build.bat` on
+the Windows PC, as every plugin change does.
+
+**A friend's lap as the reference.** A drive imported with another driver's name can be
+chosen — per car, track and layout — as the reference on **Graphs**, **Lines** and the **overlay**:
+one control under the lap tick boxes lists every whole valid timed lap (`laps.pb.qualifying`) of
+the named drives for that car, track and layout. The graphs' gaps, waterfall and map, the lines'
+offsets, gain map and replay, and the overlay's reference lap and corners are then measured against
+the friend's lap (drawn and named in its own colour); the choice lives in `friend-reference.json`
+under the state root; a missing, unreadable or no-longer-valid lap is a sentence, never a silent
+swap. The owner's all-time bests, ideal lap, progress table and clean-up do not change.
+
+**The drive's report as one offline file.** **Save this report as one file** on the Report
+tab (and on the phone report) saves one self-contained HTML file for the chosen lap — inline CSS
+and SVG, no external URL, no server needed — with the lap table, the best and ideal laps, the
+tips, the costliest corners and the best lap's speed/throttle/brake chart, the three colour modes
+and the 375 px layout; it opens on any phone or computer from the file alone. The numbers come
+from the same builders as the page; a drive still recording is refused with a sentence and a
+failed build is a page that says so, never a file.
+
+**A problem report as a file.** A new **Problem report** page (`/diagnostics`, linked in the
+footer of every page and on Backup) builds one plain-text report from the app's own state —
+versions, Python/OS/packages, pool counts (drives folded, laps recorded and counted, folders that
+could not be read), recorder and sweep state, overlay feed health, backups, clean-up log and the
+recent error lines the app already keeps — shows the whole text first, and **Save report** writes
+it to `problem-reports\sim-coach-problem-report.txt` in the app folder. Tokens, pairing addresses,
+certificates, folder and file paths and user names are left out on purpose and re-checked; nothing
+is sent anywhere.
+
+**Studies.** `docs/reference/track-edges-study.md`: the driver's own laps give a driven corridor (median 2.18 m,
+limit 3.2 m), not the track's edges; the mapped outline stays the better source. Manual chapters 01, 07, 08, 09,
+10, 11, 12, 15, 16 and 17 follow the new pages.
+
+## 0.4.6 — the Career page's three pictures, the overlay's units, and the game-is-not-running line
+
+*Version note: 0.4.6 follows 0.4.5 and adds no stored-record change: no version constant moves
+(`RULES_VERSION`, `DRIVE_RULES`, `DRIVE_VERSION`, `FACTS_VERSION`), nothing is written into a
+drive's `session.json`, and installing rebuilds 0 drives.*
+
+**The Career page draws three pictures from the driver's own counted laps.** *The collection* draws
+every counted lap of a track as a small drawing of the line the car drove, in the order driven —
+stronger ink is quicker, the accent outline is the best lap, and a click opens that lap (with more
+than 160 laps the grid is drawn smaller so they all fit; a lap with no recorded positions keeps
+its place and is left empty and counted). *The mountain* draws the best counted lap as a landscape:
+the height of the road along the lap, shaded by the speed recorded there, with the track's corner
+names where the corner-name table is anchored to the layout; a SimHub recording has no height, so
+the native window of the drive is read and a lap with no height is a sentence, never a filled-in
+shape. *The staircase* shows every time the driver beat their own record as a step down with the
+date and the gain. The page's calendar now draws the driven months in full with a compact
+twelve-month strip above them, instead of twelve grids where most are empty. The page is drawn
+from a snapshot kept in `.cache/career/` under the state root (keyed on the drives' files and
+their driver names), built in a process of its own on the first visit, at the end of the warm
+sweep and at the end of a session — no lap file is read while the page is drawn. *Save picture*
+writes one drawing as an SVG in the chosen colour mode and *Print* prints the page; the three
+colour modes, the motion switch and the 375-pixel width work as everywhere else. The page uses
+the existing rules (whole, valid, timed laps only; two windows one drive; another driver's drive
+left out and counted).
+
+**The overlay's brake distance, corner distance and corner speed no longer vanish for 30 s.**
+SimHub's formula language joins a unit to a number only when the number is turned into text
+first: `round(x, 0) + ' m'` went to `Numbers.Add`, whose `Decimal.Parse` threw `Input string was
+not in a correct format`, and SimHub stopped that text for 30 s each time. The three formulas now
+format the number first (`format(round(x, 0), '0') + ' m'`), the corner card was regenerated and
+its preview picture redrawn; the formula model (`tools/overlay/ncalc.py`, `expr.py`) now knows the
+real `+` rule and fails on the old shape, so the expression deck catches it. The overlay plugin
+itself is unchanged.
+
+**The status line says the game is not running.** With AMS2 closed (or right after a restart, while
+the memory block outlives the game) the line read `AMS2 · paused · error: stale`. A released memory
+block now keeps no pause or pit state, a first sight of a frozen block is not taken for a live
+game, and the page, the live page and the second screen say `the game is not running` in plain
+words; a real error code still shows, and a game paused in a menu still says `paused`.
+
+**Tests and references.** A new invariant deck (`tests/test_v046_invariants.py`) pins the frozen
+version constants, the `session.json` and stored-record shapes, the single network module, the
+absence of external assets, the adapter boundary and that reading a drive writes nothing into it.
+The Windows clock-step test is now independent of the machine's tick. Manual
+chapters 01, 02, 03, 04, 06, 07, 11, 15 and 17 follow the changed
+wording and the Career page.
+
 ## 0.4.5 — the phone report beside a big history, one name for a whole drive, and a fuller backup
 
 *Version note: 0.4.5 follows 0.4.4 and corrects what its first check on the rig found. No stored record is

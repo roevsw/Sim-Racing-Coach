@@ -138,13 +138,20 @@ def _session(folder: str | Path):
     return series.load(folder)
 
 
-def distance_series(folder: str | Path, lap_numbers: list[int]) -> dict[str, Any]:
+def distance_series(folder: str | Path, lap_numbers: list[int], *,
+                    reference_trace=None) -> dict[str, Any]:
     """Every distance-axis graph for the ticked laps, plus the reference they are measured against.
 
     `delta` is against the reference only, so it is present for the reference too (all zeros) and a
     lap whose distance range does not cover the reference's gets `None` where it has no data.
+
+    `reference_trace` lets a caller measure the ticked laps against a lap of **another drive** — the
+    friend's lap the driver chose (`core.friend_reference`). Without it the answer is the drive's
+    own reference, byte for byte what it always was.
     """
     traces, reference, furthest_m = _load(folder, lap_numbers)
+    if reference_trace is not None:
+        reference = reference_trace
     by_number = {trace.number: trace for trace in traces}
     if reference is None:
         return {"laps": [], "reference": None, "step_m": None, "channels": list(CHANNELS)}
@@ -173,14 +180,21 @@ def distance_series(folder: str | Path, lap_numbers: list[int]) -> dict[str, Any
     }
 
 
-def lines(folder: str | Path, lap_numbers: list[int]) -> dict[str, Any]:
+def lines(folder: str | Path, lap_numbers: list[int], *, reference_trace=None) -> dict[str, Any]:
     """The 2D top view: x/z per lap, decimated, with the line difference against the reference.
 
     The difference is the lateral offset from the reference at the same distance, in metres, signed
     the way `analysis.mistakes.detect_line` signs it (positive = outside). It is measured on the
     reference's heading, so a lap is compared with the same frame the coaching uses.
+
+    `reference_trace` lets a caller measure the ticked laps against a lap of **another drive** — the
+    friend's lap the driver chose (`core.friend_reference`). Without it the answer is the drive's
+    own reference, byte for byte what it always was; a reference with no x/z leaves every offset
+    `None` rather than measuring from the world origin.
     """
     traces, reference, _furthest_m = _load(folder, lap_numbers)
+    if reference_trace is not None:
+        reference = reference_trace
     by_number = {trace.number: trace for trace in traces}
     if reference is None:
         return {"laps": [], "reference": None}
@@ -194,6 +208,7 @@ def lines(folder: str | Path, lap_numbers: list[int]) -> dict[str, Any]:
         dx = (ref_x[b] or 0.0) - (ref_x[a] or 0.0)
         dz = (ref_z[b] or 0.0) - (ref_z[a] or 0.0)
         heading.append(math.atan2(dz, dx))
+    has_line = any(value is not None for value in ref_x) and any(value is not None for value in ref_z)
     out = []
     for number in lap_numbers:
         trace = by_number.get(number)
@@ -205,7 +220,7 @@ def lines(folder: str | Path, lap_numbers: list[int]) -> dict[str, Any]:
         offsets: list[float | None] = []
         for distance, x, z in zip(own, xs, zs):
             offsets.append(round(_lateral(ref_x, ref_z, grid, heading, distance, x, z), 2)
-                           if x is not None and z is not None else None)
+                           if (has_line and x is not None and z is not None) else None)
         out.append({"number": number,
                     "x_m": [round(v, 1) if v is not None else None for v in xs],
                     "z_m": [round(v, 1) if v is not None else None for v in zs],

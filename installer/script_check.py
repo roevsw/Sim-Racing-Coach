@@ -388,7 +388,7 @@ def render_pages(root) -> dict[str, str]:
         try:
             serve.SESSIONS_DIR, serve._service = sessions, _Service()
             serve._REPORT_CACHE.clear()
-            client = TestClient(serve.app)
+            client = TestClient(serve.app, base_url="http://127.0.0.1:8765")
             urls = {"main": "/", "history": "/history"}
             for tab in ("report", "graphs", "lines", "session"):
                 urls[tab] = f"/session/{session.name}?tab={tab}"

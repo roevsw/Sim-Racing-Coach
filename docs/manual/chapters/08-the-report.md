@@ -12,6 +12,16 @@ The picture is the top half of the Report of a drive: the all-time best line and
 
 *Report: where the time went on one lap — the findings, the sentence that adds up, the three corners that cost most, the ideal lap and the opened corner table.*
 
+## Save the Report as one file
+
+Under the line with the drive's date and car, at the top of the Report, is **Save this report as one file**. Click it and the browser saves one `.html` file, named after the drive and the lap — for example `sim-coach-report-2026-12-12_0335_ams2_nurburgring-2020_formula-hitech-gen1-model3-2-lap-7.html`. That is the lap the page is showing: the slowest valid timed lap when you opened the Report without picking one, or the lap you clicked.
+
+The file holds the whole report in itself: a sentence saying which drive and which lap it is, the best lap and the ideal lap (labelled estimated), the tips, every lap with the best lap marked and its gap to it, the corners that cost most for the lap in view, and the speed, throttle and brake chart of the best lap. Its stylesheet, its colours and its drawing are inside the file; it has no address to the app and no link to anything, so it opens on any phone or computer with no connection and reads the same.
+
+The file carries the app's three colour modes: the three squares in the top right switch between white, light grey and dark. Where the browser lets a saved file keep a setting, the mode you chose is remembered the next time you open it; where it does not, the file opens in white and the squares still work for as long as the page is open.
+
+The file is saved by your browser, where you choose; Sim Coach sends nothing anywhere. The drive report on the second screen (chapter 11) has the same link, **save this report as one file**, and saves the same file for a phone. A drive with no slower timed lap still saves: the file says so where the corners would be, and the laps, the ideal lap and the chart are there as always.
+
 ## The top of the Report
 
 Everything above the lap table is a short line or two about the drive you have open. Read them once; they tell you what the numbers below are being compared with. From the top, directly under the tabs: the all-time best line, the line saying which lap time you are reading, then the grey line with the drive's details and any notes under it. Each is described below.
@@ -201,6 +211,8 @@ When the drive has an all-time best, a line under the list lets you change what 
 `measured against: ★ this drive · ★★ all-time best (PB 1:45.957, 29 Nov 16:03)`. One of the two is in bold — the one in use — and the other is a link. Clicking it rebuilds the page measured against the other lap, and the corners are then the corners where you lost time to the best lap ever driven in this car, track and layout rather than to your own best of the day.
 
 When the comparison is against a lap from another drive, the list may be replaced by a sentence saying why it cannot be made, and the corners measured against your own drive are shown instead.
+
+A friend's lap chosen as the reference on the Graphs or Lines tab (chapter 07) is not used by the Report: the Report's reference lap and this switch stay as they are, measured against your own drive and the all-time best.
 
 ### The ideal lap
 

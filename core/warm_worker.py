@@ -183,6 +183,16 @@ def main(argv: list[str]) -> int:
             time.sleep(warm.TRACK_POLL_S)
     finally:
         claim.release()
+    #: The Career page's snapshot, in this same idle process once the facts and the records it is
+    #: drawn from are there — the page itself reads no lap file (`core.career`). A pool whose drives
+    #: have not moved is a key compare and nothing else; a failure costs a page some speed, never
+    #: an answer, so it is never fatal to the sweep.
+    try:
+        from core import career
+
+        career.refresh(Path(pool) if pool is not None else None)
+    except Exception:
+        pass
     if not args.quiet:
         print(f"warmed {result['folders']} folder(s), {result['laps']} lap(s), "
               f"{result['reports']} page record(s), {result['ideals']} ideal(s), "

@@ -5,15 +5,18 @@ y when x is null, `if(c, x, y)`, `round`, `abs`, `min`, `max`, `format(x, '0')`,
 `and`, `or`, `not`, `+ - * /`. This module parses and evaluates exactly that and nothing else; it is
 here so that a test can ask an expression what it draws instead of asking which name it mentions.
 
-Two places where the language is not Python, and both are load-bearing in the overlays:
+Three places where the language is not Python, and all are load-bearing in the overlays:
 
 * **`null` is a value.** `null = 5` is false, `null <> 5` is true and `null >= 0` is false.
 * **`isnull` asks with one argument and defaults with two.** `isnull([X])` is true exactly while X is
   absent — that is the yes/no test the overlays use — and `isnull([X], 0)` is X, or 0 when X is
   absent. The rig's bug was a yes/no test written as `isnull([X], null)`: with two arguments it
   returns the *value*, not true or false, so a text run showed `0` or a word instead of hiding.
-* **`+` with a string joins.** `round(x, 0) + ' m'` is `"97 m"`, not a type error: NCalc turns the
-  number into words for the join, which is how every unit in these overlays is written.
+* **`+` joins only when the left side is a string.** SimHub's NCalc is not C#: `'a' + 1` is `"a1"`,
+  but `round(x, 0) + ' m'` goes to `Numbers.Add`, whose `Decimal.Parse(" m")` throws
+  `FormatException: Input string was not in a correct format.` — the exception SimHub logged for the
+  brake and corner texts. Every unit is joined after `format(...)`, so the number is already words
+  when `+` sees it.
 
 Known limits, because this is a checking tool and not SimHub: `round` is Python's, so an exact .5
 rounds to even where .NET rounds away from zero (no expression in the overlays has an exact .5);
@@ -24,6 +27,7 @@ a renderer can draw an element whose visibility flashes without pretending to kn
 from __future__ import annotations
 
 import re
+from decimal import Decimal, InvalidOperation
 
 TOKEN = re.compile(r"""
     (?P<space>\s+)
@@ -223,9 +227,20 @@ def evaluate(node, state: dict | None = None):
         return truth(evaluate(node[1], state)) or truth(evaluate(node[2], state))
     if kind == "arith":
         operator, left, right = node[1], evaluate(node[2], state), evaluate(node[3], state)
-        if operator == "+" and (isinstance(left, str) or isinstance(right, str)):
-            return words(left) + words(right)
         if operator == "+":
+            if isinstance(left, str):
+                # SimHub's NCalc: `if (left is string) String.Concat(left, right)`.
+                return left + words(right)
+            if isinstance(right, str):
+                # Otherwise `Numbers.Add`, whose `Decimal.Parse` reads a word beside `+` as a
+                # number and throws "Input string was not in a correct format." on a unit.
+                try:
+                    right = float(Decimal(right.strip()))
+                except InvalidOperation:
+                    raise FormulaError(
+                        "SimHub's NCalc reads a word on the right of `+` as a number and "
+                        f"{right!r} is not one: Input string was not in a correct format."
+                    ) from None
             return number(left) + number(right)
         if operator == "-":
             return number(left) - number(right)

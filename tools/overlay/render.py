@@ -196,6 +196,13 @@ DRIVING = {
     "SimCoachOverlay.MapGhostFinished": False,
     #: the reference lap's speed at the car's own metre, for the strip's violet line
     "SimCoachOverlay.ReferenceSpeedKmh": 241.5,
+    #: the driver's target lap time and the gap projected from the reference lap (v0.4.7)
+    "SimCoachOverlay.TargetTimeS": 448.277,
+    "SimCoachOverlay.TargetTimeText": "7:28.277",
+    "SimCoachOverlay.TargetGap": -0.412,
+    "SimCoachOverlay.TargetGapText": "-0.41",
+    "SimCoachOverlay.TargetLastGap": 0.512,
+    "SimCoachOverlay.TargetLastGapText": "+0.51",
     #: the three pedals as SimHub sends them — percentages, 0 to 100 — at the moment the corner is 95 m
     #: away: off the throttle, hard on the brake, the clutch out
     "DataCorePlugin.GameData.NewData.Throttle": 12.0,
@@ -219,7 +226,10 @@ MISSED = {"DataCorePlugin.GameData.NewData.Gear": "N",
 #: In the pit lane with the limiter on.
 LIMITER = dict(PIT_LANE, **{"DataCorePlugin.GameData.NewData.PitLimiterOn": 1})
 #: Sim Coach closed: the one line of words the overlay shows when it has news.
-CLOSED = {"SimCoachOverlay.IsLive": False, "SimCoachOverlay.Sentence": "SIM COACH CLOSED"}
+CLOSED = {"SimCoachOverlay.IsLive": False, "SimCoachOverlay.Sentence": "SIM COACH CLOSED",
+          "SimCoachOverlay.TargetTimeS": None, "SimCoachOverlay.TargetTimeText": "unknown",
+          "SimCoachOverlay.TargetGap": None, "SimCoachOverlay.TargetGapText": "unknown",
+          "SimCoachOverlay.TargetLastGap": None, "SimCoachOverlay.TargetLastGapText": "unknown"}
 
 #: The frames everything is measured and drawn in. Each one is a state the car really has: on the
 #: road, in the lane with the limiter off, in the lane with it on, at the rev limit, in neutral with

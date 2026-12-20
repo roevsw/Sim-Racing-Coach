@@ -113,19 +113,17 @@ The second screen has its own port, and it follows the page: 8787 when the page 
 
 *The page right after a start, with AMS2 closed and no drive recorded yet.*
 
-First look at the live line on the page. In a SimHub window it says `waiting for the game` while no frame has arrived; in a native window with AMS2 closed it names AMS2 and ends with `error: no-section` or `error: stale` (both explained below). Once frames arrive it reads `recording`, then the lap, the speed, the lap time and the game, car and track. Where a source has a problem, the line ends with `error: ` and the source's own short code. The full sentence that goes with the code is written by the source and shown on the second screen, on the small line under the **connected, paused, error** row; that row is off until you tick it under **What to show** on the tablet.
+First look at the live line on the page. In a native window with AMS2 closed it says `the game is not running`; in a SimHub window with nothing heard yet it says `listening on 127.0.0.1:8766 for the SimHub bridge (nothing heard yet)`. Once frames arrive it reads `recording`, then the lap, the speed, the lap time and the game, car and track. Where a source has a problem, the line ends with `error: ` and the source's own short code. The full sentence that goes with the code is written by the source and shown on the second screen, on the small line under the **connected, paused, error** row; that row is off until you tick it under **What to show** on the tablet.
 
 ### The native window: AMS2's shared memory
 
-`error: no-section` means AMS2 is not publishing the memory Sim Coach reads. The sentence behind it is:
+When AMS2's shared memory is not published, the line on the page says in plain words that the game is not running, or that AMS2's shared memory is switched off, and names the setting:
 
-`$pcars2$ is not published (winerror <code>). Start AMS2 and set Options -> System -> Shared Memory to 'Project CARS 2'.`
+`the game is not running, or AMS2's shared memory is switched off: $pcars2$ is not published (winerror <code>). Start AMS2 and set Options -> System -> Shared Memory to 'Project CARS 2'.`
 
 Do what the sentence says: start AMS2, and in its options set **Shared Memory** to **Project CARS 2**. Sim Coach keeps looking for the memory once a second, so the game is picked up without restarting the app.
 
-`error: stale` means the memory is there but no new frame has come for two seconds; the sentence is `no new frame for 2 s; is the game still running?`. The memory can stay behind as a frozen copy after the game closes (another program such as SimHub can keep it) or while the game sits in a menu, which is why the app waits two seconds before saying it. Bring the game back to the track, or start it.
-
-When the game's process has been gone long enough, the line the recorder state carries is `the game's process is gone: the window has let go of it`.
+The memory can stay behind as a frozen copy after the game closes (another program such as SimHub can keep it) or while the game sits in a menu. After two seconds with no new frame the app lets go of it and says `no new frame from AMS2 for 2 s: the game is paused in a menu, or it is not running`; when the game's process is also gone, the line the recorder state carries is `the game is not running`. Bring the game back to the track, or start it.
 
 ### The SimHub window: the bridge
 
@@ -265,6 +263,10 @@ sentence whether Sim Coach is answering, and the lines under it say what is miss
   you change it). Every Sim Coach value goes empty until a fresh answer arrives; nothing old is shown as
   if it were new.
 
+## The aerial picture under the line
+
+**Download the aerial picture for this track** (Lines tab, chapter 10) asks the Rheinland-Pfalz survey office's service once. If the button answers with a sentence instead of the picture — the service cannot be reached, the licence permits no picture for this track, or your PC is offline — the map stays the plain drawing and nothing is saved: the sentence says which, and pressing the button again tries again. The picture is kept in `.cache\satellite` in the app folder; **Remove the picture** on the picture page deletes it, and downloading again fetches a fresh copy. For a track that has no free picture, load a picture of your own on `/session/<drive>/map-picture` and mark at least three places on it and on the line.
+
 ## A drive will not open
 
 A folder inside `sessions\` is a drive only when it holds `session.json` **and** either `raw.csv.gz` or at least one lap file. History lists nothing else, and a folder that cannot be read is skipped rather than shown. So a drive that is missing from History is either not a drive by that rule, or its folder is not inside `sessions\`.
@@ -305,6 +307,23 @@ Each of the three draws its refusal on the page: `failed: …` under **Export**,
 - Deleting single laps with nothing ticked: `tick the laps to delete first`. Tick the laps first.
 - Importing a zip that is refused: every sentence begins with the file's name. The common ones are `<file>.zip: that file is not a zip (<reason>); nothing was imported`, `<file>.zip: a session called <name> is already in the sessions folder; nothing was imported and the session already there was not changed`, and `<file>.zip: the zip holds 21,000 files, more than any session (at most 20,000); nothing was imported`. A zip exported by Sim Coach from another PC is fine; a zip that is something else is not. Chapter 13 has the full list.
 
+## A problem report you can read before you send it
+
+Every page of Sim Coach on this PC has a **Problem report** link in its footer (the Backup page has one too). It opens the Problem report page, which builds one plain-text report from what Sim Coach already knows about this PC:
+
+- the versions: Sim Coach, contract, lap files, stored answers, Python, the operating system and the four packages;
+- the size of the pool: drives, drive folders, recorded and counted laps, folders that could not be read, and how many drives belong to another driver;
+- the recorder's state line, its message and its last error;
+- the start-up sweep: whether it is running, at what priority, how far a redo has got, and recent page timings;
+- the overlay feed's chosen reference and its health;
+- the newest backup in the backups folder and the last automatic clean-up run;
+- whether the second screen listener is running, on which port and scheme;
+- the recent error lines those parts of the app already keep. The app does not save its console window to a file, and the report says so instead of pretending to have a log.
+
+The page shows the whole report first. **The report holds no tokens or pairing addresses, no certificates or keys, no folder or file paths, and no user names.** Its own first lines say what it holds and why, and what is left out. If a stored error sentence did contain a path, a file name, a token or a name, the report leaves it out (shown as `[left out]`) and its last line says how many items were left out.
+
+Nothing is sent anywhere. Press **Save report** and Sim Coach writes one file, `sim-coach-problem-report.txt`, into the `problem-reports` folder inside the Sim Coach folder; the line beside the button says when it is saved. Press it again and the same one file is replaced. Send that file to whoever is helping, or do not — that choice is yours. If the page's scripts are switched off, the preview still shows the whole report: select its text and copy it. Reading the page writes no file at all, and no drive folder is changed.
+
 ## Two limits you may meet
 
 **The SimHub window has no track map.** World position is not sent for AMS2 through SimHub — `CarCoordinates` is empty for that game — so a drive recorded through the SimHub window has no line to draw and the Lines tab has nothing to show. Record the same game through the native window to get the map.
@@ -325,7 +344,7 @@ Inside `sessions\` in the folder Sim Coach was unzipped into. Chapter 15 has the
 Yes. Every page works from what was recorded, so you can open a drive with AMS2 closed.
 
 **Which version do I have?**
-The page's title line reads `Sim Coach v0.4.5`, the console prints `[Sim Coach] 0.4.5 · contract 1.9` at every start (followed by the `source:` line), and the footer of every page reads `contract 1.9 · lap files v1`.
+The page's title line reads `Sim Coach v0.4.8`, the console prints `[Sim Coach] 0.4.8 · contract 1.9` at every start (followed by the `source:` line), and the footer of every page reads `contract 1.9 · lap files v1`.
 
 **Why does the time on the page differ from the time the game showed?**
 The game's own time is kept with every lap. It becomes the lap's time — the one every page shows — only when it agrees with the app's own measurement to within 0.5 s. When it does not, the app's measurement is used and the game's number is kept beside it. Chapter 05 explains when that happens.
@@ -343,6 +362,6 @@ more.
 Press **End session** to close the drive and leave the app running, then `Ctrl+C` in the console window — or close that window — to stop the app. End the session first: a drive left open when the window closes is repaired at the next start, and a repair is a repair, not a recording.
 
 **Nothing in this chapter matches what I see.**
-Copy three things: the console window's text, the exact line the page or the second screen shows, and the name of the drive (at the end of the grey line under the track name on its History row, for example `2026-12-11_2214_ams2_monza_formula-hitech-gen1-model3`). Those three are what any answer needs. For a drive whose recording looks wrong, `check.bat` prints a report about it in its window — see chapter 14.
+Open **Problem report** in the footer, read the preview, press **Save report**, and keep the one file it writes in the `problem-reports` folder inside the Sim Coach folder. Beside it, copy the exact line the page or the second screen shows, and the name of the drive (at the end of the grey line under the track name on its History row, for example `2026-12-11_2214_ams2_monza_formula-hitech-gen1-model3`). Those are what any answer needs. For a drive whose recording looks wrong, `check.bat` prints a report about it in its window — see chapter 14.
 
 For a security problem, use the private route in `SECURITY.md` rather than a public post: **Report a vulnerability** on the repository's Security tab, or the email address given there.

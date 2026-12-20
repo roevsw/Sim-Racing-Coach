@@ -215,6 +215,7 @@ def test_the_career_counts_the_owner_s_drives_only(tmp_path) -> None:
     summary = career.career_summary(base)
     assert summary["totals"] == alone
     assert summary["other_drivers"] == [friend.name] and summary["skipped"] == []
+    career.refresh(base)                       # the page reads the kept snapshot, not the lap files
     assert "Left out: 1 drive with another driver" in career.career_body(base)
 
 

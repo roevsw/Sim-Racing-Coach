@@ -136,9 +136,12 @@ says in plain words whether Sim Coach is answering.
 One `GET` to the address on the page — `http://127.0.0.1:8765/api/overlay/state` unless the driver
 changes it — at most one at a time, **four times a second by default** (250 ms; the page's period box
 takes anything from 200 ms to 5000 ms), waiting at most 1000 ms for an answer.
-The reply is Sim Coach's own JSON table (`schema` `"simcoach.overlay/1"`): **2 073 B** on the rig's
-12 December drive with the map outline in it, and **2 613 B** with every string at its widest
-(`tests/test_overlay_pit_and_reference.py`). The 18-column speed trace was removed from the feed and
+The reply is Sim Coach's own JSON table (`schema` `"simcoach.overlay/1"`): **2 282 B** on the
+12 December drive with the map outline in it (measured on the drive's copy, with the `target` block
+and no target set), and **2 821 B** with every string at its widest
+(`tests/test_overlay_pit_and_reference.py` measures the answered blocks at 2 613 B and the `target`
+block's own sentences). With SimHub's own map outline it is longer: **3 868 B** on the rig during a
+lap of 20 December. The plugin reads up to 64 kB. The 18-column speed trace was removed from the feed and
 the plugin, so no `trace` block is sent. Anything the plugin does not recognise is ignored, and a
 name that is absent, null or unreadable is *unknown* — never a default. This is Sim Coach's contract,
 not the plugin's; the plugin reads it out of one file (`CoachValues.cs`), and the page names every
@@ -157,6 +160,9 @@ path it expected and did not find.
 | `reference` `delta_s` | s | this lap against the reference lap: ahead is negative |
 | `reference` `label`, `reference` `lap`, `reference` `time_s` | —, —, s | what the reference is, and its time |
 | `reference` `speed_here_kmh` | km/h | the reference lap's speed at the car's own metre: the strip's reference line |
+| `target` `time_s` | s | the driver's target lap time for this car, track and layout; null when none is set or it is switched off |
+| `target` `gap_s` | s | the gap to the target projected from the reference lap: ahead is negative |
+| `target` `last_gap_s` | s | the last completed valid lap against the target: under is negative |
 | `corner` `name`, `corner` `direction` | — | the corner being approached or driven |
 | `corner` `phase` | — | `approach` or `corner` |
 | `corner` `to_entry_m`, `corner` `to_exit_m` | m | distance to its entry and to its exit; negative inside |
@@ -222,6 +228,12 @@ speed element can use SimHub's own speed next to `[SimCoachOverlay.CornerEntryKm
 | `ReferenceLabel`, `ReferenceLap` | text, number | what the reference is, and which lap |
 | `ReferenceTimeText` | text | the reference's time, as `7:28.277` |
 | `ReferenceSpeedKmh` | number (km/h) | the reference lap's speed at the car's own metre, for the strip's reference line; empty without a reference lap |
+| `TargetTimeS` | number (s) | the driver's target lap time for this car, track and layout; empty when none is set or it is switched off |
+| `TargetTimeText` | text | the target as `7:28.277`, or `unknown` |
+| `TargetGap` | number (s) | the gap to the target projected from the reference lap: ahead is negative; empty before a lap starts, with no reference lap, or with the target switched off |
+| `TargetGapText` | text | the projected gap as `-0.34` ahead or `+0.34` behind, or `unknown` |
+| `TargetLastGap` | number (s) | the last completed valid lap against the target: under is negative; empty until a lap is finished |
+| `TargetLastGapText` | text | the last lap's gap to the target as `-0.34` under or `+0.34` over, or `unknown` |
 | `HasCorner` | yes/no | a corner is known, so the card can be hidden when it is not |
 | `CornerName`, `CornerDirection`, `CornerPhase` | text | `Kallenhard 1`, `left`, `approach` |
 | `CornerToEntryM`, `CornerToExitM` | number (m) | metres to the corner's entry and exit; negative inside |
@@ -247,7 +259,7 @@ corner and is safe to *display*; it is not the warning.
 
 | File | What it is |
 | --- | --- |
-| `Sim Coach overlay.djson` | the corner card: speed, gear, the corner, the gap, the brake, the pit lane: 305 × 335 |
+| `Sim Coach overlay.djson` | the corner card: speed, gear, the corner, the gap, the target, the brake, the pit lane: 305 × 369 |
 | `Sim Coach overlay-2.djson` | the strip: three pedal bars and five lines: 640 × 64 |
 | `Sim Coach map.djson` | the map that follows the track, with the car and the ghost: 200 × 200 |
 | `<name>.djson.metadata` | the title, description, category, size and preview index SimHub lists it under |

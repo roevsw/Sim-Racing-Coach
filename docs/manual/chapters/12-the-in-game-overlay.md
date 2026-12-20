@@ -107,7 +107,7 @@ list. In Dash Studio they are listed under the category **Sim Coach** by these t
 
 | Title in Dash Studio | Size | What it is |
 | --- | --- | --- |
-| **Sim Coach overlay** | 305 × 335 | the corner card: speed, gear, the corner, the gap, the brake, the pit lane |
+| **Sim Coach overlay** | 305 × 369 | the corner card: speed, gear, the corner, the gap, the target, the brake, the pit lane |
 | **Sim Coach overlay (strip)** | 640 × 64 | pedals and speed as continuous lines |
 | **Sim Coach map** | 200 × 200 | the track you are on, with the shift-light dots, your car and the ghost |
 
@@ -151,8 +151,11 @@ From the top:
   direction comes from the stored names.
 * **The distance to the corner's entry** in metres — and, once you are inside it, the distance to its
   exit — with the reference lap's speed at the entry on the right.
-* **VS BEST and the gap** to the reference lap at this metre: `-0.34` ahead, `+0.34` behind. The line
+* **VS BEST and the gap** (**VS FRIEND** when the reference is a friend's lap) to the reference lap at this metre: `-0.34` ahead, `+0.34` behind. The line
   under it grows with the gap.
+* **VS TARGET and the gap** to your target lap time, projected from the reference lap at this metre:
+  `VS TARGET 7:28.277` on the left and `-0.34` ahead or `+0.34` behind on the right. Both are hidden
+  while no target is set for this car, track and layout, or while the target is switched off.
 * **BRAKE and the metres to the reference lap's braking point** for the corner ahead, in amber. In the
   last 150 m the amber bar under it fills as you close in.
 * **The pit line**: `PIT LANE` or `PIT BOX`, with `LIMITER ON` in amber, **flashing** while the limiter
@@ -218,17 +221,48 @@ lap**. You choose it on Sim Coach's own page, the page at `http://127.0.0.1:8765
 * **compare with**:
   * `this drive's best valid lap` — the default;
   * `my previous valid lap` — the lap you just finished, so the gap is about this lap against the last;
-  * `my best lap ever on this car and track` — your all-time best, usually from an earlier drive.
+  * `my best lap ever on this car and track` — your all-time best, usually from an earlier drive;
+  * `a friend's lap, chosen on a drive's Graphs or Lines tab` — a whole valid timed lap of another
+    driver's drive, chosen per car, track and layout on that drive's Graphs or Lines tab (chapter
+    07). The gap, the braking points, the violet line and the ghost are then measured against the
+    friend's lap; until one is chosen for this car and track, the overlay says so in a sentence
+    rather than showing a gap.
 * **let the reference be the quickest complete lap even when the game called it invalid** — off by
   default. A lap the game invalidated was cut, crashed or left the track, so its braking points and its
   ghost may follow a line you should not; turn this on only when you want it anyway.
 
 Press **Save**. The overlay follows the choice on its next refresh. The choice is kept in
-`overlay-settings.json` in the app's folder and holds for both windows.
+`overlay-settings.json` in the app's folder and holds for both windows; the friend's lap itself is
+kept beside it in `friend-reference.json` and is never written into a drive.
 
 Until a lap that can be the reference exists — on the first lap of a drive, for example — the gap, the
 braking points, the violet line and the ghost stay empty. The page in SimHub then lists them under
 `Sim Coach has no value yet for:`.
+
+## The target lap time on the overlay
+
+The **target lap time** is the lap time you are chasing, set on Sim Coach's own page at the bottom
+under **Target lap time** (chapter 11): one time per car, track and layout, kept in
+`target-times.json` in the app's folder. It can be switched off there without losing the number.
+
+The overlay's gap to the target is projected from the **reference lap** — the same lap the
+**VS BEST** gap is measured against: your lap clock now, plus the reference lap's time from this
+metre to the line, minus the target. It is therefore the lap you will finish at if the rest of the
+lap matches the reference, not a live measurement of your own pace. Before a lap starts, on the
+first lap of a drive (it can be an out-lap, whose clock does not count from the line), between the finish and
+the start, or with no reference lap, the gap is empty and Sim Coach says why in its
+`target.note`.
+
+With the target line the corner card is 305 × 369 pixels; it was 305 × 335 before version 0.4.8. If
+another overlay stands right under it, move that one down by 34 pixels in SimHub's overlay layout.
+
+The plugin publishes the target and the gap for an overlay of your own:
+
+| Name | Type | Shows |
+| --- | --- | --- |
+| `TargetTimeS`, `TargetTimeText` | number (s), text | your target for this car, track and layout, as `7:28.277`; empty when none is set or it is switched off |
+| `TargetGap`, `TargetGapText` | number (s), text | the projected gap to the target, ahead negative, as `-0.34` ahead or `+0.34` behind |
+| `TargetLastGap`, `TargetLastGapText` | number (s), text | the last completed valid lap against the target, under negative |
 
 ## The map on Sim Coach's own page
 

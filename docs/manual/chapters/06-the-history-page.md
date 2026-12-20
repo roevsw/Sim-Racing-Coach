@@ -36,7 +36,7 @@ You see that sentence on a fresh installation, and you see it when every drive o
 
 ## What every page of Sim Coach carries
 
-The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.4.5`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
+The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.4.8`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
 
 The body of History starts with the `Import session…` button, which the front page carries as well. What `Hide invalid` does on this page, and what `Import session…` does, are described below.
 
@@ -186,7 +186,17 @@ Every drive's block has the same field with a **Save name** button, so you can n
 
 ## Career
 
-The `Career` link at the foot of the front page and of History opens a page about all your driving: the distance, time, laps and days, a calendar of the year with the driven days shaded, and your top tracks and cars with the best lap on each. It counts whole, valid, timed laps only, and a drive recorded twice counts once. Drives with another driver's name are left out, and the page says how many.
+The `Career` link at the foot of the front page and of History opens a page about all your driving: the distance, time, laps and days, three pictures drawn from your own counted laps, a calendar of the year, and your top tracks and cars with the best lap on each. It counts whole, valid, timed laps only, and a drive recorded twice counts once. Drives with another driver's name are left out, and the page says how many.
+
+**The collection** draws every counted lap of the chosen track as a small drawing of the line the car drove, in the order driven. The stronger the ink, the quicker the lap; the one accent-coloured outline is your best. Click a drawing to open that lap. With more than 160 laps of one track the grid is drawn smaller so they all fit; each one is still a drawing of that lap and a link to it. A lap whose recording has no positions (a SimHub window with no native recording beside it) keeps its place and is left empty, and the page says how many.
+
+**The mountain** draws your best counted lap as a landscape: the height of the road along the lap, shaded by the speed recorded there, with the track's corner names where the corner-name table is anchored to the layout. The height comes from the native recording; when the best lap has no height the picture is a sentence, not a made-up shape.
+
+**The staircase** shows every time you beat your own record over your counted laps of the track as a step down, with the date of the drive and how much quicker that lap was.
+
+The year strip marks every driven day of the year; the driven months are drawn below it in full, so a year with driving in two months does not leave ten empty grids on the page. Choose a track with the links above the collection when you have counted laps on more than one.
+
+**Preparing, saving and printing.** The page is drawn from a small snapshot kept in `.cache\career\` under the state root (chapter 15), keyed on the drives on disk and their names: nothing is read from a lap file while the page is drawn. The first visit after a change says the page is being prepared and the snapshot is built in a background process (a few seconds on a large pool); every visit after that reads the one file. While a drive is being recorded nothing is worked out: the page shows the last snapshot and says when it was made, and newer drives are added when the drive has ended. **Save picture** writes one drawing as an SVG file in the colour mode you are using; **Print** prints the page on paper. The three colour modes, the motion switch and the 375-pixel phone width work as on every other page.
 
 ## When the page takes a while
 

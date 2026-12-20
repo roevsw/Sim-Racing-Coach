@@ -81,6 +81,8 @@ ELEMENTS: tuple[tuple[str, str, str], ...] = (
     ("light", "recording light", "not recording"),
     ("lap", "current lap", "—"),
     ("delta", "delta to the ideal", "—"),
+    ("target", "target lap", "—"),
+    ("targetgap", "gap to target", "—"),
     ("sector", "the sector being driven", "—"),
     ("last", "last lap", "—"),
     ("best", "best lap of this drive", "—"),
@@ -101,7 +103,10 @@ ELEMENTS: tuple[tuple[str, str, str], ...] = (
 #: read — and the rig's step 5 asks the driver to read "wake lock" off the tablet. (v0.3.31 printed a
 #: different sentence either way, and that sentence was wrong; the driver called it *"just taking
 #: useful space"*.)
-DEFAULT_SHOWN = ("light", "lap", "delta", "sector", "last", "best", "screen")
+#: `target` and `targetgap` (the target lap time and the gap to it) ship on as well: the target is
+#: set on the app's own page and this page is where the driver looks for it. Without a target they
+#: say so in one sentence, and the checkbox under **What to show** hides them like any other box.
+DEFAULT_SHOWN = ("light", "lap", "delta", "target", "targetgap", "sector", "last", "best", "screen")
 
 #: The key the choice is remembered under. One key for the whole app: one display, one answer.
 STORAGE_KEY = "simcoach.live.hidden"
@@ -193,8 +198,8 @@ def _css() -> str:
           letter-spacing: .06em; }
  .value { font-variant-numeric: tabular-nums; font-size: 1.55em; letter-spacing: -.01em; }
  .big { font-size: 2.1em; }
- section.el#el-delta .value.ahead { color: var(--good); }
- section.el#el-delta .value.behind { color: var(--bad); }
+ section.el#el-delta .value.ahead, section.el#el-targetgap .value.ahead { color: var(--good); }
+ section.el#el-delta .value.behind, section.el#el-targetgap .value.behind { color: var(--bad); }
  .lamp { width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--off);
          border: 2px solid var(--line); display: inline-block; flex: none; }
  .lamp.on { background: var(--bad); border-color: var(--bad); }
@@ -225,7 +230,7 @@ def _element(key: str, label: str, empty: str) -> str:
     if key == "light":
         inner = ('<span class="lamp" id="lamp"></span>'
                  f'<span class="value" id="v-light">{html.escape(empty)}</span>')
-    elif key in ("lap", "delta"):
+    elif key in ("lap", "delta", "targetgap"):
         inner = (f'<span class="label">{html.escape(label)}</span>'
                  f'<span class="value big" id="v-{key}">{html.escape(empty)}</span>'
                  f'<span class="note" id="n-{key}"></span>')
@@ -348,6 +353,20 @@ function paint(s) {{
                                                 : (value > 0.05 ? ' behind' : '')));
   }}
   put('n-delta', s.delta_note || '');
+  // the target lap time: the time, the last lap's own gap under it, and the gap projected from the
+  // ideal lap as the big number; an unknown gap says why under it instead of a zero
+  const target = s.target || {{}};
+  const targetTime = (target.time_s == null) ? null : Number(target.time_s);
+  put('v-target', targetTime == null ? '—' : clock(targetTime));
+  put('n-target', targetTime == null ? (target.note || '') : (target.last_gap_note || ''));
+  const targetGap = document.getElementById('v-targetgap');
+  if (targetGap) {{
+    const value = (target.gap_s == null) ? null : Number(target.gap_s);
+    targetGap.textContent = value == null ? '—' : signed(value);
+    targetGap.className = 'value big' + (value == null ? '' : (value < -0.05 ? ' ahead'
+                                                     : (value > 0.05 ? ' behind' : '')));
+  }}
+  put('n-targetgap', targetTime == null ? '' : (target.gap_note || ''));
   if (lap.sector != null) {{
     put('v-sector', 'sector ' + lap.sector + ' of ' + lap.sectors);
     put('n-sector', (lap.from_m / 1000).toFixed(2) + '–' + (lap.to_m / 1000).toFixed(2) + ' km');
@@ -366,10 +385,13 @@ function paint(s) {{
   put('n-speed', '');
   put('v-where', [s.game, s.track, s.car].filter(Boolean).join(' · ') || '—');
   put('n-where', s.layout || '');
-  put('v-state', s.error ? ('error: ' + s.error)
-                         : (s.paused ? 'paused' : (s.connected ? 'on track'
-                                                               : 'waiting for the game')));
-  put('n-state', s.message || '');
+  const stateWord = (s.game_running === false) ? 'the game is not running'
+                  : s.quiet_menu ? 'paused in a menu'
+                  : (s.error ? ('error: ' + s.error)
+                    : (s.connected ? (s.paused ? 'paused' : 'on track')
+                      : 'waiting for the game'));
+  put('v-state', stateWord);
+  put('n-state', s.game_running === false ? '' : (s.message || ''));
 }}
 async function poll() {{
   try {{

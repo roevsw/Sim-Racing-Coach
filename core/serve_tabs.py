@@ -85,6 +85,8 @@ def lap_name(entry: dict) -> str:
     15:47 drive is a lap the driver deleted, so the page described a lap that is not in the drive.
     The `pb: true` flag is the entry saying what it is; a plain lap is still `lap 3`.
     """
+    if (entry or {}).get("friend"):
+        return str(entry.get("name") or "a friend's lap")
     if (entry or {}).get("pb"):
         return _pb_name(entry)
     return f"lap {(entry or {}).get('number')}"
@@ -580,7 +582,7 @@ def _script(payload: dict[str, Any]) -> str:
     the zoom's own attributes put back on its last frame, so what the driver reads when it ends is the
     drawing this tab has always made, and no later drawing (a zoom, a hidden lap) is animated.
     """
-    data = json.dumps(payload, separators=(",", ":"), allow_nan=False)
+    data = _in_script(payload, allow_nan=False)
     return (_interaction_js() + _cursor_js() + _GRAPH_JS
             .replace("__DATA__", data)
             .replace("__COLOURS__", json.dumps(list(COLOURS))))
@@ -624,7 +626,15 @@ function visible(d) { return d >= state.from - 1e-6 && d <= state.to + 1e-6; }
 // drive — it keeps the number of its own drive (G33) and printing that number named a lap of *this*
 // drive (the 15:47 drive's lap 4 is deleted). `serve_tabs.lap_name` writes the entry's `name`
 // ("PB 7:21.171"); a plain lap is still `lap 4`.
-function lapName(lap) { return lap.pb ? (lap.name || 'PB') : 'lap ' + lap.number; }
+function lapHtml(lap) { return String(lapName(lap)).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                                     .replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function lapName(lap) { return lap.friend ? (lap.name || "a friend's lap") :
+  (lap.pb ? (lap.name || 'PB') : 'lap ' + lap.number); }
+// G35c: a flagged lap of another drive carries its own `key` and keeps the number of its own
+// drive; it is never this drive's reference, even when the two numbers are equal.
+function isReferenceLap(lap) {
+  return !lap.pb && !lap.friend && !DATA.reference_foreign && lap.number === DATA.reference;
+}
 // G38: a real neutral is a place on the lap, not a pixel — the mark's datum is the distance the
 // recording says the car was out of gear at, so it lands on the same metre at every zoom.
 function neutralMarks(lap) {
@@ -950,14 +960,14 @@ function drawCursor(fraction) {
     const bits = [];
     // G35c: the reference's delta is zero by definition (it is measured against itself); a PB that
     // happens to carry the reference's number is another lap and its delta is real.
-    const isReference = !lap.pb && lap.number === DATA.reference;
+    const isReference = isReferenceLap(lap);
     if (delta !== null && delta !== undefined && isFinite(delta) && !isReference) {
       bits.push((delta >= 0 ? '+' : '') + delta.toFixed(2) + ' s');
     }
     if (speed !== null && speed !== undefined && isFinite(speed)) bits.push(Math.round(speed) + ' km/h');
-    const star = (!lap.pb && lap.number === DATA.best) ? ' ★' : '';
+    const star = (!lap.pb && !lap.friend && lap.number === DATA.best) ? ' ★' : '';
     parts.push(`<span style="color:${COLOURS[DATA.laps.indexOf(lap) % COLOURS.length]}">` +
-               `${lapName(lap)}${star}</span> ${bits.join(' · ')}`);
+               `${lapHtml(lap)}${star}</span> ${bits.join(' · ')}`);
   }
   readout.innerHTML = parts.join(' &nbsp;·&nbsp; ');
 }
@@ -1005,7 +1015,7 @@ function showTooltip(clientX, clientY, distance) {
   const tip = document.getElementById('tooltip');
   const host = document.getElementById('bothost');
   if (!tip || !host) return;
-  const rows = DATA.laps.filter((lap) => !state.hidden.has(lap.number)).map((lap) => {
+  const rows = DATA.laps.filter((lap) => !state.hidden.has(lap.key || lap.number)).map((lap) => {
     const bits = [];
     const speed = lapValueAt(lap, distance, 'speed_kmh');
     const brake = lapValueAt(lap, distance, 'brake');
@@ -1015,7 +1025,7 @@ function showTooltip(clientX, clientY, distance) {
     const index = nearestIndex(lap.distance_m, distance);
     const delta = index >= 0 ? (lap.delta_s || [])[index] : null;
     // G35c: a PB carrying the reference's number is not the reference — its delta is a measurement.
-    const isReference = !lap.pb && lap.number === DATA.reference;
+    const isReference = isReferenceLap(lap);
     if (delta !== null && delta !== undefined && isFinite(delta) && !isReference) {
       bits.push((delta >= 0 ? '+' : '') + delta.toFixed(2) + ' s');
     }
@@ -1027,9 +1037,9 @@ function showTooltip(clientX, clientY, distance) {
     const neutral = neutralAt(lap, distance);
     if (neutral && neutral.label) bits.push(neutral.label);
     if (rpm !== null) bits.push(Math.round(rpm) + ' rpm');
-    const star = (!lap.pb && lap.number === DATA.best) ? ' ★' : '';
+    const star = (!lap.pb && !lap.friend && lap.number === DATA.best) ? ' ★' : '';
     return '<div><span style="color:' + COLOURS[DATA.laps.indexOf(lap) % COLOURS.length] + '">' +
-           lapName(lap) + star + '</span> ' + bits.join(' · ') + '</div>';
+           lapHtml(lap) + star + '</span> ' + bits.join(' · ') + '</div>';
   });
   const rect = host.getBoundingClientRect();
   tip.innerHTML = '<div class="muted">' + Math.round(distance) + ' m</div>' + rows.join('');
@@ -1318,10 +1328,63 @@ def _has_corners(report: dict, number: int | None) -> bool:
     return bool((entry or {}).get("corners"))
 
 
+def _in_script(value: Any, *, allow_nan: bool = True) -> str:
+    """A value as JSON that can stand inside a `<script>`: a name in it can never end the script.
+
+    A driver name is free text, and an imported drive brings its own; `</script>` in one would close
+    the page's script and the rest would be read as the page.
+    """
+    return (json.dumps(value, separators=(",", ":"), allow_nan=allow_nan)
+            .replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
+
+
+def friend_reference_control(*, candidates: list[dict], current: Any, note: str,
+                             session_id: str, next_url: str) -> str:
+    """The control that chooses a friend's lap as the reference for this car and track.
+
+    A plain form, no script: it posts the chosen drive and lap to `POST /api/friend-reference`,
+    which saves the choice in the app's state root and sends the browser back to the tab it came
+    from. The empty choice is the drive's own reference lap — the way to switch the friend's lap
+    off. The sentence under the form says what is in use, or why the stored choice could not be
+    used, and what does not change (the owner's own best, ideal lap, progress and clean-up).
+    """
+    stored = ""
+    if current is not None:
+        stored = f"{getattr(current, 'folder', '')}|{int(getattr(current, 'lap', 0) or 0)}"
+    options = ["<option value=''>my own best lap of this drive (off)</option>"]
+    found = False
+    for item in candidates or []:
+        value = str(item.get("value") or "")
+        selected = " selected" if value and value == stored else ""
+        if selected:
+            found = True
+        options.append(f"<option value='{_esc(value)}'{selected}>{_esc(item.get('label') or value)}"
+                       "</option>")
+    if current is not None and not found:
+        folder = getattr(current, "folder", "") or "the chosen drive"
+        options.append(
+            f"<option value='{_esc(stored)}' selected>{_esc(str(folder))} · lap "
+            f"{int(getattr(current, 'lap', 0) or 0)} (not available)</option>")
+    said = f"<p class='muted friendnote'>{_esc(note)}</p>" if note else ""
+    return (
+        "<form method='post' action='/api/friend-reference' class='friendref'>"
+        f"<input type='hidden' name='session' value='{_esc(session_id)}'>"
+        f"<input type='hidden' name='next' value='{_esc(next_url)}'>"
+        "<label>reference lap for the graphs and the lines: "
+        f"<select name='choice'>{''.join(options)}</select></label> "
+        "<button type='submit'>Use this lap</button>"
+        "<span class='muted'> A friend's lap is only the reference: your own best lap, ideal lap, "
+        "progress and clean-up do not change. The overlay uses it once you choose <b>a friend's "
+        "lap</b> under <a href='/'>Overlay: which lap the gap is measured against</a>.</span>"
+        "</form>" + said
+    )
+
+
 def graphs_body(report: dict, series: dict, chosen: list[int], session_id: str,
                 lap: int | None, sections: list[dict], outline: dict | None = None,
                 hide_invalid: bool = False, *, pb: Any = None, with_pb: bool = False,
-                folder: Path | None = None) -> str:
+                folder: Path | None = None, friend: Any = None,
+                friend_control: str = "", friend_note: str = "") -> str:
     """The Graphs tab: the distance charts, the corner waterfall, one corner across laps."""
     laps = report.get("laps") or []
     to_m = float(series.get("track_length_m") or 0.0) or 1.0
@@ -1366,6 +1429,8 @@ def graphs_body(report: dict, series: dict, chosen: list[int], session_id: str,
         "from_m": 0.0,
         "to_m": to_m,
         "reference": series.get("reference"),
+        "reference_foreign": bool(series.get("reference_foreign")),
+        "reference_name": series.get("reference_name"),
         #: G25: the lap the ★ goes on — the reference only while it is a valid timed lap
         "best": report.get("best_lap"),
         "laps": series.get("laps") or [],
@@ -1381,7 +1446,12 @@ def graphs_body(report: dict, series: dict, chosen: list[int], session_id: str,
     # its own" with the all-time best ticked right above it. With the PB on the page the breakdown is
     # measured against it, exactly as the Report's `vs all-time best` switch measures the corners;
     # without a PB every word of the sentence is unchanged.
-    water = _waterfall_against_pb(report, pb, folder, water_lap) if show_pb else None
+    if friend is not None and folder is not None and water_lap is not None:
+        from core import friend_reference
+
+        water = friend_reference.time_went(report, friend, folder, water_lap)
+    else:
+        water = _waterfall_against_pb(report, pb, folder, water_lap) if show_pb else None
     if not (series.get("laps") or []):
         return ("<div class='tabbody'>"
                 "<p class='muted'>No completed lap to draw yet — this session has no lap that both "
@@ -1391,6 +1461,7 @@ def graphs_body(report: dict, series: dict, chosen: list[int], session_id: str,
         "<div class='tabbody'>"
         + lap_checkboxes(laps, chosen, session_id, "graphs", lap, hide_invalid,
                          best=report.get("best_lap"), pb=pb, with_pb=show_pb, folder=folder)
+        + friend_control + friend_note
         + lap_legend(series.get("laps") or [], report)
         + "<div id='bothost'><div class='zoombar'><span class='muted'>zoom</span> "
         + "<button id='zoomout' title='zoom out'>&minus;</button>"
@@ -1596,11 +1667,15 @@ def _waterfall(report: dict, lap: int | None, water: dict | None = None) -> str:
     # the Report's own sentence beside the number.
     yardstick = ""
     if against:
-        said = f" — measured against the all-time best {_esc(against['name'])}"
-        if lap is not None and against.get("reference_lap") is not None \
-                and int(against["reference_lap"]) == int(lap):
-            said += (", because this drive's own best is this very lap and so has no losses of its "
-                     "own")
+        kind = str(against.get("kind_name") or "")
+        if kind:
+            said = f" — measured against {_esc(kind)} ({_esc(against['name'])})"
+        else:
+            said = f" — measured against the all-time best {_esc(against['name'])}"
+            if (lap is not None and against.get("reference_lap") is not None
+                    and int(against["reference_lap"]) == int(lap)):
+                said += (", because this drive's own best is this very lap and so has no losses "
+                         "of its own")
         if against.get("caveat"):
             said += f" (this lap's own gap is withheld: {_esc(against['caveat'])})"
         if against.get("conditions"):
@@ -1934,7 +2009,7 @@ def _gain_panel(report: dict, gain: dict, chosen: list[int], corners: list[dict]
             + "<svg id='gainmap' viewBox='0 0 980 520' class='trackmap' "
               "preserveAspectRatio='xMidYMid meet'></svg>"
             + "<div id='gaininfo' class='muted'>&nbsp;</div>"
-            + "<script>const GAIN = " + json.dumps(payload, separators=(",", ":")) + ";</script>"
+            + "<script>const GAIN = " + _in_script(payload) + ";</script>"
             + "<script>" + _gain_script() + "</script>"
             + "</div>")
 
@@ -2601,7 +2676,9 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
                      lap: int | None, focus: dict | None, corners: list[dict] | None = None,
                      hide_invalid: bool = False, gain: dict | None = None,
                      replay: dict | None = None, *, pb: Any = None, with_pb: bool = False,
-                     folder: Path | None = None, with_ideal: bool = False) -> tuple[str, Any]:
+                     folder: Path | None = None, with_ideal: bool = False,
+                     friend: Any = None, friend_control: str = "",
+                     friend_note: str = "") -> tuple[str, Any]:
     """The Lines tab: the 2D top view, opening on the corner that lost the most (G2 graph 15).
 
     `gain` is graph 6 (`analysis.charts.gain_map`): the same tab carries the second track view, the
@@ -2645,13 +2722,16 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
     # below — so `?withpb=1` on it adds nothing (`_pb_own_drive` is the tick box's own rule).
     show_pb = bool(with_pb) and pb is not None and folder is not None \
         and not _pb_own_drive(pb, folder, report.get("laps") or [])
-    if show_pb:
+    if show_pb and friend is None:
         # G40 (b), rig 2026-12-04: the 15:47 drive keeps one lap — lap 3, the invalid one — so the
         # coloured map had nothing of this drive to compare with and measured that lap against
         # itself ("Time gained and lost — lap 3 against lap 3"). With the PB ticked, the lap the
         # driver compares with is the PB: the map is measured against it and says so by name.
+        # A friend's lap chosen as the reference is the driver's explicit yardstick: it wins.
         gain = _gain_against_pb(folder, chosen, gain, pb)
-    if not laps or not any(any(v is not None for v in entry.get("x_m") or []) for entry in laps):
+    own_laps = [entry for entry in laps if not entry.get("friend")]
+    if not own_laps or not any(any(v is not None for v in entry.get("x_m") or [])
+                               for entry in own_laps):
         pb_note = "" if pb is None else _pb_line_note(pb, folder)
         # G44: there are no tick boxes on this page at all, so the ideal lap's own answer is printed
         # whether or not `?withideal=1` is set — the same way G35e's PB sentence is. G50 adds this
@@ -2661,6 +2741,7 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
                       if (ideal_reason or ideal_missing) else "")
         return ("<p class='muted'>No x/z positions in this session, so there is no line to draw. "
                 "AMS2 records them through the native source, not through SimHub.</p>"
+                + friend_control + friend_note
                 + pb_note
                 + ideal_note
                 + "<p class='muted'>There is nothing to replay either: the ghost replay drives "
@@ -2669,7 +2750,9 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
                 + _gain_panel(report, gain, chosen, corners, strip=True), _no_tail)
     view = _view_box(laps, focus)
     for entry in laps:
-        entry["marks"] = _line_marks(report, entry.get("number"))
+        # a friend's line is another drive's lap: this drive's corner marks would name the wrong
+        # places on it, exactly like the all-time best's line below
+        entry["marks"] = [] if entry.get("friend") else _line_marks(report, entry.get("number"))
     if show_pb:
         # G33 (h): the all-time best's line, and its ghost dot in the replay. It is joined **after**
         # this drive's marks: the braking/turn-in/apex texts are this drive's analysis of its own
@@ -2727,6 +2810,11 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
             return "<script>" + _ideal_fetch_js(session_id) + "</script>"
         return ideal_second_half(geometry, ideal_lap, folder, ideal_folders)
     _name_pb_entries(geometry)
+    # the aerial picture under the line, when this track has one in the cache (never a download
+    # here: `picture_state` reads the small record and opens the picture file, nothing else)
+    from core import satellite
+    picture_state = satellite.picture_state(report.get("game"), report.get("track"),
+                                            report.get("layout"))
     focus_payload = None
     if focus and focus.get("entry_m") is not None and focus.get("exit_m") is not None:
         focus_payload = {"label": focus.get("label"), "lost": focus.get("lost") or 0.0,
@@ -2734,8 +2822,14 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
                          "to_m": float(focus["exit_m"]) + 150.0}
     payload = {"laps": laps, "view": view, "colours": list(COLOURS), "focus": focus_payload,
                "reference": geometry.get("reference"),
+               "reference_foreign": bool(geometry.get("reference_foreign")),
+               "reference_key": geometry.get("reference_key"),
+               "reference_name": geometry.get("reference_name"),
                #: G25: the lap the ★ goes on — the reference only while it is a valid timed lap
-               "best": report.get("best_lap")}
+               "best": report.get("best_lap"),
+               #: the picture under the line: its URL, pixel size, pixel-to-game matrix and the
+               #: source's attribution, or None when this track has no placed picture
+               "picture": satellite.payload(session_id, picture_state)}
     replay_bar, replay_payload = _replay_panel(geometry, replay, report.get("best_lap"),
                                                answers=(report.get("laps") or [])
                                                        + (report.get("missing") or []),
@@ -2771,6 +2865,7 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
                          pb=pb, with_pb=show_pb, folder=folder,
                          ideal=ideal_lap if ideal_open else None, with_ideal=show_ideal,
                          best=report.get("best_lap"))
+        + friend_control + friend_note
         + lap_legend(legend_laps, report)
         + ideal_note
         + header
@@ -2784,17 +2879,19 @@ def lines_body_parts(report: dict, geometry: dict, chosen: list[int], session_id
         + "<div class='zoombar'><span class='muted'>corner</span> "
         + _fold(whole_lap, buttons, "corner") + "</div>"
         + replay_bar
+        + satellite.panel_html(session_id, picture_state, lap=report.get("reference_lap"))
         + "<style>" + _LINES_HOVER_CSS + "</style>"
         + "<div class='linemapwrap'>"
           "<svg id='lineview' viewBox='0 0 980 520' class='trackmap' "
           "preserveAspectRatio='xMidYMid meet'></svg>"
           "<div id='lineinfo' class='linehover'>&nbsp;</div>"
           "</div>"
-        + "<script>const LINES = " + json.dumps(payload, separators=(",", ":")) + ";</script>"
+        + "<script>const LINES = " + _in_script(payload) + ";</script>"
         + "<script>" + _interaction_js() + "</script>"
         + "<script>" + _cursor_js() + "</script>"
         + "<script>" + _lines_script() + "</script>"
-        + "<script>const REPLAY = " + json.dumps(replay_payload, separators=(",", ":")) + ";</script>"
+        + "<script>" + satellite.controls_js() + "</script>"
+        + "<script>const REPLAY = " + _in_script(replay_payload) + ";</script>"
         + "<script>" + _replay_script() + "</script>"
         + _gain_panel(report, gain, chosen, corners)
         + "</div>",
@@ -2856,8 +2953,8 @@ def _ideal_push_js(entry: dict | None, numbers: str = "") -> str:
                 "  var waiting = document.getElementById('idealwait');\n"
                 "  if (waiting) waiting.textContent = '';\n"
                 "})();")
-    payload = json.dumps(entry, separators=(",", ":")).replace("</", "<\\/")
-    text = json.dumps(str(numbers or ""))
+    payload = _in_script(entry)
+    text = _in_script(str(numbers or ""))
     return ("(function () {\n"
             "  if (typeof LINES === 'undefined' || !LINES || !LINES.laps) return;\n"
             "  LINES.laps.push(" + payload + ");\n"
@@ -2934,7 +3031,10 @@ def lap_legend(laps: list[dict], report: dict) -> str:
         is_pb = bool(lap.get("pb"))
         # G44: the ideal lap is no lap of any drive — its own entry carries its own time and label
         is_ideal = bool(lap.get("ideal"))
-        entry = lap if (is_pb or is_ideal) else (entries.get(number) or {})
+        # a friend's lap the driver chose as the reference: another drive's lap, with its own name
+        is_friend = bool(lap.get("friend"))
+        flagged = is_pb or is_ideal or is_friend
+        entry = lap if flagged else (entries.get(number) or {})
         colour = str(lap.get("colour") or COLOURS[index % len(COLOURS)])
         # G25: the ★ is the lap to chase, and only a valid timed lap is one — never the reference
         # just because it is the only lap the session has (`best_lap_number`)
@@ -2943,11 +3043,11 @@ def lap_legend(laps: list[dict], report: dict) -> str:
         # (`serve._MOTION_CSS`), so `calm`, `off` and reduced motion stay the switch's business and
         # nothing here has to know about them. The text around it is unchanged: `lap 3 ★`.
         star = (" <span class='glint'>★</span>"
-                if not is_pb and not is_ideal and number == report.get("best_lap") else "")
+                if not flagged and number == report.get("best_lap") else "")
         time_s = entry.get("time_s")
         # a series entry's `delta_s` is the *trace* (a list), not the lap's gap: the PB entry states
         # its own time and nothing else, and its gap is the trace the chart draws
-        delta = None if (is_pb or is_ideal) else entry.get("delta_s")
+        delta = None if flagged else entry.get("delta_s")
         if is_ideal:
             # G44: `ideal 1:42.013` — the driver's own words for this entry, and the same clock the
             # Report's sentence prints (`ideal.time_s`, the very object and not a second derivation)
@@ -2962,19 +3062,20 @@ def lap_legend(laps: list[dict], report: dict) -> str:
         # for an invalid lap its validity sentence (an invalid lap is drawn, never hidden), and for a
         # valid lap the analysis believes hit something, that impact, in words that cannot be read as
         # "this lap was thrown away". A normal flying lap adds nothing.
-        state = None if (is_pb or is_ideal) else _lap_state(entry)
+        state = None if flagged else _lap_state(entry)
         if state:
             bits.append(state)
         # Where the lap's rows say something else, the sentence is in the tooltip: the chip is too
         # small to carry it, but the driver must not be left subtracting two numbers that do not
         # subtract (11:34 lap 2: 511.360 s, +12.373 s).
         why = entry.get("time_note")
-        if is_pb or is_ideal:
-            name = _esc(str(lap.get("label")))
+        if flagged:
+            name = _esc(str(lap.get("label") or lap.get("name") or "a friend's lap"))
         else:
             name = f"lap {number}"
-        ident = (_esc(str(lap.get("key"))) if (is_pb or is_ideal) and lap.get("key") else number)
-        kind = " pblegend" if is_pb else (" ideallegend" if is_ideal else "")
+        ident = (_esc(str(lap.get("key"))) if flagged and lap.get("key") else number)
+        kind = " pblegend" if is_pb else (" ideallegend" if is_ideal else
+                                          (" friendlegend" if is_friend else ""))
         #: v0.3.30: the span the arrival script fills — the ideal's row says what it is waiting
         #: for in the slot its numbers go in. An `id`, not a class: `document.getElementById` is what
         #: the page already uses everywhere, and the one script gate that *executes* a page
@@ -3202,7 +3303,7 @@ def _replay_panel(geometry: dict, replay: dict | None, best: int | None = None,
     for entry in laps:
         number, ident, name = entry.get("number"), _lap_id(entry), lap_name(entry)
         # G39: this drive's own PB lap is named `PB lap 4` — the tick box's `4 ★ PB`, said in words
-        if own_pb is not None and number == own_pb and not entry.get("pb"):
+        if own_pb is not None and number == own_pb and not entry.get("pb") and not entry.get("friend"):
             name = "PB " + name
         xs = entry.get("x_m") or []
         clock = clocks.get(ident)
@@ -3213,7 +3314,8 @@ def _replay_panel(geometry: dict, replay: dict | None, best: int | None = None,
         elif len(clock) != len(xs):
             skipped.append((name, "has a lap clock and a drawn line that disagree on length"))
         else:
-            driven.append({"number": number, "ident": ident, "name": name, "pb": bool(entry.get("pb")),
+            driven.append({"number": number, "ident": ident, "name": name,
+                           "pb": bool(entry.get("pb")), "friend": bool(entry.get("friend")),
                            "t_s": [round(float(value), 3) for value in clock]})
     skip_text = _replay_skips(skipped)
     numbers = [item["number"] for item in driven]
@@ -3225,16 +3327,17 @@ def _replay_panel(geometry: dict, replay: dict | None, best: int | None = None,
     # G35c: a flagged lap is another drive's lap and is never this drive's ★.
     def _driven_at(number: Any) -> dict | None:
         return next((item for item in driven
-                     if item["number"] == number and not item["pb"]), None)
+                     if item["number"] == number and not item["pb"] and not item["friend"]), None)
 
-    star_entry = _driven_at(best) or _driven_at(geometry.get("reference")) \
-        or (driven[0] if driven else None)
+    own_reference = None if geometry.get("reference_foreign") else geometry.get("reference")
+    star_entry = _driven_at(best) or _driven_at(own_reference) \
+        or next((item for item in driven if not item["friend"]), None)
     star = None if star_entry is None else star_entry["ident"]
     star_name = (f"★ {star_entry['name']}" if star_entry is not None else "the reference")
     others = [item["ident"] for item in driven if item["ident"] != star]
     # G27: the Report's own row for a full lap — never one for the PB, which is another drive's lap
     # and whose own row is that drive's (`laps.pb` already states it is a usable, timed, whole lap)
-    lap_rows = {item["ident"]: (None if item["pb"] else rows.get(item["number"]))
+    lap_rows = {item["ident"]: (None if (item["pb"] or item["friend"]) else rows.get(item["number"]))
                 for item in driven}
     ready = len(driven) >= 2
     playing_text = "driving " + _and_list([star_name] + [names[ident] for ident in others])
@@ -3273,8 +3376,10 @@ def _replay_panel(geometry: dict, replay: dict | None, best: int | None = None,
         # G35c: `key` is the entry's identity and `name` what the page calls it, so a dot is drawn on
         # its own lap's line and titled `lap 4` or `PB 7:21.171` — never a number borrowed from
         # another drive.
-        payload["laps"] = [{"number": item["number"], "key": item["ident"] if item["pb"] else None,
-                            "pb": item["pb"], "name": item["name"], "t_s": item["t_s"]}
+        payload["laps"] = [{"number": item["number"],
+                            "key": item["ident"] if (item["pb"] or item["friend"]) else None,
+                            "pb": item["pb"], "friend": item["friend"],
+                            "name": item["name"], "t_s": item["t_s"]}
                            for item in driven]
     disabled = "" if ready else " disabled"
     title = ((f"drive {len(numbers)} dots round the track at real speed: "
@@ -3344,8 +3449,9 @@ def _replay_script() -> str:
     const index = indexOf(REPLAY.laps[i]);
     if (index < 0) continue;                 // a lap the map does not draw cannot be driven on it
     pair.push({number: REPLAY.laps[i].number, t: REPLAY.laps[i].t_s, line: LINES.laps[index],
-               pb: !!REPLAY.laps[i].pb,
-               name: REPLAY.laps[i].name || (REPLAY.laps[i].pb ? 'PB' : 'lap ' + REPLAY.laps[i].number),
+               pb: !!REPLAY.laps[i].pb, friend: !!REPLAY.laps[i].friend,
+               name: REPLAY.laps[i].name || (REPLAY.laps[i].friend ? "a friend's lap" :
+                 (REPLAY.laps[i].pb ? 'PB' : 'lap ' + REPLAY.laps[i].number)),
                colour: LINES.colours[index % LINES.colours.length]});
   }
   if (pair.length < 2) return;
@@ -3359,7 +3465,7 @@ def _replay_script() -> str:
   for (let i = 0; i < pair.length; i += 1) {
     const number = pair[i].number;
     const node = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    node.setAttribute('r', number === star ? 4.6 : 3.6);       // the ★ lap a little larger
+    node.setAttribute('r', number === star && !pair[i].friend ? 4.6 : 3.6);   // the ★ lap a little larger
     node.setAttribute('fill', pair[i].colour);
     node.setAttribute('stroke', pageColour('--bg', '#fff'));
     node.setAttribute('stroke-width', '1.1');
@@ -3367,7 +3473,7 @@ def _replay_script() -> str:
     const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
     // G35c: the dot is titled with its own lap's name — `lap 4`, or `PB 7:21.171` — never with a
     // number borrowed from another drive; and a PB carrying the ★ lap's number is not that lap.
-    title.textContent = (number === star && !pair[i].pb ? '★ ' : '') + pair[i].name;
+    title.textContent = (number === star && !pair[i].pb && !pair[i].friend ? '★ ' : '') + pair[i].name;
     node.appendChild(title);
     dots.push(node);
   }
@@ -3566,6 +3672,12 @@ function render() {
   const vx = VIEW.x, vz = VIEW.z, vw = VIEW.w, vh = VIEW.h;
   const at = projection();
   const scale = at.scale, ox = at.ox, oy = at.oy;
+  // the real-world picture under the line, when this track has one and the driver has not
+  // switched it off; drawn first, in the same camera as the line, so the two move together
+  const picture = LINES.picture;
+  const sat = window.simcoachSatellite || {on: true, dim: 40};
+  const withPicture = !!(picture && picture.url && sat.on);
+  if (withPicture) drawPicture(picture, ox, oy, scale, vx, vz, sat.dim);
   const inside = (x, z) => x >= vx - vw && x <= vx + 2 * vw && z >= vz - vh && z <= vz + 2 * vh;
   const pixel = (x, z) => (ox + (x - vx) * scale).toFixed(1) + ' ' +
                           (oy + (z - vz) * scale).toFixed(1) + ' ';
@@ -3600,6 +3712,19 @@ function render() {
       pen = true;
     }
     if (!path) return;
+    if (withPicture) {
+      // a casing in the page's own background colour under each coloured line, so the line and
+      // its marks stay readable over a photograph as well as over the plain panel
+      const casing = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      casing.setAttribute('d', path);
+      casing.setAttribute('fill', 'none');
+      casing.setAttribute('stroke', css('--bg', '#fff'));
+      casing.setAttribute('stroke-width', 3.8);
+      casing.setAttribute('stroke-linejoin', 'round');
+      casing.setAttribute('stroke-linecap', 'round');
+      casing.setAttribute('opacity', 0.85);
+      map.appendChild(casing);
+    }
     const node = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     node.setAttribute('d', path);
     node.setAttribute('fill', 'none');
@@ -3609,8 +3734,9 @@ function render() {
     node.setAttribute('stroke-width', 1.8);
     node.setAttribute('opacity', 0.85);
     map.appendChild(node);
-    drawMarks(lap, index, ox, oy, scale, vx, vz);
+    drawMarks(lap, index, ox, oy, scale, vx, vz, withPicture);
   });
+  if (withPicture && picture.attribution) drawAttribution(picture.attribution);
   if (LINES.focus && VIEWZoomed()) {
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     text.setAttribute('x', 14); text.setAttribute('y', 22);
@@ -3634,7 +3760,46 @@ function render() {
 function VIEWZoomed() {
   return LINES_WHOLE ? (VIEW.w < LINES_WHOLE.w * 0.92) : true;
 }
-function drawMarks(lap, index, ox, oy, scale, vx, vz) {
+function drawPicture(picture, ox, oy, scale, vx, vz, dim) {
+  // `picture.matrix` is [a, b, c, d, e, f]: x = a*u + b*v + c and z = d*u + e*v + f, mapping a
+  // picture pixel to the game's metres. The camera turns game metres into the page's 980 x 520
+  // units, so the image is one SVG matrix from its own pixels straight onto the page.
+  const m = picture.matrix;
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  group.setAttribute('class', 'satpicture');
+  const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+  image.setAttribute('x', '0'); image.setAttribute('y', '0');
+  image.setAttribute('width', String(picture.width));
+  image.setAttribute('height', String(picture.height));
+  image.setAttribute('preserveAspectRatio', 'none');
+  image.setAttribute('href', picture.url);
+  const matrix = [scale * m[0], scale * m[3], scale * m[1], scale * m[4],
+                  ox + scale * (m[2] - vx), oy + scale * (m[5] - vz)];
+  image.setAttribute('transform', 'matrix(' + matrix.map(function (v) { return v.toFixed(4); }).join(' ') + ')');
+  const level = Math.max(0, Math.min(90, Number(dim) || 0));
+  image.setAttribute('opacity', (1 - level / 100).toFixed(2));
+  group.appendChild(image);
+  map.appendChild(group);
+}
+function drawAttribution(text) {
+  // the service's source note, on the picture itself and in a box that reads in every colour mode
+  const ns = 'http://www.w3.org/2000/svg';
+  const group = document.createElementNS(ns, 'g');
+  group.setAttribute('class', 'satattribution');
+  const width = Math.min(940, Math.max(120, text.length * 5.9 + 16));
+  const box = document.createElementNS(ns, 'rect');
+  box.setAttribute('x', '12'); box.setAttribute('y', '490');
+  box.setAttribute('width', width.toFixed(0)); box.setAttribute('height', '20');
+  box.setAttribute('rx', '4'); box.setAttribute('fill', '#000000');
+  box.setAttribute('fill-opacity', '0.58');
+  const label = document.createElementNS(ns, 'text');
+  label.setAttribute('x', '20'); label.setAttribute('y', '504');
+  label.setAttribute('font-size', '11.5'); label.setAttribute('fill', '#ffffff');
+  label.textContent = text;
+  group.appendChild(box); group.appendChild(label);
+  map.appendChild(group);
+}
+function drawMarks(lap, index, ox, oy, scale, vx, vz, withPicture) {
   const ns = 'http://www.w3.org/2000/svg';
   const colour = lap.colour || LINES.colours[index % LINES.colours.length];
   for (const mark of (lap.marks || [])) {
@@ -3693,6 +3858,29 @@ function drawMarks(lap, index, ox, oy, scale, vx, vz) {
         ? (mark.label || 'no x/z') + ': the line breaks here'
         : (mark.label || '') + ' ' + mark.kind.replace('_', '-') + ' at ' + Math.round(mark.d) + ' m';
     node.appendChild(title);
+    if (withPicture) {
+      // a small halo behind each mark in the page's own background colour, so a red brake square
+      // or a coloured apex dot is not lost on a bright roof or a dark patch of trees
+      const halo = css('--bg', '#fff');
+      let back = null;
+      if (mark.kind === 'apex') {
+        back = document.createElementNS(ns, 'circle');
+        back.setAttribute('cx', x); back.setAttribute('cy', y); back.setAttribute('r', 4.4);
+        back.setAttribute('fill', halo); back.setAttribute('opacity', 0.78);
+      } else if (mark.kind === 'brake') {
+        back = document.createElementNS(ns, 'rect');
+        back.setAttribute('x', x - 3.6); back.setAttribute('y', y - 3.6);
+        back.setAttribute('width', 7.2); back.setAttribute('height', 7.2);
+        back.setAttribute('fill', halo); back.setAttribute('opacity', 0.78);
+      } else if (mark.kind === 'turn_in' || mark.kind === 'exit') {
+        back = document.createElementNS(ns, 'line');
+        back.setAttribute('x1', x - 3.2); back.setAttribute('x2', x + 3.2);
+        back.setAttribute('y1', y - 3.2); back.setAttribute('y2', y + 3.2);
+        back.setAttribute('stroke', halo); back.setAttribute('stroke-width', 3.4);
+        back.setAttribute('opacity', 0.78);
+      }
+      if (back) map.appendChild(back);
+    }
     map.appendChild(node);
   }
 }
@@ -3703,7 +3891,14 @@ function drawMarks(lap, index, ox, oy, scale, vx, vz) {
 let LINES_WHOLE = null;
 let CURSOR_AT = null;
 function referenceLap() {
-  return LINES.laps.find((lap) => lap.number === LINES.reference) || LINES.laps[0] || null;
+  if (LINES.reference_key) {
+    const chosen = LINES.laps.find((lap) => lap.key === LINES.reference_key);
+    if (chosen) return chosen;
+    // a friend's lap recorded without positions has no line to hang the ring on
+    if (LINES.reference_foreign) return null;
+  }
+  return LINES.laps.find((lap) => !lap.pb && !lap.friend && !lap.ideal &&
+                                   lap.number === LINES.reference) || LINES.laps[0] || null;
 }
 function nearestIndexOn(lap, distance) {
   let best = -1, bestGap = Infinity;
@@ -3954,9 +4149,10 @@ if (map) {
       // G44: the ideal lap is no lap at all — the hover says which sector, which lap and which drive
       // that stretch of the line was measured on (`point_sector`, one answer from the server).
       const named = lap.ideal ? idealName(lap, best) :
-        (lap.pb ? (lap.name || 'PB') : 'lap ' + lap.number);
-      parts.push((!lap.pb && !lap.ideal && lap.number === LINES.best ? '★ ' : '') + named +
-                 ' at ' + Math.round(distance) + ' m' + (side ? ': ' + side : ''));
+        (lap.friend ? (lap.name || "a friend's lap") :
+          (lap.pb ? (lap.name || 'PB') : 'lap ' + lap.number));
+      parts.push((!lap.pb && !lap.friend && !lap.ideal && lap.number === LINES.best ? '★ ' : '') +
+                 named + ' at ' + Math.round(distance) + ' m' + (side ? ': ' + side : ''));
     }
     // G36 (driver, 2026-12-02): the readout is a floating box next to the cursor, like the Graphs
     // tooltip — the line under the map sat below the window on the rig (y = 982 at 875 px high), so

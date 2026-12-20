@@ -386,6 +386,7 @@ class SimHubAdapter:
             finally:
                 self._sock = None
         self._status.connected = False
+        self._status.paused = False       # no socket, no pause state
         if not self._bye:
             self._status.message = "closed"
 
@@ -544,6 +545,7 @@ class SimHubAdapter:
         self._sock = sock
         self._status.error = None
         self._status.game = None
+        self._status.paused = False
         self._status.message = (
             f"listening on 127.0.0.1:{self._port} for the SimHub bridge "
             f"(nothing heard yet)"

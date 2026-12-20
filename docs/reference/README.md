@@ -16,6 +16,7 @@ These are evidence, not the contract: `CONTRACT.md` states what the code must do
 | `corner-numbering.md` + `nordschleife-corner-table.json` (20.8 km layout only — the driver's 24h layout at 25,389 m needs its own table in v0.3) | Deterministic corner numbering: 50 corners, 44 named sections, stored lookup table | verified: rebuilt from the study's own scripts with an identical hash; seven named sections land on the correct corner type and handedness |
 | `driver-checklist-ams2.md` | The 14 tests that settle every open question on the rig | use with CONTRACT §15 |
 | `win32-audit.md` | Every Win32 call in the tree judged (handle types, `argtypes`/`restype`, failure visible), and why the rig's child read back `0x20` | verified: `GetPriorityClass`'s documented return values and the END probe; the inventory pinned by `tests/test_win32_audit.py` |
+| `track-edges-study.md` | Whether track edges can come from the driver's own laps: the driven corridor's width and limit, the terrain edge evidence, and where today's OpenStreetMap outline disagrees with the driven line in metres | measured on the two native Nordschleife drives (11 counted laps) and OSM relation 38566; the SimHub map file and Windows are not checked here |
 
 ## Known conflicts, resolved
 

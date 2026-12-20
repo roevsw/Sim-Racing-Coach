@@ -337,6 +337,21 @@ def test_a_paused_game_on_another_track_closes_the_old_session(run):
     assert service.state()["message"] != service_module.TRACK_CLOSED_SENTENCE
 
 
+def test_a_menu_that_has_gone_quiet_still_closes_the_old_session_and_is_named(run):
+    """After two silent seconds the source lets go of the section: no pause is stated any more."""
+    game, service = run
+    game.drive(service)
+    game.now.paused = False
+    game.now.connected = False
+    game.paused_when_released = lambda: True
+    state = service.state()
+    assert state["recording"] and state["quiet_menu"] and not state["paused"]
+    game.now.layout = "Tourist"
+    service._close_for_another_track(100.0)
+    service._close_for_another_track(100.0 + service_module.TRACK_CHANGE_S)
+    assert not service.state()["recording"] and not service.state()["quiet_menu"]
+
+
 @pytest.mark.parametrize("change", [dict(car="D"), dict(layout=None), dict(track="")])
 def test_a_paused_game_keeps_the_session_for_anything_less(run, change):
     game, service = run

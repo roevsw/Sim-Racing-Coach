@@ -25,7 +25,11 @@ older versions are not maintained.
   - **the drive-conversion tool** (`python -m ingest.convert`) keeps dated backups outside the app
     folder, in `%LOCALAPPDATA%\sim-coach-backups`;
   - **the corner-name tool** (`python -m analysis.gazetteer add`) asks OpenStreetMap for a new
-    track's corner names, once per track.
+    track's corner names, once per track;
+  - **the aerial picture** (Lines tab, **Download the aerial picture for this track**) is one request to the
+    Rheinland-Pfalz survey office's map service (`https://geo4.service24.rlp.de/wms/rp_dop20.fcgi`). It
+    asks for the area round the track, about 5 MB, and names no drive, lap or driver. The picture is kept in
+    the app's folder and used offline afterwards; no page asks for it by itself.
 - **The app answers only your own computer.** Its web server listens on `127.0.0.1` only, answers
   only requests addressed to `127.0.0.1` or `localhost`, and accepts an action (delete, import, end a
   session) only from its own page — another website open in your browser cannot trigger one.
@@ -35,10 +39,12 @@ older versions are not maintained.
   its addresses can change a drive. It uses https once a certificate has been made for it; until then it is plain
   http on your home network.
 - **Imported zips are checked before anything is written:** no paths outside the drive's folder, no
-  links, and no more than 4 GB unpacked or 20,000 files. A driver's name in a zip is treated as text.
+  links, and no more than 4 GB unpacked or 20,000 files. A driver's name in a zip is treated as text, on every page.
 - **A restore checks the whole backup first:** every file's size and checksum, and that no path leaves the
   app's folders. It refuses to write over drives that are already there. The phone's pairing token and the
   certificate are never in a backup.
 - **Installs use exact versions with checksums.** `start.bat` installs `requirements.lock` with
   pip's `--require-hashes`, so a package file that is not the one the app was tested with is refused.
+- **The problem report** is a text file you read first. It is written only when you press **Save report**, goes
+  nowhere by itself, and leaves out folder paths, your Windows user name, the pairing token and the certificate.
 - **The SimHub plugin** only sends telemetry to `127.0.0.1` on your own PC.

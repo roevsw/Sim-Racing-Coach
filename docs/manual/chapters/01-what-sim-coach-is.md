@@ -51,12 +51,13 @@ recorded frames — the game does not have to be running:
   gear, rpm and steering, with the corner names along the bottom.
 * **Lines** — the path each lap took round the track, drawn on a map of it, with a mark where that lap
   braked, turned in, hit the apex and got back on the power. The **ideal lap**'s line is drawn on the same
-  map.
+  map, and a real aerial picture of the track can sit under the line (dimmed or switched off).
 * **Session** — lap times over the session with the reason on every greyed row, a sector grid every 200 m,
   the grip circle, the rpm you actually shifted at in each gear, and tyre temperatures per lap.
 
 From any drive you can also print a **track sheet** (chapter 07). The **Career** page adds up all your driving
-(chapter 06), and the **drive report** opens on your phone (chapter 11).
+and draws three pictures from your counted laps — the collection of every lap, your best lap as a mountain
+of height and speed, and your records as a staircase (chapter 06) — and the **drive report** opens on your phone (chapter 11).
 
 There is also a **second screen**: a read-only page for a tablet, a phone or a second monitor standing next
 to your rig. It shows the lap you are on, the last lap, your best, the gap to your ideal lap, the sector

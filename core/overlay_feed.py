@@ -84,7 +84,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Mapping, NamedTuple, Sequence
 
-from core import map_view
+from core import map_view, target_time
 
 SCHEMA = "simcoach.overlay/1"
 
@@ -127,16 +127,21 @@ CURVE_COLUMNS: tuple[str, ...] = ("lap_dist_m", "t_s", "speed_kmh", "gear", "bra
 #:   driver just did, so the gap is about this lap, not about the best of the afternoon.
 #: * `all_time_pb` — the stored best for this car, track and layout (`laps.pb`), which is usually from
 #:   an earlier drive and in the same conditions (`personal_best`'s own rule).
+#: * `friend_lap` — a whole valid timed lap of another driver's drive, chosen by the driver for this
+#:   car, track and layout (`core.friend_reference`); the choice lives beside this file in the app's
+#:   state root, and the pages offer the same choice on the drive's Graphs and Lines tabs.
 DRIVE_BEST = "drive_best"
 PREVIOUS_VALID = "previous_valid"
 ALL_TIME_PB = "all_time_pb"
-REFERENCE_KINDS: tuple[str, ...] = (DRIVE_BEST, PREVIOUS_VALID, ALL_TIME_PB)
+FRIEND_LAP = "friend_lap"
+REFERENCE_KINDS: tuple[str, ...] = (DRIVE_BEST, PREVIOUS_VALID, ALL_TIME_PB, FRIEND_LAP)
 
 #: The sentence an overlay prints for each kind.
 REFERENCE_LABELS: dict[str, str] = {
     DRIVE_BEST: "your best lap of this drive",
     PREVIOUS_VALID: "your previous valid lap",
     ALL_TIME_PB: "your best lap ever on this car and track",
+    FRIEND_LAP: "the lap of a friend",         # compared by the overlay's own label: no apostrophe
 }
 #: Kept for the footer of this module and for anything that asks for the default's words.
 REFERENCE_LABEL = REFERENCE_LABELS[DRIVE_BEST]
@@ -146,6 +151,7 @@ REFERENCE_CHOICES: tuple[tuple[str, str], ...] = (
     (DRIVE_BEST, "this drive's best valid lap"),
     (PREVIOUS_VALID, "my previous valid lap"),
     (ALL_TIME_PB, "my best lap ever on this car and track"),
+    (FRIEND_LAP, "a friend's lap, chosen on a drive's Graphs or Lines tab"),
 )
 
 DEFAULT_REFERENCE = DRIVE_BEST
@@ -688,8 +694,8 @@ class Plan:
 
     __slots__ = ("folder", "stamp", "session_id", "where", "reference", "reference_row",
                  "reference_folder", "reference_valid", "reference_why", "settings",
-                 "last", "last_row", "table", "corners", "corner_source", "laps", "timed", "note",
-                 "build_ms")
+                 "friend_stamp", "last", "last_row", "table", "corners", "corner_source", "laps",
+                 "timed", "note", "build_ms")
 
     def __init__(self) -> None:
         self.folder: Path | None = None
@@ -706,6 +712,9 @@ class Plan:
         self.reference_why: str = ""
         #: the driver's choice this plan was built for; a change rebuilds it
         self.settings: dict[str, object] = dict(DEFAULT_SETTINGS)
+        #: `friend-reference.json`'s `(size, mtime_ns)` when the reference is a friend's lap, so a
+        #: new choice on the page rebuilds this plan on the next refresh without a new lap
+        self.friend_stamp: tuple[int, int] | None = None
         self.last: Curve | None = None
         self.last_row: dict[str, Any] | None = None
         self.table = CornerTable(note="no track yet")
@@ -803,6 +812,54 @@ def _reference_candidates(rows: Sequence[Mapping[str, Any]], kind: str, *,
     return chosen
 
 
+def _friend_curve(folder: Path, where: Mapping[str, Any]
+                  ) -> tuple[Curve | None, dict[str, Any] | None, Path | None, str]:
+    """The friend's lap the driver chose for this car, track and layout, as a curve.
+
+    The choice lives in the app's state root (`core.friend_reference`) and is resolved against the
+    sessions folder this drive sits in. Every failure — no choice, a drive that is gone, a lap that
+    is no longer a whole valid timed lap, no lap file, a lap file the reader cannot open — is the
+    sentence the overlay prints as its note; nothing falls back to another lap.
+    """
+    from core import friend_reference
+
+    choice, problem = friend_reference.choice_for(where.get("car"), where.get("track"),
+                                                  where.get("layout"))
+    if choice is None:
+        return None, None, None, problem or (
+            "no friend's lap is chosen for this car and track, so the overlay has no reference lap")
+    friend, why = friend_reference.resolve(choice, sessions_dir=folder.parent,
+                                           identity=(where.get("car"), where.get("track"),
+                                                     where.get("layout")))
+    if friend is None:
+        return None, None, None, why
+    path = _lap_path(friend.folder, friend.lap)
+    curve = None if path is None else Curve.from_store(path, friend.lap)
+    if curve is None:
+        # a text lap with no column store yet: read it through the pages' own lap reader, which
+        # takes the store when there is one and the text when there is not
+        from analysis import timeloss
+
+        try:
+            loaded = timeloss.load_chart_laps(friend.folder, [friend.lap])
+        except Exception:                    # a lap that cannot be read is a sentence, not a crash
+            loaded = None
+        trace = None if loaded is None else next(
+            (item for item in loaded.traces if int(item.number) == int(friend.lap)), None)
+        if trace is not None and len(trace.s) >= 2:
+            channels = {name: tuple(values)
+                        for name in ("speed_kmh", "gear", "brake")
+                        if (values := trace.channels.get(name)) and trace.has(name)}
+            curve = Curve(friend.lap, str(friend.folder), list(trace.s), list(trace.t), channels)
+    if curve is None:
+        return None, None, None, "the chosen friend's lap file could not be read"
+    row: dict[str, Any] = {"number": friend.lap, "time_s": float(friend.time_s), "type": "timed",
+                           "valid": True, "usable": True, "reason": None,
+                           "session_id": friend.session_id, "date_utc": friend.date_utc,
+                           "conditions": dict(friend.conditions)}
+    return curve, row, friend.folder, ""
+
+
 def _personal_best_curve(folder: Path, folders: Sequence[Path] | None
                          ) -> tuple[Curve | None, dict[str, Any] | None, Path | None, str]:
     """The all-time best lap for this car, track and layout, as a curve — `laps.pb`'s own answer.
@@ -875,7 +932,14 @@ def _build_plan(folder: Path, *,
     # track (a lap cut short can be quick and is never what a delta is measured against)
     kind = str(plan.settings.get("reference") or DRIVE_BEST)
     allow_invalid = bool(plan.settings.get("allow_invalid"))
-    if kind == ALL_TIME_PB:
+    if kind == FRIEND_LAP:
+        curve, row, from_folder, why = _friend_curve(folder, plan.where)
+        if curve is not None and row is not None:
+            plan.reference, plan.reference_row = curve, row
+            plan.reference_folder = from_folder or folder
+        elif not plan.note:
+            plan.note = why
+    elif kind == ALL_TIME_PB:
         curve, row, from_folder, why = _personal_best_curve(folder, folders)
         if curve is not None and row is not None:
             plan.reference, plan.reference_row = curve, row
@@ -939,7 +1003,10 @@ def _build_plan(folder: Path, *,
     for row in reversed(rows):
         if not _usable_row(row):
             continue
-        if plan.reference_row is not None and row.get("number") == plan.reference_row.get("number"):
+        if (plan.reference_row is not None and (plan.reference_folder or folder) == folder
+                and row.get("number") == plan.reference_row.get("number")):
+            # the reference is that very lap; an earlier drive's or a friend's lap can carry the
+            # same number and is another lap
             plan.last, plan.last_row = plan.reference, dict(row)
             break
         curve = curve_for(row)
@@ -1284,10 +1351,14 @@ def _reference_note(plan: Plan, note: str, delta: float | None) -> str:
 
 
 def build_snapshot(state: Mapping[str, Any], plan: Plan, *,
-                   now_s: float | None = None) -> dict[str, Any]:
+                   now_s: float | None = None,
+                   target_settings: Mapping[str, Any] | None = None,
+                   target_problem: str = "") -> dict[str, Any]:
     """The endpoint's answer, from the recorder's state and the plan — pure, and cheap.
 
     Called two times a second by the thread, and by a test with any state it likes.
+    `target_settings` is the driver's target lap times (`core.target_time.read_with_problem`'s
+    answer in the app); `target_problem` is the sentence when that file could not be used.
     """
     live = state.get("live") or {}
     recording = bool(state.get("recording"))
@@ -1296,6 +1367,8 @@ def build_snapshot(state: Mapping[str, Any], plan: Plan, *,
     reference = plan.reference
     delta: float | None = None
     note = plan.note
+    #: why there is no projected gap to the target — the same conditions the delta itself answers
+    gap_why = ""
     if not recording:
         note = note or "Sim Coach is not recording"
     elif distance is None or lap_clock is None:
@@ -1304,12 +1377,18 @@ def build_snapshot(state: Mapping[str, Any], plan: Plan, *,
         note = "from the finish to the start: the next lap has not begun"
     elif reference is None:
         note = note or "no completed lap of this drive to compare with yet"
+    elif live.get("lap") == 1:
+        # the same rule as the second screen: the first lap starts wherever the car left the pits or
+        # the recording began, so its clock does not count from the line
+        note = "the first lap of a drive can be an out lap"
     else:
         at = reference.time_at(float(distance))
         if at is None:
             note = "the comparison lap has no rows at this distance"
         else:
             delta = float(lap_clock) - at
+    if delta is None:
+        gap_why = note or "no gap to the target yet"
     corner_block: dict[str, Any] | None = None
     next_block: dict[str, Any] | None = None
     if distance is not None:
@@ -1328,6 +1407,20 @@ def build_snapshot(state: Mapping[str, Any], plan: Plan, *,
             note = note or plan.table.note or "no corner of this lap has been measured yet"
     last_time = _row_time(plan.last_row) if plan.last_row else None
     reference_time = _row_time(plan.reference_row) if plan.reference_row else None
+    #: the projected gap to the driver's target: the delta the lap already carries, plus the
+    #: reference lap's own time over the target (see `core.target_time`), and nothing when either
+    #: the target or a comparison at this distance is missing
+    target_for_lap = target_time.target_for(target_settings, plan.where)
+    gap_s: float | None = None
+    #: the lap's official time where the row states one: the curve ends at its last recorded sample,
+    #: which can be short of the line
+    comparison_s = reference_time if reference_time is not None else (
+        None if reference is None else reference.time_s)
+    if delta is not None and comparison_s is not None and target_for_lap is not None:
+        gap_s = delta + float(comparison_s) - target_for_lap
+    target_block = target_time.block(target_settings, plan.where, gap_s=gap_s, gap_why=gap_why,
+                                     last_time_s=last_time, source="reference lap",
+                                     problem=target_problem)
     return {
         "schema": SCHEMA,
         "ready": True,
@@ -1361,6 +1454,7 @@ def build_snapshot(state: Mapping[str, Any], plan: Plan, *,
             "time_s": _round(last_time, 3),
             "delta_s": None if reference_time is None else _round(last_time - reference_time, 3),
         },
+        "target": target_block,
         "pit": _pit_block(state, recording=recording),
         "corner": corner_block,
         "next": next_block,
@@ -1383,6 +1477,7 @@ def nothing_yet(*, now_s: float | None = None, why: str = "") -> dict[str, Any]:
         "lap": {"n": None, "time_s": None, "dist_m": None},
         "reference": None,
         "last": None,
+        "target": target_time.block(target_time.DEFAULT_SETTINGS, None, problem=why),
         "pit": {"lane": None, "box": None, "limiter": None, "mode": None, "label": "",
                 "limiter_label": "",
                 "note": "Sim Coach has not read the game's pit state yet"},
@@ -1410,6 +1505,7 @@ class Feed:
                  table_for: Callable[[Mapping[str, Any]], CornerTable] | None = None,
                  refresh_s: float = REFRESH_S,
                  settings: Callable[[], Mapping[str, Any]] | None = None,
+                 targets: Callable[[], tuple[Mapping[str, Any], str]] | None = None,
                  background_builds: bool = False) -> None:
         self._read_state = read_state
         #: **Build the next plan beside the refresh, not inside it** (rig 2026-12-14). With the all-time
@@ -1434,6 +1530,9 @@ class Feed:
         #: the driver's choice (`read_settings` in the app, anything a test likes): read once per
         #: refresh, and a change rebuilds the plan — once, not per request
         self._settings = settings or read_settings
+        #: the driver's target lap times (`core.target_time.read_with_problem` in the app): read once
+        #: per refresh, cached on the file's stamp, and never on a request
+        self._targets = targets or target_time.read_with_problem
         self.refresh_s = float(refresh_s)
         self._plan = Plan()
         self._snapshot: dict[str, Any] = nothing_yet()
@@ -1496,8 +1595,14 @@ class Feed:
         try:
             state = self._read_state() or {}
             wanted = clean_settings(self._settings() or {})
+            try:
+                target_settings, target_problem = target_time.read_pair(self._targets)
+            except Exception as exc:              # a target file that cannot be read is a sentence
+                target_settings, target_problem = target_time.DEFAULT_SETTINGS, \
+                    f"the target lap times could not be read ({type(exc).__name__})"
             folder = self.folder_for(state)
             stamp = _stamp_of(folder) if folder is not None else None
+            friend_stamp = (self._friend_stamp() if wanted["reference"] == FRIEND_LAP else None)
             with self._plan_lock:
                 self._wanted_folder = folder
                 if folder is None and self._plan.session_id is not None:
@@ -1507,13 +1612,15 @@ class Feed:
                     self.build_error = self._error_folder = None
                 current = self._plan                 # one plan for the whole question below
             stale = folder is not None and (folder != current.folder or stamp != current.stamp
-                                            or wanted != current.settings)
+                                            or wanted != current.settings
+                                            or friend_stamp != current.friend_stamp)
             if stale and self.background_builds:
                 self._build_beside(folder, stamp, wanted)
             elif stale:
                 self._plan = self._build_plan_now(folder, stamp, wanted)
             shown = self._plan                       # the builder may replace it at any moment
-            snapshot = build_snapshot(state, shown, now_s=now_s)
+            snapshot = build_snapshot(state, shown, now_s=now_s,
+                                      target_settings=target_settings, target_problem=target_problem)
             failed = self.build_error
             if failed and folder is not None and self._error_folder == folder:
                 #: a build that failed beside the refresh keeps the plan on screen, and the overlay
@@ -1535,6 +1642,12 @@ class Feed:
         self.last_ms = round((time.perf_counter() - started) * 1000.0, 2)
         return self._snapshot
 
+    def _friend_stamp(self) -> tuple[int, int] | None:
+        """When the friend's lap choice was last written, so a new choice rebuilds the plan."""
+        from core import friend_reference
+
+        return friend_reference.settings_stamp()
+
     def _build_plan_now(self, folder: Path, stamp: Any, wanted: Mapping[str, Any]) -> Plan:
         """One plan, inside **one look at the disk** (rig 2026-12-14).
 
@@ -1550,8 +1663,12 @@ class Feed:
 
         with core_session.one_walk():
             folders = (self.pool_folders() if wanted["reference"] == ALL_TIME_PB else None)
+            #: read before the lap is: a choice changed while this plan is being built is then seen
+            #: as a change, and the plan is built again
+            friend_stamp = self._friend_stamp() if wanted["reference"] == FRIEND_LAP else None
             plan = _build_plan(folder, table_for=self._table_for, settings=wanted, folders=folders)
         plan.folder, plan.stamp = folder, stamp
+        plan.friend_stamp = friend_stamp
         return plan
 
     def _build_beside(self, folder: Path, stamp: Any, wanted: Mapping[str, Any]) -> None:
@@ -1561,7 +1678,8 @@ class Feed:
         is about that drive, so a new drive shows no plan until its own is ready. A lap change or a
         changed choice keeps the drive's own plan on screen until the new one replaces it.
         """
-        key = (folder, stamp, tuple(sorted(wanted.items())))
+        friend_stamp = self._friend_stamp() if wanted["reference"] == FRIEND_LAP else None
+        key = (folder, stamp, tuple(sorted(wanted.items())), friend_stamp)
         with self._plan_lock:
             #: first, and whatever else is going on: a build still running for the drive the recorder
             #: has left must not keep that drive's plan on screen for the new one
@@ -1709,7 +1827,8 @@ def current() -> Feed | None:
 
 def start(read_state: Callable[[], Mapping[str, Any]],
           sessions_dir: Callable[[], Path] | None = None,
-          settings: Callable[[], Mapping[str, Any]] | None = None) -> Feed:
+          settings: Callable[[], Mapping[str, Any]] | None = None,
+          targets: Callable[[], tuple[Mapping[str, Any], str]] | None = None) -> Feed:
     """Start the one feed the server hands to overlays. Called once, from the app's own start-up.
 
     `read_state` is required and has no default on purpose: the fallback was `core.serve.service_state`,
@@ -1719,7 +1838,8 @@ def start(read_state: Callable[[], Mapping[str, Any]],
     with _LOCK:
         if _FEED is not None:
             return _FEED
-        _FEED = Feed(read_state, sessions_dir, settings=settings, background_builds=True).start()
+        _FEED = Feed(read_state, sessions_dir, settings=settings, targets=targets,
+                     background_builds=True).start()
         return _FEED
 
 

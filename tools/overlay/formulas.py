@@ -15,7 +15,7 @@ expressions.md` is the same catalogue in prose, for the person writing the next 
 `tests/test_overlay_expressions.py` evaluates every row both ways, so a row that is wrong fails there
 rather than over the track.
 
-**The three rules the rig paid for, as code:**
+**The four rules the rig paid for, as code:**
 
 1. A number or a flag shows a value or nothing — `value_or_nothing`, `whole_number`,
    `number_with_unit` — never a default the driver has to recognise as fake.
@@ -24,6 +24,12 @@ rather than over the track.
    `![X]`, which is true when the value is missing.
 3. Words are compared with the words the coach actually sends: `'left'`, not `'L'`
    (`analysis/names.py`: `direction: str  # "left" or "right"`).
+4. A unit is joined to words, never added to a number. SimHub's NCalc joins with `+` only when the
+   left side is a string (`String.Concat`); otherwise `+` is `Numbers.Add`, which parses a string
+   operand with `Decimal.Parse` and throws `FormatException: Input string was not in a correct
+   format.` on a unit word such as `' m'`. Every unit is therefore written
+   `format(round(x, 0), '0') + ' m'` — never `round(x, 0) + ' m'` — so the left side of `+` is
+   already words.
 """
 
 from __future__ import annotations
@@ -150,8 +156,17 @@ def number_with_unit(reference: str, unit: str, places: int = 0) -> str:
     The guard comes first so that `round` is never asked about nothing, and so that an element whose
     value is not there shows the empty string rather than `0 m`. `places` is 0 everywhere in the
     shipped files: a distance to a braking point and a corner's speed are both read at a glance.
+
+    The number is turned into words by `format` *before* the unit is joined. SimHub's NCalc is not
+    C# here: its `+` is `String.Concat` only when the left side is a string, and otherwise it is
+    `Numbers.Add`, whose `Decimal.Parse` throws `FormatException: Input string was not in a correct
+    format.` on a unit word. `round(x, 0) + ' m'` is that exception, and SimHub suspends the text
+    for 30 s each time it is logged; `format(round(x, 0), '0') + ' m'` shows the same words with a
+    string on the left.
     """
-    return f"if(isnull({reference}), null, round({reference}, {places}) + ' {unit}')"
+    pattern = "0" if places == 0 else "0." + "0" * places
+    return (f"if(isnull({reference}), null, "
+            f"format(round({reference}, {places}), '{pattern}') + ' {unit}')")
 
 
 def rounded_number(reference: str, places: int = 0) -> str:
@@ -201,9 +216,33 @@ def prefix_and_value(prefix: str, reference: str) -> str:
     """A prefix and a value, and nothing at all when the value is not there: `"=>3"`.
 
     The guard has to come before the concatenation: C# makes a string of an unknown part by turning it
-    into the empty string, so an unguarded `'=> ' + [X]` shows the arrow with nothing after it.
+    into the empty string, so an unguarded `'=> ' + [X]` shows the arrow with nothing after it. The
+    prefix sits on the left on purpose: SimHub's NCalc joins with `+` only when the left side is a
+    string (`String.Concat`), so the number on the right is turned into words and never parsed as
+    one — the opposite order throws the `FormatException` described in `number_with_unit`.
     """
     return f"if(isnull({reference}), null, '{prefix}' + {reference})"
+
+
+def word_with_prefix(prefix: str, reference: str) -> str:
+    """A prefix and a word the plugin may have sent as the sentinel, or nothing when it is unknown.
+
+    The target lap time arrives as a finished word (`7:28.000`), and an unknown word is the string
+    `unknown` rather than a null — so the guard compares the sentinel, as `word_is_known` does,
+    before the prefix is joined. The prefix sits on the left so SimHub's `+` joins strings.
+    """
+    return (f"if(isnull({reference}, '{UNKNOWN_WORD}') = '{UNKNOWN_WORD}', null, "
+            f"'{prefix}' + {reference})")
+
+
+def word_by_word(reference: str, word: str, then: str, otherwise: str) -> str:
+    """One label or another, by the word that arrived: `VS FRIEND` or `VS BEST`.
+
+    `word` must be the whole word Sim Coach sends (`core.overlay_feed.REFERENCE_LABELS`). An unknown
+    word is the sentinel and gives `otherwise`; the element's own `Visible` hides it then.
+    """
+    return (f"if(isnull({reference}, '{UNKNOWN_WORD}') = {fixed_word(word)}, "
+            f"{fixed_word(then)}, {fixed_word(otherwise)})")
 
 
 def arrow_towards(reference: str) -> str:
@@ -227,10 +266,15 @@ def distance_to_corner(entry: str, to_exit: str) -> str:
     negative inside it, so the sign *is* the phase — no second test is needed and the element keeps
     showing one distance from a long way out to the exit. When the car is inside the corner the entry
     distance is not what the driver wants, and the exit distance is.
+
+    As in `number_with_unit`, the distance is formatted to words first: SimHub's `+` joins only when
+    its left side is a string, and `round(...) + ' m'` throws the `FormatException` that suspended
+    the corner distance for 30 s.
     """
     return (
         f"if(isnull({entry}), null, "
-        f"if(isnull({entry}, -1) >= 0, round({entry}, 0), round(isnull({to_exit}, 0), 0)) + ' m')"
+        f"format(if(isnull({entry}, -1) >= 0, round({entry}, 0), "
+        f"round(isnull({to_exit}, 0), 0)), '0') + ' m')"
     )
 
 
@@ -537,6 +581,26 @@ FORMS: tuple[Form, ...] = (
         expected="=>3",
         absent_values={name_of(ref("GearHint")): None},
         absent_expected="",
+    ),
+    Form(
+        name="a prefix and a word",
+        expression=word_with_prefix("VS TARGET ", ref("TargetTimeText")),
+        binding="Text",
+        means="a label and Sim Coach's own word, and nothing at all while the word is the sentinel",
+        values={name_of(ref("TargetTimeText")): "7:28.277"},
+        expected="VS TARGET 7:28.277",
+        absent_values={name_of(ref("TargetTimeText")): UNKNOWN_WORD},
+        absent_expected="",
+    ),
+    Form(
+        name="what the gap is measured against",
+        expression=word_by_word(ref("ReferenceLabel"), "the lap of a friend", "VS FRIEND", "VS BEST"),
+        binding="Text",
+        means="which lap the gap is against: a friend's when the driver chose one, else their own",
+        values={name_of(ref("ReferenceLabel")): "the lap of a friend"},
+        expected="VS FRIEND",
+        absent_values={name_of(ref("ReferenceLabel")): UNKNOWN_WORD},
+        absent_expected="VS BEST",
     ),
     Form(
         name="which way the corner turns",

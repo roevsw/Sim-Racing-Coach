@@ -22,7 +22,7 @@ Sim Coach draws one frame around every page it shows — the front page, History
 
 ### The title
 
-The title line reads `Sim Coach` beside the logo, with `v0.4.5` after it in grey. The title is also a link: click it to go back to the front page.
+The title line reads `Sim Coach` beside the logo, with `v0.4.8` after it in grey. The title is also a link: click it to go back to the front page.
 
 ### The live line
 
@@ -34,11 +34,14 @@ Under the title there is a small line with a dot and some words. A freshly opene
 * `lap time 0:42.1`, the running lap time in minutes and seconds;
 * `recording 12 min`, how long the drive has been running;
 * `last crossing timed 41.467 s`, the last lap the recorder saw finish;
-* the game, the track and the car, as the source reports them;
-* `paused` when the game is paused;
+* the game, the track and the car, as the source reports them, while a source is connected;
+* `paused` when the game is paused, while a source is connected;
 * `error:` and a short code, when there is a problem (chapter 17 lists the codes).
 
-When there is nothing to say, the line reads `waiting for the game`. The dot beside it is green while a source is connected and grey while none is.
+When no source is connected the line is the source's own sentence in plain words — `the game is
+not running` in a native window with AMS2 closed, or what SimHub's bridge is doing — and
+`waiting for the game` when there is nothing to say. The dot beside it is green while a source is
+connected and grey while none is.
 
 Do not read the live line as part of the drive's page: it describes what Sim Coach is doing now, in this window, not the drive you have open.
 
@@ -146,6 +149,14 @@ Two more boxes can appear, and each counts as one of the six laps you may tick:
 
 The row ends with the words `up to 6 laps`. Tick a seventh and the app undoes the tick and says why: `6 laps is the maximum: untick one first`. Ticking anything rebuilds the tab with the new set, and your set is remembered for that drive, so a drive you return to later opens with the laps you last chose.
 
+## A friend's lap as the reference
+
+Under the tick boxes on both Graphs and Lines there is one more control: **reference lap for the graphs and the lines**. It lists your own best lap of the drive (the default, and the way to switch a friend's lap off again) and every whole valid timed lap of another driver's drive for the same car, track and layout in `sessions\`. A drive somebody shared carries their name in `driver.json`, and only those named drives are offered — your own drives are the reference you already have.
+
+Pick a lap and press **Use this lap**. The choice is kept for that car, track and layout in the app's own folder, so it holds for every drive of that car and track, and it is never written into a drive. The overlay uses the same lap once you choose `a friend's lap` under **Overlay: which lap the gap is measured against** on the front page (chapter 12). The sentence under the control names the lap in use, for example `the reference is Alice's lap 12 (7:28.277, 12 Dec 03:35); your own best lap, ideal lap, progress and clean-up do not change.`
+
+A friend's lap is only a yardstick: your own best lap, ideal lap, progress table and clean-up keep working on your own drives alone. If the chosen drive is gone, the lap is no longer a whole valid timed lap, or its file cannot be read, the page says so in one sentence and the graphs and lines keep your own best lap as their reference rather than swapping silently to another lap.
+
 ## The Session tab
 
 The Session tab is the drive as a whole rather than as one lap. It is a column of panels, each with a heading and one grey line saying what the panel measures. A panel the drive cannot fill is simply left out — with one exception, the grip circle, which says so in words.
@@ -220,7 +231,7 @@ Both tabs have a zoom bar with `−`, a slider, `+` and `reset`, and a row of bu
 
 Three states are worth recognising here, because they are about the page rather than about any one tab:
 
-* The live line says `waiting for the game` (in a native window with AMS2 closed, a line such as `AMS2 · paused · error: stale`) and the dot is grey: no source is connected. That is normal while you read a recorded drive with the game closed.
+* The live line says `the game is not running` (or the source's own sentence, such as `waiting for the game` for a SimHub window whose bridge has not been heard) and the dot is grey: no source is connected. That is normal while you read a recorded drive with the game closed.
 * The updating line is showing: the drive's stored answers are being rebuilt. Read what is there and come back — the numbers are not wrong, they are older.
 * `reading your laps…` stays on the screen for a long time: the drive is large, or the disk is busy. Nothing is lost by waiting; pressing Escape puts the note away, and it goes by itself after 20 seconds even if the page has not arrived.
 

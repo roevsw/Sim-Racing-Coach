@@ -10,7 +10,7 @@ The two backdrops are photographed pixels from the rig, not a colour:
 * `backdrops/dark.png` — the darkest: screenshot 05, the overlay in edit mode over a dusk frame. The
   crop is x 100..405, y 650..880 (305x230, mean relative luminance 0.018).
 
-The corner card is 305x335, larger than either crop; the strip draws no text and is not measured
+The corner card is 305x369, larger than either crop; the strip draws no text and is not measured
 here. A backdrop is repeated to fill the card: every pixel behind a run is still a photographed
 pixel, at a known place in the frame.
 

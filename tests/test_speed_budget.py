@@ -1028,21 +1028,28 @@ def test_the_warm_history_budget_survives_the_rig_s_clock(monkeypatch, pool, war
 
 
 def test_a_measurement_spans_several_steps_of_the_clock_in_use(monkeypatch) -> None:
-    """The batch is sized from the step, on the real clock, and the number reported is span over calls.
+    """The batch is sized from the step, and the number reported is span over calls.
 
-    The step is pinned here to 10 us — the development machine's is around 2, so a call costing a few hundred
-    nanoseconds does not otherwise need a batch — and the assertions are the two that make the
-    instrument what it claims: one measurement covers `_BATCH_STEPS` steps (or the batch, not the
-    span, has hit its cap), and the reported cost is exactly the span divided by the calls in it.
+    A controlled clock of 10 us a step (`_CoarseClock`, the same one the two tests above use), not
+    the machine's own. The old version pinned `_CPU_QUANTUM` to 10 us while timing `sum(range(20))`
+    on the real clock: on Windows `time.process_time` moves in scheduler ticks (15.625 ms on the
+    rig), so a 256-call batch of a few hundred nanoseconds is still under one step and the span is
+    either 0 or one whole step depending on where the batch lands against the tick — the ~1 in 10
+    failure `TEST-RESULTS.txt` names. Nothing about `_cost_of` is platform-dependent: on a clock
+    whose step is the pinned one, a call costing 0.4 us of it must be batched past four steps, and
+    the reported number must be that call's cost.
     """
     here = sys.modules[__name__]
     step = 1e-5
+    call_cost = 0.4e-6                  # a few hundred nanoseconds of the controlled clock
+    clock = _CoarseClock(step=step, read=0.0)
+    monkeypatch.setattr(here, "_cpu_now", clock.now)
     monkeypatch.setattr(here, "_CPU_QUANTUM", step)
 
-    cost = _cost_of(5, lambda: sum(range(20)))
+    cost = _cost_of(5, clock.work(call_cost))
     span_wanted = _BATCH_STEPS * step
     assert cost.batch > 1, (
-        f"a call of a few hundred nanoseconds was measured {cost.batch} call(s) a measurement on a "
+        f"a call of {call_cost * 1e6:.1f} us was measured {cost.batch} call(s) a measurement on a "
         f"clock whose step was pinned to {step} s: the batch was not sized from the step")
     if cost.batch < _MAX_BATCH:
         assert cost.span >= span_wanted, (
@@ -1051,6 +1058,10 @@ def test_a_measurement_spans_several_steps_of_the_clock_in_use(monkeypatch) -> N
     else:
         assert cost.batch == _MAX_BATCH
     assert cost[0] == pytest.approx(cost.span / cost.batch), (cost[0], cost.span, cost.batch)
+    assert cost[0] == pytest.approx(call_cost, rel=0.25), (
+        f"a call costing {call_cost * 1e6:.1f} us of the clock was reported as {cost[0] * 1e6:.2f} "
+        f"us ({cost.batch} calls a measurement, span {cost.span * 1e6:.1f} us): the report is not "
+        f"the call's cost")
 
 
 def test_every_budget_is_measurable_on_a_clock_of_any_step() -> None:

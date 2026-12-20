@@ -42,6 +42,12 @@ and named under it, never drawn as zero.
 `theme-dark`, remembered under `simcoach.theme`), with the app's own three squares in the top
 right. The page is one column that reads at 375 px (Android Chrome, iPhone Safari): a fluid
 layout, no fixed widths, no `:hover` rule and no pointer needed.
+
+**The saved file.** `render(..., standalone=True)` is the same page as one self-contained HTML file
+(`core.report_file`, the button on the Report tab and on the phone report): inline CSS and inline
+SVG, no address to the server and no external URL, a sentence saying which drive and lap the file
+is, and the drive's tips (`analysis.tips`, the same calls the Report tab's Tips panel makes). It
+needs no script to show its numbers: the one inline script only switches the three colour modes.
 """
 
 from __future__ import annotations
@@ -61,8 +67,9 @@ from urllib.parse import quote
 from core import memory, state
 
 #: Bumped when the payload's shape changes, so a file written by another build is not read as this
-#: build's answer. The cache file name carries the drive's fingerprint too.
-REPORT_VERSION = 1
+#: build's answer. The cache file name carries the drive's fingerprint too. Version 2 adds the
+#: drive's tips (`analysis.tips`), used by the phone page and by the offline report file.
+REPORT_VERSION = 2
 
 #: How many distance bins the best-lap chart keeps. 240 bins is ~0.6 px per bin at 375 px wide and
 #: keeps one drive's payload near 20 kB.
@@ -382,6 +389,34 @@ def _corner_block(report: dict[str, Any], lap: int | None) -> dict[str, Any]:
             "timed": [item.get("number") for item in timed]}
 
 
+def _tips_block(report: dict[str, Any], errors: list[str]) -> dict[str, Any]:
+    """The drive's tips in plain words — the same `analysis.tips` calls the Report tab makes.
+
+    `tips_for_report` picks the top three from the drive's stored findings and `tip_laps` names the
+    laps each rests on, exactly as `core.serve._tips_section` prints them. A drive whose findings
+    clear no bar gets no rows and no panel (CONTRACT §13 D3); a failure says so in one sentence
+    instead of looking like a drive with nothing to say.
+    """
+    try:
+        from analysis import tips as tips_mod
+
+        findings = {finding.finding_id: finding for finding in tips_mod.findings_from_report(report)}
+        ranked = tips_mod.tips_for_report(report)
+        skipped = tips_mod.unsupported_from_report(report)
+    except Exception as exc:            # a page never dies for the tips (§13 D1)
+        errors.append(f"tips: {type(exc).__name__}: {exc}")
+        return {"rows": [], "skipped": [],
+                "note": "the tips could not be worked out for this drive."}
+    rows = []
+    for tip in ranked:
+        rows.append({
+            "action": str(tip.action),
+            "time_value_s": _num(tip.time_value_s),
+            "laps": [int(number) for number in tips_mod.tip_laps(tip, findings)],
+        })
+    return {"rows": rows, "skipped": [str(note) for note in skipped if note], "note": ""}
+
+
 def _sample_bins(distances: Sequence[float], values: Sequence[Any], *, mode: str,
                  start: float, span: float, bins: int) -> list[float | None]:
     """One value per distance bin: the mean for a speed, the largest for a 0..1 pedal.
@@ -535,6 +570,7 @@ def _build(folder: str | Path, *, sessions_dir: str | Path | None = None,
         pool = serve.SESSIONS_DIR
     ideal = _ideal_block(folder, pool, errors)
     corners = _corner_block(report, lap)
+    tips = _tips_block(report, errors)
     chart, chart_note = _chart_block(folder, int(best_number) if best_number is not None else None, errors)
     notes = [str(note) for note in (report.get("notes") or []) if note]
     payload = {
@@ -555,6 +591,7 @@ def _build(folder: str | Path, *, sessions_dir: str | Path | None = None,
         "left_out": left_out,
         "ideal": ideal,
         "corners": corners,
+        "tips": tips,
         "chart": chart,
         "chart_note": chart_note,
         "notes": notes,
@@ -610,7 +647,10 @@ p { margin: .35rem 0; }
 .card .value { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums;
                letter-spacing: -.01em; }
 .card .note { display: block; font-size: .74rem; color: var(--muted); }
-ol.laps, ol.corners { list-style: none; margin: .2rem 0 .2rem; padding: 0; }
+ol.laps, ol.corners, ol.tips { list-style: none; margin: .2rem 0 .2rem; padding: 0; }
+ol.tips li { padding: .28rem .05rem; border-bottom: 1px solid var(--border2); overflow-wrap: anywhere; }
+p.saved { border: 1px solid var(--border); border-radius: 8px; padding: .45rem .6rem;
+          margin: .5rem 0 .3rem; background: var(--panel); font-size: .86rem; }
 li.lap { padding: .3rem .05rem; border-bottom: 1px solid var(--border2); }
 /* the columns are the row's own box: a timed lap's row is a link, and a grid lays out only its children */
 .laprow { display: grid; grid-template-columns: 3rem 1fr auto; align-items: baseline; gap: .1rem .45rem;
@@ -839,9 +879,46 @@ def _pretty_date(date_utc: Any) -> str:
     return f"{moment.day} {moment:%b %H:%M}"
 
 
+def _laps_text(laps: Sequence[int]) -> str:
+    """`lap 6` / `laps 5, 6` — the laps a tip rests on, as the Report tab prints them."""
+    if not laps:
+        return ""
+    return ("lap " if len(laps) == 1 else "laps ") + ", ".join(str(int(number)) for number in laps)
+
+
+def _file_sentence(payload: dict[str, Any]) -> str:
+    """One sentence saying which drive and which lap a saved report file is."""
+    date = _pretty_date(payload.get("date_utc"))
+    car = str(payload.get("car") or "").strip()
+    where = " · ".join(str(bit) for bit in (payload.get("track"), payload.get("layout")) if bit)
+    bits = [bit for bit in (date if date != "date unknown" else "", car, where) if bit]
+    drive = ", ".join(bits) if bits else "this drive"
+    corners = payload.get("corners") or {}
+    chosen = corners.get("lap")
+    reference = corners.get("reference")
+    if chosen is not None and reference is not None and int(chosen) == int(reference):
+        lap_text = f"for lap {int(chosen)}, the best lap of the drive"
+    elif chosen is not None and reference is not None:
+        lap_text = f"for lap {int(chosen)} against lap {int(reference)}"
+    elif chosen is not None:
+        lap_text = f"for lap {int(chosen)}"
+    else:
+        lap_text = "for the best lap, with no slower timed lap to compare yet"
+    return (f"This file is the drive report of {drive}, {lap_text}. "
+            f"Open it on any phone or computer; it needs no connection.")
+
+
 def render(payload: dict[str, Any], *, token: str = "",
-           recent: Sequence[dict[str, Any]] = ()) -> str:
-    """The phone report page for one built payload: one column, inline SVG, three colour modes."""
+           recent: Sequence[dict[str, Any]] = (), standalone: bool = False,
+           lap: int | None = None) -> str:
+    """The phone report page for one built payload: one column, inline SVG, three colour modes.
+
+    `standalone=True` is the one self-contained file a driver saves (`core.report_file`): the same
+    report with no link to the server (every address gone, `other drives` left out), a sentence
+    saying which drive and lap it is, and a title naming the drive. It is complete without a script;
+    the one inline script only switches the three colour modes. `lap` is the lap the request asked
+    for (`None` for the default), so the save link asks for the same answer the page was drawn from.
+    """
     session_id = str(payload.get("session_id") or "")
     token_q = quote(token)
     base = f"/report?t={token_q}"
@@ -857,6 +934,7 @@ def render(payload: dict[str, Any], *, token: str = "",
     laps = list(payload.get("laps") or [])
     left_out = [num for num in (payload.get("left_out") or []) if isinstance(num, int)]
     corners = payload.get("corners") or {}
+    tips = payload.get("tips") or {}
     chart = payload.get("chart")
 
     parts: list[str] = []
@@ -870,6 +948,16 @@ def render(payload: dict[str, Any], *, token: str = "",
         parts.append(f'<p class="muted small">{_esc(where)}</p>')
     if meta_line:
         parts.append(f'<p class="muted small">{_esc(meta_line)}</p>')
+    if standalone:
+        # the one sentence that says which drive and which lap this saved file is
+        parts.append(f'<p class="saved">{_esc(_file_sentence(payload))}</p>')
+    else:
+        file_href = base + "&download=1"
+        if lap is not None:
+            file_href += f"&lap={int(lap)}"
+        parts.append(f'<p class="small"><a href="{_esc(file_href)}">save this report as one '
+                     f'file</a> <span class="muted">— one HTML file that opens offline on any '
+                     f'phone or computer</span></p>')
 
     # the two headline cards: the best lap and the ideal lap
     cards = []
@@ -900,6 +988,28 @@ def render(payload: dict[str, Any], *, token: str = "",
     elif not ideal.get("present") and ideal.get("note"):
         parts.append(f'<p class="muted small">{_esc(ideal["note"])}</p>')
 
+    # the drive's tips in plain words, as the Report tab's Tips panel prints them
+    tip_rows = list(tips.get("rows") or [])
+    tip_skipped = [str(note) for note in (tips.get("skipped") or []) if note]
+    if tip_rows:
+        items = []
+        for tip in tip_rows:
+            laps_used = [int(number) for number in (tip.get("laps") or [])
+                         if isinstance(number, int)]
+            value = _num(tip.get("time_value_s"))
+            meta = "" if value is None else f"{value:.2f} s"
+            extra = _laps_text(laps_used)
+            meta = (meta + (" · " if meta and extra else "") + extra) if (meta or extra) else ""
+            items.append(f'<li><b>{_esc(tip.get("action"))}</b>'
+                         + (f' <span class="muted">({_esc(meta)})</span>' if meta else "")
+                         + "</li>")
+        parts.append("<h2>Tips</h2>")
+        parts.append('<ol class="tips">' + "".join(items) + "</ol>")
+        if tip_skipped:
+            parts.append(f'<p class="muted small">{_esc("; ".join(tip_skipped))}</p>')
+    elif tips.get("note"):
+        parts.append(f'<p class="muted small">{_esc(tips.get("note"))}</p>')
+
     # every lap, newest first, as the Report tab's table lists them
     parts.append(f"<h2>Laps <span class=\"muted small\">({len(laps)})</span></h2>")
     if laps:
@@ -924,7 +1034,7 @@ def render(payload: dict[str, Any], *, token: str = "",
                 f'<span class="laptime">{_esc(time_text)}</span>'
                 f'<span class="{delta_class}">{_esc(delta_text)}</span>'
                 + (f'<span class="lapnote">{_esc(note)}</span>' if note else ""))
-            if lap.get("type") == "timed":
+            if lap.get("type") == "timed" and not standalone:
                 items.append(f'<li class="{" ".join(classes)}"><a class="laprow" href="'
                              f'{_esc(lap_href(number))}">{row_inner}</a></li>')
             else:
@@ -970,10 +1080,14 @@ def render(payload: dict[str, Any], *, token: str = "",
         parts.append(f'<p class="muted small">{_esc(corners.get("note"))}</p>')
     timed_numbers = [int(n) for n in (corners.get("timed") or []) if isinstance(n, int)]
     if len(timed_numbers) > 1:
-        links = "".join(f'<a href="{_esc(lap_href(number))}">lap {number}</a>'
-                        for number in timed_numbers)
-        parts.append('<div class="links"><span class="muted small">corners for:</span>'
-                     + links + "</div>")
+        if standalone:
+            names = ", ".join(f"lap {number}" for number in timed_numbers)
+            parts.append(f'<p class="muted small">corners for: {_esc(names)}</p>')
+        else:
+            links = "".join(f'<a href="{_esc(lap_href(number))}">lap {number}</a>'
+                            for number in timed_numbers)
+            parts.append('<div class="links"><span class="muted small">corners for:</span>'
+                         + links + "</div>")
 
     # speed, throttle and brake of the best lap
     if chart:
@@ -982,7 +1096,7 @@ def render(payload: dict[str, Any], *, token: str = "",
                   '<span class="key"><span class="swatch brake"></span>brake</span>']
         if chart.get("top_kmh") is not None:
             legend.append(f'<span class="key">top {float(chart["top_kmh"]):.0f} km/h</span>')
-        parts.append(f"<h2>Best lap — speed, throttle and brake</h2>")
+        parts.append("<h2>Best lap — speed, throttle and brake</h2>")
         parts.append('<div class="legend">' + "".join(legend) + "</div>")
         parts.append(_chart_svg(chart))
         missing = [str(item) for item in (chart.get("missing") or [])]
@@ -1001,7 +1115,7 @@ def render(payload: dict[str, Any], *, token: str = "",
         parts.append('<details class="recent"><summary>notes from the recording</summary><p class="muted '
                      'small">' + "<br>".join(_esc(note) for note in notes) + "</p></details>")
 
-    if recent:
+    if recent and not standalone:
         items = []
         for drive in recent:
             name = str(drive.get("session_id") or "")
@@ -1017,8 +1131,19 @@ def render(payload: dict[str, Any], *, token: str = "",
             parts.append('<details class="recent"><summary>other drives</summary><ul>'
                          + "".join(items) + "</ul></details>")
 
-    parts.append("<footer>Sim Coach · read-only · works with the game closed</footer>")
-    return _page("drive report", "".join(parts))
+    if standalone:
+        parts.append("<footer>Sim Coach · one report file · opens offline · works with the game closed</footer>")
+    else:
+        parts.append("<footer>Sim Coach · read-only · works with the game closed</footer>")
+    title = "drive report"
+    if standalone:
+        bits = [str(bit) for bit in (payload.get("track"), payload.get("layout")) if bit]
+        date = _pretty_date(payload.get("date_utc"))
+        if date != "date unknown":
+            bits.append(date)
+        if bits:
+            title = "drive report · " + " · ".join(bits)
+    return _page(title, "".join(parts))
 
 
 # ------------------------------------------------------------------------------------------ cache

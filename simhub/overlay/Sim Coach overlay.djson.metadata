@@ -1,7 +1,7 @@
 {
   "Category": "Sim Coach",
   "Title": "Sim Coach overlay",
-  "Description": "Speed, gear, the corner, the delta and the brake, in the corner of the screen",
+  "Description": "Speed, gear, the corner, the delta, the target and the brake, in the corner of the screen",
   "Author": "Sim Coach",
   "ScreenCount": 1.0,
   "InGameScreensIndexs": [
@@ -11,7 +11,7 @@
   "MainPreviewIndex": 0,
   "IsOverlay": true,
   "Width": 305.0,
-  "Height": 335.0,
+  "Height": 369.0,
   "OverlaySizeWarning": false,
   "MetadataVersion": 2.0,
   "EnableOnDashboardMessaging": false,

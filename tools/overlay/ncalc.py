@@ -36,6 +36,16 @@ a flash: it is modelled as *its condition*, with the alternation left to SimHub.
 proves the condition — the data the flash is drawn from — and never the timing; the rig is what shows
 the timing. A flash over data that cannot support one is still a flash over nothing.
 
+**The `+` rule SimHub has, and the defect it hid.** SimHub evaluates formulas with its own fork of
+NCalc (`SHWotever/ncalc`, the one its wiki links to). Its `+` is
+`if (left is string) String.Concat(left, right); else Numbers.Add(left, right);`, and
+`Numbers.Add` parses a string operand with `Decimal.Parse`. So `'a' + 1` is `"a1"`, `1 + '2'` is
+`3`, and `round(x, 0) + ' m'` throws .NET's `FormatException: Input string was not in a correct
+format.` on the unit word — the exception SimHub logged for the brake and corner texts
+(`BrakeInM`, `CornerToEntryM`, `CornerEntryKmh`) and why each text stopped for 30 s. The forms now
+format the number to words before joining the unit (`format(round(x, 0), '0') + ' m'`), so the left
+side of `+` is a string; `evaluate` raises `NumberFormatError` for the other shape.
+
 **Where it could differ from SimHub, and why the forms do not care.** `if` is evaluated lazily here
 *and* every function returns nothing for nothing, so a form gives the same answer whether SimHub
 evaluates arguments eagerly or not. Arithmetic on an unknown value gives nothing here; .NET would
@@ -60,6 +70,7 @@ from typing import Any, Iterable, Iterator, Mapping, Sequence
 __all__ = [
     "ExpressionError",
     "NotModelled",
+    "NumberFormatError",
     "UnknownProperty",
     "parse",
     "evaluate",
@@ -78,6 +89,15 @@ class ExpressionError(ValueError):
 
 class NotModelled(ExpressionError):
     """A real SimHub feature this file deliberately does not model — named, not guessed at."""
+
+
+class NumberFormatError(ExpressionError):
+    """SimHub's NCalc threw .NET's `FormatException: Input string was not in a correct format.`
+
+    SimHub's `+` is `String.Concat` only when its left side is a string; otherwise it is
+    `Numbers.Add`, whose `Decimal.Parse` reads a string operand as a number. A unit word such as
+    `" m"` is not one, so `round(x, 0) + ' m'` throws on the rig; this is the same failure here.
+    """
 
 
 class UnknownProperty(ExpressionError):
@@ -442,14 +462,15 @@ def _binary(operator: str, left_node: Node, right_node: Node, values: Mapping[st
         return _order(operator, left, right, expression)
 
     if operator == "+":
-        if isinstance(left, str) or isinstance(right, str):
-            # C# concatenation: a string beside anything else makes text, and an unknown part is the
-            # empty string. The catalogue's forms guard first, so this is a rule, not a crutch.
-            return (left if isinstance(left, str) else text(left)) + (
-                right if isinstance(right, str) else text(right)
-            )
+        # SimHub's NCalc is not C#: `if (left is string) String.Concat(left, right); else
+        # Numbers.Add(left, right)`. A word on the left joins; a word on the right of a number is
+        # parsed as a decimal — and a unit is not one.
+        if isinstance(left, str):
+            return left + text(right)
         if left is None or right is None:
             return None
+        if isinstance(right, str):
+            return _numbers_add(left, right, expression)
         if not (_is_number(left) and _is_number(right)):
             raise NotModelled(f"{left!r} + {right!r} in {expression!r}")
         return left + right
@@ -471,6 +492,29 @@ def _binary(operator: str, left_node: Node, right_node: Node, values: Mapping[st
             raise ExpressionError(f"a remainder by zero in {expression!r}")
         return left % right
     raise ExpressionError(f"an operator this file does not know: {operator!r}")
+
+
+def _numbers_add(left: Any, right: str, expression: str) -> Any:
+    """`Numbers.Add(left, right)` for a word on the right: `Decimal.Parse` the word.
+
+    SimHub's NCalc reads a word beside `+` as a decimal, so `1 + '2'` is `3`. A unit word (`' m'`,
+    `' km/h'`) is not a number and `Decimal.Parse` throws
+    `FormatException: Input string was not in a correct format.` — the exception SimHub logged for
+    the brake and corner texts.
+    """
+    try:
+        parsed = Decimal(right.strip())
+    except InvalidOperation:
+        raise NumberFormatError(
+            "Input string was not in a correct format. — SimHub's NCalc parses a word beside `+` "
+            f"as a decimal, and {right!r} is not a number ({expression!r})"
+        ) from None
+    if not parsed.is_finite():
+        raise NumberFormatError(
+            f"Input string was not in a correct format. — {right!r} is not a finite decimal "
+            f"({expression!r})"
+        )
+    return left + float(parsed)
 
 
 def _call(name: str, arguments: Sequence[Node], values: Mapping[str, Any], expression: str) -> Any:

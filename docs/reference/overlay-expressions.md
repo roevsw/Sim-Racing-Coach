@@ -11,8 +11,8 @@ evaluate the formulas with is `tools/overlay/ncalc.py`:
 
 ```
 python -m pytest tests/test_overlay_expressions.py        # what every formula in every file shows
-python tools/overlay/ncalc.py --check simhub/overlay/*.djson   # the same, printed for reading
-python tools/overlay/ncalc.py "if(isnull([SimCoachOverlay.BrakeInM]), null, round([SimCoachOverlay.BrakeInM], 0) + ' m')"
+python tools/overlay/ncalc.py --check "simhub/overlay/Sim Coach overlay.djson"   # the same, printed for reading
+python tools/overlay/ncalc.py "if(isnull([SimCoachOverlay.BrakeInM]), null, format(round([SimCoachOverlay.BrakeInM], 0), '0') + ' m')"
 ```
 
 # 1. The three rules the rig paid for
@@ -65,7 +65,7 @@ overlay (its sources came from the driver as a zip with `simhub-kit/` inside it,
 | `[Name.With.Dots]` | one value, as the dashboard names it: `[SimCoachOverlay.DeltaBest]`, `[DataCorePlugin.GameData.NewData.Gear]` |
 | `'text'` | a string; no escape for an apostrophe, and none is needed |
 | `true` `false` `null` | the three constants |
-| `+ - * / %` | arithmetic; `+` beside a string is concatenation, as in C# |
+| `+ - * / %` | arithmetic; `+` joins only when the left side is a string — see the rule below |
 | `= == != <> < <= > >=` | comparison; `=` and `<>` are NCalc's spellings and are used in the shipped files |
 | `and or && \|\| ! not` | logic; `!` binds tightest, `and` before `or` |
 | `isnull(a)` / `isnull(a, b)` | is it unknown / this or else that — the distinction above |
@@ -74,6 +74,19 @@ overlay (its sources came from the driver as a zip with `simhub-kit/` inside it,
 | `abs`, `min`, `max` | as named; `min`/`max` take any number of arguments |
 | `format(x, pattern)` | .NET custom number formatting: `''`, `'0'`, `'0.0'`, `'0.00'`, `'+0.00;-0.00'` |
 | `blink(name, periodMs, value)` | a flash: SimHub alternates `value` on the period. Modelled here as `value`; the alternation is SimHub's |
+
+**The `+` rule, and the fault it explains.** SimHub evaluates formulas with its own fork of NCalc
+(`SHWotever/ncalc`, the fork its wiki links to). Its `+` is not C#'s: it is
+`if (left is string) String.Concat(left, right); else Numbers.Add(left, right);`, and
+`Numbers.Add` reads a string operand with `Decimal.Parse`. So `'a' + 1` joins to `"a1"`, `1 + '2'`
+is `3`, and `round(x, 0) + ' m'` throws .NET's `FormatException: Input string was not in a correct
+format.` on the unit word. That is the exception SimHub logged for the texts bound to `BrakeInM`,
+`CornerToEntryM` and `CornerEntryKmh` — the three shipped formulas that had a number on the left of
+`+` and a unit word on the right — and why each text stopped for 30 s: the formula was tried again
+after the timeout, threw again while its value was present, and was logged again. The unit forms now
+format the number to words before joining the unit (`format(round(x, 0), '0') + ' m'`), so the left
+side of `+` is a string. `tools/overlay/ncalc.py` raises `NumberFormatError` for the other shape;
+`tools/overlay/expr.py` raises `FormulaError` with the same words.
 
 Refused by name, with the reason, rather than silently given a value: `changed`, `inertia`,
 `isincreasing`, `repeatindex`, `in`, `right`, `toshorttime`, `secondstotimespan`, `timespantoseconds`,
@@ -206,8 +219,12 @@ leaves speed, gear and no notice. The strip has no line of words at all.
 
 # 6. What these checks cannot tell you
 
-That SimHub evaluates a formula the way `tools/overlay/ncalc.py` does (the dialect is written from the
-files and from the driver's own overlay, not from SimHub's source, which this project does not have);
-that an element is where it looks right, that a font is legible, that a flash really alternates at the
-period it was given, or that a pit flag from AMS2 is set when the car is in the pit lane. Those are
-rig steps, in `RIG-STEPS.md`, and this page is what the rig's numbers are compared against.
+That SimHub evaluates a formula the way `tools/overlay/ncalc.py` does. The dialect is written from the
+files, from the driver's own overlay and from the source of the NCalc fork SimHub's wiki links to
+(`SHWotever/ncalc`) — which is where the `+` rule comes from — but SimHub's own assembly has not been
+read here. A drive with the regenerated card installed and SimHub's log open is what confirms the
+three unit texts draw their number and unit with no `Input string was not in a correct format.` line.
+Nor can these checks tell you that an element is where it looks right, that a font is legible, that a
+flash really alternates at the period it was given, or that a pit flag from AMS2 is set when the car
+is in the pit lane. Those are rig steps, in `RIG-STEPS.md`, and this page is what the rig's numbers
+are compared against.

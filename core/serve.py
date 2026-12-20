@@ -18,21 +18,22 @@ from typing import Any, Sequence
 
 from contextlib import asynccontextmanager
 
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import (HTMLResponse, JSONResponse, RedirectResponse, Response,
+                           StreamingResponse)
 
 from core.contract import CONTRACT_VERSION, FORMAT_VERSION
 from core import driver as core_driver
-from core import memory, map_view, overlay_feed, state
+from core import memory, map_view, overlay_feed, state, target_time
 from core import verdicts as verdict_cache
 from core.session import (forget_stored_answer, is_invalid_lap, list_session_folders, one_walk,
                           read_json, row_class, stored_answer, stored_only, stored_ok,
                           summary)
 from laps import factstore
 
-APP_VERSION = "0.4.5"
+APP_VERSION = "0.4.8"
 DEFAULT_PORT = 8765
 REPLAY_PORT = 8766          # A5: a replay is a second instance by nature; it never wants the live port
 ROOT = Path(__file__).resolve().parent.parent
@@ -287,6 +288,94 @@ async def set_overlay_settings(request: Request):
     return JSONResponse(saved)
 
 
+@app.get("/api/target/settings")
+def target_settings() -> dict:
+    """The driver's target lap times: the switch, and one time per car, track and layout.
+
+    Read from `target-times.json` in the app's state root (`core.target_time`), the same file the
+    overlay feed and the second screen read. `problem` is a plain sentence when the file exists but
+    could not be used, so a page can say so instead of showing "no target set".
+    """
+    settings, problem = target_time.read_with_problem()
+    return {"enabled": settings["enabled"], "targets": settings["targets"], "problem": problem}
+
+
+@app.post("/api/target/settings")
+async def set_target_settings(request: Request):
+    """Save or clear the driver's target lap time for one car, track and layout.
+
+    The page's own form (`form`, no script) answers a redirect back to the run page; JSON answers
+    what was saved. A time this build cannot read, or an entry without a car, track and layout, is
+    a 400 with a plain sentence and the file on disk is left as it was. Nothing here touches a
+    drive folder: the target is the driver's setting, never part of a drive's record.
+    """
+    content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    from_page = content_type == "application/x-www-form-urlencoded"
+    if content_type == "application/json":
+        try:
+            payload: object = await request.json()
+        except Exception:
+            return JSONResponse({"detail": "the target lap time settings must be a JSON object"},
+                                status_code=400)
+        if not isinstance(payload, dict):
+            return JSONResponse({"detail": "the target lap time settings must be a JSON object"},
+                                status_code=400)
+        fields: dict[str, object] = payload
+    elif from_page:
+        raw = parse_qs((await request.body()).decode("utf-8", "replace"))
+        fields = {key: values[-1] for key, values in raw.items() if values}
+    else:
+        return JSONResponse({"detail": "send the target lap time as a form or as JSON"},
+                            status_code=415)
+    action = str(fields.get("action") or "save").strip().lower()
+    where = {key: fields.get(key) for key in ("car", "track", "layout")}
+
+    def refused(sentence: str) -> Any:
+        # the page's own form is sent back to the page with the sentence, open at the control; a
+        # script gets the sentence as JSON
+        if from_page:
+            return RedirectResponse(url="/?target_error=" + quote(sentence, safe=""), status_code=303)
+        return JSONResponse({"detail": sentence}, status_code=400)
+
+    not_saved = ("the target could not be saved: another program holds target-times.json, or the "
+                 "disk is full; nothing was changed")
+    try:
+        # a file that cannot be read is never written over: the other targets are in it
+        current = target_time.for_change()
+    except ValueError as exc:
+        return refused(str(exc))
+    if action == "clear":
+        try:
+            saved = target_time.write_settings(target_time.clear_target(current, where))
+        except ValueError as exc:
+            return refused(str(exc))
+        except OSError:
+            return refused(not_saved)
+    elif action == "save":
+        source_time = (fields.get("time_s") if fields.get("time_s") is not None
+                       else fields.get("time"))
+        if source_time is None:            # an empty box is not sent by a form: ask for the time
+            source_time = ""
+        try:
+            updated = target_time.set_target(current, where, source_time)
+        except ValueError as exc:
+            return refused(str(exc))
+        if "enabled" in fields:
+            updated = {"enabled": target_time.as_flag(fields.get("enabled"),
+                                                      bool(current.get("enabled", True))),
+                       "targets": updated["targets"]}
+        try:
+            saved = target_time.write_settings(updated)
+        except OSError:
+            return refused(not_saved)
+    else:
+        return refused("there is no action called " + repr(action)
+                       + "; the actions are save and clear")
+    if from_page:
+        return RedirectResponse(url="/", status_code=303)
+    return JSONResponse(saved)
+
+
 @app.get("/api/live/state")
 def live_state() -> dict:
     """The recorder's state, plus what the start-up sweep is doing and **at what priority**.
@@ -420,6 +509,12 @@ def end_session() -> dict:
     if not result.get("ok"):
         raise HTTPException(status_code=409,
                             detail=result.get("error") or "could not close the session")
+    if _STARTED_BY_MAIN and result.get("ended"):
+        # a finished drive changes the Career page's pool: its snapshot is rebuilt in a process of
+        # its own, never here and never on the page's own thread (core.career.start_build)
+        from core import career
+
+        career.start_build(SESSIONS_DIR)
     return {**result, "state": service_state()}
 
 
@@ -1484,7 +1579,7 @@ async function poll() {{
     const bits = [];
     if (s.recording) bits.push('recording');
     const live = s.live || {{}};
-    if (live.lap) {{
+    if (s.connected && live.lap) {{
       const mm = Math.floor((live.lap_time_s || 0) / 60);
       const ss = ((live.lap_time_s || 0) % 60).toFixed(1).padStart(4, '0');
       bits.push('lap ' + live.lap + (live.lap_dist_m != null ? ' · ' + (live.lap_dist_m / 1000).toFixed(2) + ' km' : ''));
@@ -1499,13 +1594,29 @@ async function poll() {{
         bits.push('last crossing ' + last.type + ' ' + last.lap_time_s.toFixed(3) + ' s');
       }}
     }}
-    if (s.game) bits.push(s.game);
-    if (s.track) bits.push(s.track);
-    if (s.car) bits.push(s.car);
-    if (s.paused) bits.push('paused');
-    if (s.changed) bits.push(s.changed);
-    if (s.error) bits.push('error: ' + s.error);
-    document.getElementById('livetext').textContent = bits.length ? bits.join(' · ') : 'waiting for the game';{live_map_hook}
+    let line = null;
+    if (s.game_running === false) {{
+      // the game's process is gone: plain words, never a pause flag or a source code about a
+      // section that stopped updating
+      line = 'the game is not running';
+    }} else if (s.quiet_menu) {{
+      line = 'paused in a menu · the drive stays open';
+    }} else if (!s.connected && !s.recording) {{
+      line = s.error ? ('error: ' + s.error)
+                     : (s.message || 'waiting for the game');
+    }}
+    if (line === null) {{
+      if (s.connected) {{
+        if (s.game) bits.push(s.game);
+        if (s.track) bits.push(s.track);
+        if (s.car) bits.push(s.car);
+        if (s.paused) bits.push('paused');
+      }}
+      if (s.changed) bits.push(s.changed);
+      if (s.error) bits.push('error: ' + s.error);
+      line = bits.length ? bits.join(' · ') : (s.message || 'waiting for the game');
+    }}
+    document.getElementById('livetext').textContent = line;{live_map_hook}
     // a lap finished, or a new drive opened: the page is now stale
     if (isMain && s.recording &&
         (s.session_id !== liveSession || (live.crossings || []).length > knownLaps)) {{
@@ -2912,7 +3023,18 @@ def _page(body: str, script: str, *, hidden: int = 0, hide_key: str | None = Non
  .sectors {{ display: grid; gap: 1px; }}
  .sector {{ height: .9rem; border-radius: 1px; }}
  .lapbox-list {{ display: flex; flex-wrap: wrap; gap: .6rem; margin: .4rem 0 .8rem; font-size: .85rem; }}
+ .friendref {{ margin: .1rem 0 .7rem; font-size: .85rem; }}
+ .friendref select {{ max-width: 100%; }}
+ .friendref .friendnote {{ margin: .25rem 0 0; font-size: .8rem; }}
  .zoombar {{ display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; font-size: .8rem; }}
+ /* the picture under the line: the download or show/dim controls above the map, and the source's
+    attribution drawn on the picture itself */
+ .satbar {{ display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; font-size: .8rem;
+            margin: .35rem 0 .1rem; }}
+ .satbar input[type=range] {{ width: 7rem; vertical-align: middle; }}
+ .satbar .satnote {{ flex: 1 1 16rem; min-width: 12rem; font-size: .76rem; }}
+ .satbar .satproblem {{ flex: 1 1 100%; color: var(--bad); font-size: .78rem; }}
+ .satattribution, .satpicture {{ pointer-events: none; }}
  .chart-box {{ margin: .15rem 0 .5rem; }}
  .chart-title {{ font-size: .78rem; color: var(--muted); }}
  svg.chart {{ width: 100%; height: 92px; display: block; }}
@@ -2969,7 +3091,7 @@ def _page(body: str, script: str, *, hidden: int = 0, hide_key: str | None = Non
 <button id="endsession" title="close this recording; the next one starts when the car moves on or the session changes">End session</button><span id="endresult" class="muted"></span>
 {hide_button}<span id="hiddennote" class="muted hiddennote">{hide_note}</span></p>
 {body}
-<p class="muted" style="margin-top:2rem">contract {CONTRACT_VERSION} · lap files v{FORMAT_VERSION}{_second_screen_chrome()}</p>
+<p class="muted" style="margin-top:2rem">contract {CONTRACT_VERSION} · lap files v{FORMAT_VERSION} · <a href="/diagnostics">Problem report</a>{_second_screen_chrome()}</p>
 {_wait_html()}
 {_MOTION_SCRIPT}<script>{script}</script>
 <script>{_logo_js()}</script>
@@ -2992,6 +3114,77 @@ def _prefetch_script() -> str:
         return serve_tabs.prefetch_script()
     except Exception:
         return ""
+
+
+def _target_control(identity: dict[str, Any] | None = None, *, error: str = "") -> str:
+    """The target lap time for this car, track and layout: the page's own form, no script.
+
+    The driver sets one lap time per car + track + layout in `target-times.json` (the app's state
+    root, never a drive's `session.json`), can clear it and can switch the whole thing off. The
+    three name boxes are filled from the drive the page is showing — the live one, or the newest of
+    this run — so the usual case is one number and **Save**. A plain form, like the overlay's
+    control beside it, so it works with the page's scripts switched off.
+    """
+    from html import escape
+
+    settings, problem = target_time.read_with_problem()
+    where = {key: str((identity or {}).get(key) or "").strip() for key in ("car", "track", "layout")}
+    if not all(where.values()) and len(settings["targets"]) == 1:
+        # no drive loaded to name the car, track and layout: the one saved target is the one the
+        # driver is looking at, so the form opens on it instead of making them type it again
+        only = settings["targets"][0]
+        where = {key: str(only.get(key) or "") for key in ("car", "track", "layout")}
+    complete = all(where.values())
+    entry = target_time.find(settings, where) if complete else None
+    shown = target_time.format_time(entry["time_s"]) if entry is not None else ""
+    enabled = bool(settings.get("enabled", True))
+    if error:
+        summary = f"Target lap time — {error}"
+    elif entry is not None and enabled:
+        summary = f"Target lap time: {shown} — shown on the second screen and the overlay"
+    elif entry is not None:
+        summary = f"Target lap time: {shown} — switched off"
+    elif complete:
+        summary = (f"Target lap time: none set for {where['car']} · {where['track']} · "
+                   f"{where['layout']}")
+    else:
+        summary = "Target lap time: none set"
+    checked = " checked" if enabled else ""
+    rows: list[str] = []
+    for item in settings["targets"]:
+        item_where = {key: str(item.get(key) or "") for key in ("car", "track", "layout")}
+        hidden = "".join(f'<input type="hidden" name="{key}" value="{escape(item_where[key])}">'
+                         for key in ("car", "track", "layout"))
+        rows.append(
+            f'<li>{escape(item_where["car"])} · {escape(item_where["track"])} · '
+            f'{escape(item_where["layout"])}: {escape(target_time.format_time(item["time_s"]))}'
+            f' <form method="post" action="/api/target/settings" style="display:inline">'
+            f'{hidden}<input type="hidden" name="action" value="clear">'
+            f'<button type="submit" title="remove this target">Clear</button></form></li>')
+    saved = ('<p class="muted">Saved targets:</p><ul class="muted">' + "".join(rows) + "</ul>"
+             if rows else "")
+    trouble = "".join(f'<p class="muted"><b>{escape(sentence)}</b></p>'
+                      for sentence in (error, problem) if sentence)
+    opened = " open" if error else ""
+    return (
+        f'<details class="targetchoice"{opened}><summary>{escape(summary)}</summary>{trouble}'
+        '<form method="post" action="/api/target/settings">'
+        f'<p><label>car <input name="car" value="{escape(where["car"])}" required></label> '
+        f'<label>track <input name="track" value="{escape(where["track"])}" required></label> '
+        f'<label>layout <input name="layout" value="{escape(where["layout"])}" required></label></p>'
+        f'<p><label>target lap time <input name="time" value="{escape(shown)}" '
+        'placeholder="7:28.000" inputmode="decimal"></label> '
+        '<label><input type="hidden" name="enabled" value="0">'
+        f'<input type="checkbox" name="enabled" value="1"{checked}> '
+        'show the target and the gap</label></p>'
+        '<p><button type="submit" name="action" value="save">Save</button> '
+        '<span class="muted">minutes:seconds, for example 7:28.000. The three boxes name the car, '
+        'track and layout as the game spells them; they are filled in while a drive is loaded.</span></p>'
+        f'</form>{saved}'
+        '<p class="muted">The overlay and the second screen show the target and the gap to it. On the '
+        'second screen they can be switched off under <b>What to show</b>.</p>'
+        '</details>'
+    )
 
 
 def _overlay_control() -> str:
@@ -3025,7 +3218,8 @@ def _overlay_control() -> str:
         'invalid</label></p>'
         '<p><button type="submit">Save</button> '
         '<span class="muted">The overlay follows this on its next refresh; a lap the game called '
-        'invalid is marked as invalid on the overlay.</span></p>'
+        'invalid is marked as invalid on the overlay. A friend\'s lap is chosen on a drive\'s '
+        'Graphs or Lines tab for that car and track.</span></p>'
         '</form></details>'
     )
 
@@ -3125,7 +3319,7 @@ def _answered(folders: list[Path], already: set[str]) -> list[dict]:
 
 
 @app.get("/", response_class=HTMLResponse)
-def index() -> str:
+def index(target_error: str = "") -> str:
     """Rig fix L6: the drive(s) of *this run*, newest first, the live one marked.
 
     **Stored answers only** (v0.3.32): this is the page `start.bat` opens, in the process that
@@ -3144,10 +3338,10 @@ def index() -> str:
     from the directory listing, which costs one `stat` per folder.
     """
     with stored_only("the run page"):
-        return _index_page()
+        return _index_page(target_error)
 
 
-def _index_page() -> str:
+def _index_page(target_error: str = "") -> str:
     """The run page's body — `index` inside `stored_only` (v0.3.32)."""
     state = service_state()
     run = [str(name) for name in (state.get("run_sessions") or [])]
@@ -3177,6 +3371,14 @@ def _index_page() -> str:
     else:
         body += f'\n<p class="muted"><a href="/history">History — {len(folders)} session(s) on disk</a></p>'
     body += '\n<p class="muted"><a href="/career">Career</a> · <a href="/backup">Back up and restore</a></p>'
+    identity = {key: state.get(key) for key in ("car", "track", "layout")}
+    if not all(identity.values()):
+        for entry in mine:
+            found = {key: entry.get(key) for key in ("car", "track", "layout")}
+            if all(found.values()):
+                identity = found
+                break
+    body += _target_control(identity, error=target_error)
     body += _overlay_control()
     if just_set:
         body += _new_best_glow()      # the page that carries the badge carries its look and its glow
@@ -3233,6 +3435,25 @@ def hidden_lap_numbers(report: dict) -> tuple[int, ...]:
     return tuple(numbers)
 
 
+def _report_file_link(report: dict, lap_number: int | None) -> str:
+    """One click to save this Report as one self-contained HTML file (`core.report_file`).
+
+    The link carries the lap the page is showing when the driver picked one (`?lap=N`); without a
+    lap the file's own default is the Report's own default (the slowest valid timed lap). It is a
+    plain link to `GET /session/{id}/report.html`: the answer says it is a file, so the browser saves
+    it, and nothing leaves the PC. The link has no `download` word of its own: with it the browser
+    stays on the page and shows nothing when the answer is a sentence (a drive still being recorded).
+    """
+    session_id = str(report.get("session_id") or "")
+    if not session_id:
+        return ""
+    href = f"/session/{session_id}/report.html"
+    if lap_number is not None:
+        href += f"?lap={int(lap_number)}"
+    return (f'<p class="muted"><a href="{html.escape(href, quote=True)}">Save this report '
+            f'as one file</a> — one HTML file that opens on any phone or computer, offline.</p>')
+
+
 def _report_body(report: dict, lap_number: int | None, hide_invalid: bool = False, *,
                  pb: Any = None, vs: str = "drive", folder: Path | None = None,
                  tips: bool = True, corner: str | None = None, tips_query: str = "") -> str:
@@ -3279,6 +3500,9 @@ def _report_html(report: dict, lap_number: int | None, hide_invalid: bool = Fals
         f"{html.escape(str(reference)) if reference is not None else '—'}"
         f" · <a href='/'>&larr; this run</a></p>"
     ]
+    save_link = _report_file_link(report, lap_number)
+    if save_link:
+        parts.append(save_link)
     stream = report.get("stream") or {}
     notes = list(report.get("notes") or [])
     if stream.get("damaged") and stream.get("sentence"):
@@ -4898,6 +5122,213 @@ def session_sheet_route(session_id: str, lap: int | None = None) -> HTMLResponse
         return HTMLResponse(track_sheet.refusal_page(session_id, str(exc)), status_code=404)
 
 
+@app.get("/session/{session_id}/report.html")
+def session_report_file_route(session_id: str, lap: int | None = None) -> Response:
+    """The drive's Report as one self-contained offline HTML file, for the chosen lap.
+
+    The driver clicks **Save this report as one file** on the Report tab; the browser saves the
+    bytes under the name in `Content-Disposition`. The payload is the phone report's own
+    (`core.phone_report`), so the numbers are the Report tab's; in the app's own window it is
+    built by `core.phone_report_worker` — a process of its own — so a cold ideal lap never runs
+    inside the window that records. A drive still being recorded is refused with a sentence (409),
+    as the phone report refuses it; a build that fails answers a page of its own that says so, and
+    is never served as a file.
+    """
+    from core import phone_report, report_file
+
+    folder = _session_folder(session_id)
+    if (folder / "session.inprogress").exists():
+        # the phone report's own rule: the report is a finished drive's answer, and a drive being
+        # recorded now still changes at every lap
+        return HTMLResponse(report_file.refusal_page(
+            "this drive is still being recorded: the report file is for a finished drive, and it "
+            "can be saved once the drive has closed."), status_code=409)
+    try:
+        if _STARTED_BY_MAIN:
+            payload = phone_report.build_elsewhere(folder, sessions_dir=SESSIONS_DIR, lap=lap)
+        else:
+            payload = phone_report.build(folder, sessions_dir=SESSIONS_DIR, lap=lap)
+    except Exception as exc:            # a failure is said, never an empty or partial file
+        sentence = (f"the report file could not be built for this drive: "
+                    f"{type(exc).__name__}: {exc}")
+        return HTMLResponse(report_file.refusal_page(sentence), status_code=503)
+    name = report_file.filename(payload)
+    return Response(content=report_file.page(payload),
+                    media_type="text/html; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+# ---------------------------------------------------------------------------------------------
+# The picture under the line (`core/satellite.py`): one download per track started by the driver,
+# a picture the driver loads from the PC, the marks that place it, and the bytes served to the
+# browser. The only network call in this group is `map_picture_download`, and it is a POST that
+# runs when the driver presses the button — no page render reaches the map service.
+# ---------------------------------------------------------------------------------------------
+def _session_track(folder: Path) -> tuple[object, object, object]:
+    """The game, track and layout a drive's own record states — the picture's key, nothing more."""
+    try:
+        meta = read_json(folder / "session.json") or {}
+    except Exception:
+        meta = {}
+    return meta.get("game"), meta.get("track"), meta.get("layout")
+
+
+@app.get("/session/{session_id}/map-picture", response_class=HTMLResponse)
+def session_map_picture_route(session_id: str) -> HTMLResponse:
+    """The picture page: download the track's picture, load your own, mark places, fit and save."""
+    from core import satellite
+
+    folder = _session_folder(session_id)
+    try:
+        with one_walk(), stored_only("the picture page"):
+            report = analysis_report(session_id)
+        return HTMLResponse(satellite.mark_page_html(folder, report, session_id=session_id))
+    except HTTPException:
+        raise
+    except Exception:
+        return HTMLResponse(satellite.refusal_page(
+            session_id, "the picture page could not be built for this drive; open the drive's "
+                        "Lines tab and try again"), status_code=500)
+
+
+@app.get("/session/{session_id}/map-picture/image")
+def session_map_picture_image(session_id: str) -> Response:
+    """The picture's own bytes, from the cache under the state root. Never a made-up image."""
+    from core import satellite
+
+    folder = _session_folder(session_id)
+    game, track, layout = _session_track(folder)
+    state_of = satellite.picture_state(game, track, layout)
+    meta = state_of.get("meta") if state_of.get("present") else None
+    if not meta:
+        sentence = state_of.get("problem") or "this track has no picture; download one or load your own"
+        return Response(content=sentence.encode("utf-8"), status_code=404,
+                        media_type="text/plain; charset=utf-8")
+    image = meta.get("image") or {}
+    path = satellite.picture_directory(str(state_of["key"])) / str(image.get("file") or "")
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return Response(content=b"the picture file could not be read; download it again",
+                        status_code=404, media_type="text/plain; charset=utf-8")
+    # what the bytes are, not what the record says they are
+    media = "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
+    return Response(content=data, media_type=media,
+                    headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
+@app.post("/session/{session_id}/map-picture/download")
+def map_picture_download(session_id: str, lap: int | None = None) -> JSONResponse:
+    """Download this track's aerial picture once — the driver's click is the only caller."""
+    from core import satellite
+
+    folder = _session_folder(session_id)
+    with one_walk(), stored_only("the map picture"):
+        report = analysis_report(session_id)
+    try:
+        meta = satellite.download(report.get("game"), report.get("track"), report.get("layout"),
+                                  folder, lap=lap,
+                                  track_length_m=report.get("track_length_m") or None)
+    except satellite.PictureError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409,
+                            headers={"Cache-Control": "no-store"})
+    except OSError as exc:
+        return JSONResponse({"detail": f"the picture could not be kept on this PC: "
+                                       f"{exc.strerror or exc}; nothing was saved"},
+                            status_code=500, headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        {"ok": True, "sentence": "the picture was downloaded and is now under the line",
+         "attribution": meta.get("attribution"), "bytes": meta["image"]["bytes"],
+         "width": meta["image"]["width"], "height": meta["image"]["height"],
+         "fit": meta["fit"]["residual_m"]},
+        headers={"Cache-Control": "no-store"})
+
+
+@app.post("/session/{session_id}/map-picture/upload")
+async def map_picture_upload(session_id: str, request: Request) -> JSONResponse:
+    """Keep a picture the driver loaded from this PC — the raw image bytes, PNG or JPEG."""
+    from core import satellite
+
+    folder = _session_folder(session_id)
+    game, track, layout = _session_track(folder)
+    try:
+        limit = int(request.headers.get("content-length") or 0)
+    except ValueError:
+        limit = 0
+    if limit > satellite.MAX_DRIVER_BYTES:
+        return JSONResponse({"detail": f"the picture is larger than "
+                                       f"{satellite.MAX_DRIVER_BYTES // (1024 * 1024)} MB; nothing "
+                                       "was saved"}, status_code=413)
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > satellite.MAX_DRIVER_BYTES:
+            return JSONResponse({"detail": f"the picture is larger than "
+                                           f"{satellite.MAX_DRIVER_BYTES // (1024 * 1024)} MB; "
+                                           "nothing was saved"}, status_code=413)
+        chunks.append(bytes(chunk))
+    try:
+        from fastapi.concurrency import run_in_threadpool
+
+        meta = await run_in_threadpool(satellite.store_upload, game, track, layout, b"".join(chunks))
+    except satellite.PictureError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409,
+                            headers={"Cache-Control": "no-store"})
+    except OSError as exc:
+        return JSONResponse({"detail": f"the picture could not be kept on this PC: "
+                                       f"{exc.strerror or exc}; nothing was saved"},
+                            status_code=500, headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        {"ok": True, "sentence": "your picture is loaded; now mark three places on it",
+         "width": meta["image"]["width"], "height": meta["image"]["height"]},
+        headers={"Cache-Control": "no-store"})
+
+
+@app.post("/session/{session_id}/map-picture/fit")
+def map_picture_fit(session_id: str, body: dict = Body(...)) -> JSONResponse:
+    """Place the driver's picture under the line from the places marked on it and on the line."""
+    from core import satellite
+
+    folder = _session_folder(session_id)
+    game, track, layout = _session_track(folder)
+    pairs = (body or {}).get("pairs")
+    if not isinstance(pairs, list):
+        return JSONResponse({"detail": "the marks did not arrive as a list of places; nothing was "
+                                       "saved"}, status_code=400)
+    try:
+        meta = satellite.fit_marks(game, track, layout, pairs)
+    except satellite.PictureError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=409,
+                            headers={"Cache-Control": "no-store"})
+    except OSError as exc:
+        return JSONResponse({"detail": f"the marks could not be kept on this PC: "
+                                       f"{exc.strerror or exc}; nothing was saved"},
+                            status_code=500, headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        {"ok": True, "sentence": (meta.get("fit") or {}).get("sentence") or "saved",
+         "residual_m": (meta.get("fit") or {}).get("residual_m")},
+        headers={"Cache-Control": "no-store"})
+
+
+@app.post("/session/{session_id}/map-picture/remove")
+def map_picture_remove(session_id: str) -> JSONResponse:
+    """Remove this track's picture from the cache; the plain map is what is left."""
+    from core import satellite
+
+    folder = _session_folder(session_id)
+    game, track, layout = _session_track(folder)
+    try:
+        removed = satellite.remove_picture(game, track, layout)
+    except OSError as exc:
+        return JSONResponse({"detail": f"the picture could not be removed: {exc.strerror or exc}"},
+                            status_code=500)
+    if not removed:
+        return JSONResponse({"detail": "this track has no picture to remove"}, status_code=404)
+    return JSONResponse({"ok": True, "sentence": "the picture was removed; the map is plain again"},
+                        headers={"Cache-Control": "no-store"})
+
+
 #: LOCAL FIX L77: how long a page waits for the line from its own process. A cold line measured
 #: 9.3 s on the rig's largest drive with nothing else running; a game takes most of the machine.
 IDEAL_WORKER_WAIT_S = 120.0
@@ -5023,6 +5454,190 @@ def session_ideal_fragment(session_id: str, *, lap: int | None = None,
             return ideal_chunk(tail, folder, chosen, with_ideal=True, slot="address", answer=answer)
         except Exception:                  # an ideal that cannot be drawn is not drawn (§13 D1)
             return ""
+
+
+def _friend_page_parts(report: dict, folder: Path, session_id: str, next_url: str
+                       ) -> tuple[Any, Any, str]:
+    """The friend's-lap reference for a Graphs or Lines tab: lap, trace and the control's HTML.
+
+    The choice is read from the app's state root for this drive's car, track and layout, resolved
+    against the sessions folder, and its lap read through `analysis.timeloss`. A choice that no
+    longer answers (drive gone, lap deleted or invalidated, file unreadable) is a sentence on the
+    page and the charts keep this drive's own reference lap — never a silent swap to another lap.
+    """
+    from core import friend_reference, serve_tabs
+
+    identity = friend_reference.identity_of(report)
+    choice, problem = friend_reference.choice_for(*identity)
+    try:
+        # every folder in the pool: the family an ideal lap may add up is one driver's, and the
+        # friend's drive is by definition another driver's
+        candidates = friend_reference.candidates(list_session_folders(SESSIONS_DIR), identity)
+    except Exception:                          # one unreadable folder never costs the control
+        candidates = []
+    friend = trace = None
+    why = ""
+    if choice is not None:
+        friend, why = friend_reference.resolve(choice, sessions_dir=SESSIONS_DIR,
+                                               identity=identity)
+        if friend is not None:
+            trace, why = friend_reference.read_trace(friend)
+            if trace is None:
+                friend = None
+    if friend is not None and trace is not None:
+        from laps.pb import _clock, _short_date
+
+        when = _short_date(friend.date_utc)
+        tail = f", {when}" if when and when != "date unknown" else ""
+        note = (f"the reference is {friend.name} ({_clock(friend.time_s)}{tail}); your own best "
+                "lap, ideal lap, progress and clean-up do not change.")
+    elif choice is not None:
+        note = (f"the chosen friend's lap could not be used: {why}. The graphs and the lines are "
+                "measured against your own best lap." if why else
+                "the chosen friend's lap could not be used. The graphs and the lines are measured "
+                "against your own best lap.")
+    elif problem:
+        note = f"{problem}; the reference is your own best lap of this drive."
+    else:
+        note = "the reference is your own best lap of this drive."
+    control = serve_tabs.friend_reference_control(candidates=candidates, current=choice,
+                                                  note=note, session_id=session_id,
+                                                  next_url=next_url)
+    return friend, trace, control
+
+
+def _friend_next_url(session_id: str, tab: str, lap: int | None, chosen: list[int], *,
+                     hide_invalid: bool, conditions: str, vs: str, withpb: int,
+                     withideal: int, tips: int, corner: str | None) -> str:
+    """The address the reference form returns to: this same tab with the driver's other choices."""
+    query: list[tuple[str, str]] = [("tab", tab)]
+    if lap is not None:
+        query.append(("lap", str(int(lap))))
+    if chosen:
+        query.append(("laps", ",".join(str(int(number)) for number in chosen)))
+    if hide_invalid:
+        query.append(("hide", "1"))
+    if conditions == "any":
+        query.append(("pbc", "any"))
+    if str(vs).lower() == "pb":
+        query.append(("vs", "pb"))
+    if withpb:
+        query.append(("withpb", "1"))
+    if withideal:
+        query.append(("withideal", "1"))
+    if not tips:
+        query.append(("tips", "0"))
+    if corner:
+        query.append(("corner", str(corner)))
+    return f"/session/{quote(str(session_id))}?" + urlencode(query)
+
+
+def _safe_next(next_url: str, session_id: str) -> str:
+    """A local address to return to after saving: this session's page, never another host."""
+    text = str(next_url or "")
+    if (text.startswith("/session/") and not text.startswith("//")
+            and "\r" not in text and "\n" not in text):
+        return text
+    return f"/session/{quote(str(session_id))}?tab=lines"
+
+
+@app.post("/api/friend-reference")
+async def set_friend_reference(request: Request):
+    """Save or clear the friend's lap used as the reference for one car, track and layout.
+
+    The page's own form posts `session`, `choice` (`<drive folder>|<lap>`, or empty for the drive's
+    own reference) and `next`; a script may post JSON with the same `session` and `choice`. The
+    choice is written to `friend-reference.json` in the app's state root, never into a drive. A
+    choice that does not name a whole valid timed lap of another driver's drive on this car and
+    track is refused with a sentence rather than stored.
+    """
+    from core import friend_reference
+
+    content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    from_page = content_type == "application/x-www-form-urlencoded"
+    next_url = ""
+    if content_type == "application/json":
+        try:
+            payload: object = await request.json()
+        except Exception:
+            return JSONResponse({"detail": "the choice must be a JSON object"}, status_code=400)
+        if not isinstance(payload, dict):
+            return JSONResponse({"detail": "the choice must be a JSON object"}, status_code=400)
+        session_id = str(payload.get("session") or "")
+        choice_text = str(payload.get("choice") or "")
+    elif from_page:
+        fields = parse_qs((await request.body()).decode("utf-8", "replace"))
+        session_id = (fields.get("session") or [""])[-1]
+        choice_text = (fields.get("choice") or [""])[-1]
+        next_url = (fields.get("next") or [""])[-1]
+    else:
+        return JSONResponse({"detail": "send the choice as a form or as JSON"}, status_code=415)
+    if not session_id:
+        return JSONResponse({"detail": "no drive was named"}, status_code=400)
+    from fastapi.concurrency import run_in_threadpool
+
+    return await run_in_threadpool(_save_friend_reference, session_id, choice_text, next_url,
+                                   from_page)
+
+
+def _save_friend_reference(session_id: str, choice_text: str, next_url: str, from_page: bool) -> Any:
+    """The saving itself, on a worker thread: it reads drives, and the recorder shares this server."""
+    from core import friend_reference
+    from core.session import read_json
+
+    try:
+        folder = _session_folder(session_id)
+        # car, track and layout are in the drive's own file; no report is built to learn them
+        identity = friend_reference.identity_of(read_json(folder / "session.json"))
+    except HTTPException as exc:
+        return JSONResponse({"detail": str(exc.detail)}, status_code=exc.status_code)
+    except (OSError, ValueError):
+        return JSONResponse({"detail": "this drive's session.json could not be read"},
+                            status_code=400)
+    not_saved = ("the choice could not be saved: another program holds friend-reference.json, or "
+                 "the disk is full; nothing was changed")
+    choice_text = str(choice_text or "").strip()
+    if not choice_text:
+        try:
+            cleared = friend_reference.clear_choice(*identity)
+        except ValueError as exc:
+            return JSONResponse({"detail": str(exc)}, status_code=400)
+        except OSError:
+            return JSONResponse({"detail": not_saved}, status_code=400)
+        if from_page:
+            return RedirectResponse(url=_safe_next(next_url, session_id), status_code=303)
+        return JSONResponse({"choice": None, "cleared": cleared})
+    if "|" not in choice_text:
+        return JSONResponse({"detail": "the choice must name a drive and a lap"}, status_code=400)
+    name, _, lap_text = choice_text.rpartition("|")
+    try:
+        lap_number = int(lap_text)
+    except ValueError:
+        return JSONResponse({"detail": "the lap number must be a whole number"}, status_code=400)
+    candidate = friend_reference.Choice(folder=name.strip(), lap=lap_number)
+    with one_walk(), stored_only("the friend's lap"):
+        friend, why = friend_reference.resolve(candidate, sessions_dir=SESSIONS_DIR,
+                                               identity=identity)
+    if friend is None:
+        if from_page:
+            back = _safe_next(next_url, session_id)
+            return HTMLResponse(
+                f"<p>{html.escape(why, quote=True)}</p>"
+                f"<p><a href='{html.escape(back, quote=True)}'>back to the drive</a></p>",
+                status_code=400)
+        return JSONResponse({"detail": why}, status_code=400)
+    try:
+        saved = friend_reference.write_choice(*identity, friend.folder.name, friend.lap,
+                                              friend.driver)
+    except ValueError as exc:
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+    except OSError:
+        return JSONResponse({"detail": not_saved}, status_code=400)
+    if from_page:
+        return RedirectResponse(url=_safe_next(next_url, session_id), status_code=303)
+    return JSONResponse({"choice": {"folder": saved.folder, "lap": saved.lap,
+                                    "driver": saved.driver, "name": friend.name,
+                                    "time_s": friend.time_s}})
 
 
 @app.get("/session/{session_id}", response_class=HTMLResponse)
@@ -5177,22 +5792,52 @@ def _session_page_parts(session_id: str, lap: int | None = None, tab: str = "rep
     tail = None                            # only the Lines tab has a second half today
     if tab == "graphs":
         from analysis import charts
-        series = charts.distance_series(folder, chosen)
+        from core import friend_reference
+
+        friend, friend_trace, friend_control = _friend_page_parts(
+            report, folder, session_id,
+            _friend_next_url(session_id, "graphs", lap, chosen, hide_invalid=hide_invalid,
+                             conditions=conditions, vs=str(vs), withpb=withpb,
+                             withideal=withideal, tips=tips, corner=corner))
+        series = charts.distance_series(folder, chosen, reference_trace=friend_trace)
         outline = None
-        if series.get("reference") is not None:
+        if friend is not None and friend_trace is not None:
+            series = friend_reference.apply_series(series, friend, friend_trace)
+            outline = charts.lines(friend.folder, [friend.lap])
+        elif series.get("reference") is not None:
             outline = charts.lines(folder, [series["reference"]])
         body = header + serve_tabs.graphs_body(report, series, chosen, session_id, lap,
                                                _named_sections(report), outline, hide_invalid,
-                                               pb=best, with_pb=bool(withpb), folder=folder)
+                                               pb=best, with_pb=bool(withpb), folder=folder,
+                                               friend=friend, friend_control=friend_control)
     elif tab == "lines":
         from analysis import charts
-        geometry = charts.lines(folder, chosen)
+        from core import friend_reference
+
+        friend, friend_trace, friend_control = _friend_page_parts(
+            report, folder, session_id,
+            _friend_next_url(session_id, "lines", lap, chosen, hide_invalid=hide_invalid,
+                             conditions=conditions, vs=str(vs), withpb=withpb,
+                             withideal=withideal, tips=tips, corner=corner))
+        geometry = charts.lines(folder, chosen, reference_trace=friend_trace)
+        friend_note = ""
+        if friend is not None and friend_trace is not None:
+            geometry = friend_reference.apply_lines(geometry, friend, friend_trace)
+            if not any(entry.get("friend") for entry in geometry.get("laps") or []):
+                friend_note = ("<p class='muted'>the chosen friend's lap was recorded without "
+                               "positions, so its line is not drawn and the offsets are not "
+                               "measured against it.</p>")
         # G53: the map is measured against the lap the **page** calls the reference — on a copy that
         # is the record's answer (the 19:01 window's lap 5), not `session.json`'s own claim (lap 6)
-        gain = charts.gain_map(folder, chosen, reference=report.get("reference_lap"))
+        gain = charts.gain_map(folder, chosen, reference=report.get("reference_lap"),
+                               against=(friend.folder, friend.lap) if friend is not None else None)
+        if friend is not None and gain.get("reference_elsewhere"):
+            gain["reference_name"] = friend.name
         # G21/G23: every ticked lap's clock, on the very points `lines()` drew — the ghost replay's
         # time axis, one dot per lap
         replay = charts.replay_times(folder, chosen)
+        if friend is not None:
+            replay = friend_reference.apply_replay(replay, friend)
         newest = chosen[-1] if chosen else None
         # (design §3 D): the page first, the ideal's line after it. `shell` is everything the
         # driver's click asks for; `tail` is `build_line` — the sixteen laps' traces, the splice, the
@@ -5201,7 +5846,9 @@ def _session_page_parts(session_id: str, lap: int | None = None, tab: str = "rep
                                                   _worst_corner(report, newest),
                                                   _top_corners(report, newest), hide_invalid, gain,
                                                   replay, pb=best, with_pb=bool(withpb),
-                                                  folder=folder, with_ideal=bool(withideal))
+                                                  folder=folder, with_ideal=bool(withideal),
+                                                  friend=friend, friend_control=friend_control,
+                                                  friend_note=friend_note)
         body = header + shell
     elif tab == "session":
         body = header + serve_tabs.session_body(report, str(folder), chosen, hide_invalid)
@@ -5382,17 +6029,115 @@ def _history() -> str:
 
 
 @app.get("/career", response_class=HTMLResponse)
-def career_page(year: int | None = None) -> str:
-    """The Career page — distance, time, laps, days driven, a calendar, top tracks and cars.
+def career_page(year: int | None = None, track: str | None = None) -> str:
+    """The Career page — the collection, the mountain, the staircase, the calendar and the tables.
 
-    Every number comes from the stored answers (`stored_only`) and the fold and best-lap rules the
-    other pages already use (`core.career`); nothing is measured from a lap file on this path.
+    The numbers and the three pictures are drawn from the snapshot `core.career` keeps under the
+    state root (`.cache/career/pool.json`), keyed on the drives on disk; the summary is the stored
+    answers (`stored_only`) and the fold and best-lap rules the other pages already use. No lap
+    file is read on this path: when the snapshot is not this pool's, the page says it is being
+    prepared and asks `core.career_worker` (a process of its own) to build it.
+
+    While a drive is being recorded nothing is built and the drives are not looked through: the page
+    shows the last snapshot and says when it was made, or says it waits for the drive to end.
     """
     from core import career
 
+    if career.recording_now(SESSIONS_DIR):
+        last = career.last_snapshot(SESSIONS_DIR)
+        if last is None:
+            return _page(career.waiting_body(), career.waiting_script())
+        body = career.career_body(SESSIONS_DIR, year=year, track=track, snapshot=last,
+                                  note=career.while_recording_note(last))
+        return _page(body, career.page_script())
     with one_walk(), stored_only("the career page"):
-        body = career.career_body(SESSIONS_DIR, year=year)
-    return _page(body, _script("", 0, main=False))
+        key = career.pool_key(SESSIONS_DIR)
+        snapshot = career.load_snapshot(SESSIONS_DIR, key=key)
+    if snapshot is None:
+        if _STARTED_BY_MAIN and not career.start_build(SESSIONS_DIR):
+            return _page(career.not_started_body())
+        return _page(career.preparing_body(), career.preparing_script(key))
+    body = career.career_body(SESSIONS_DIR, year=year, track=track, snapshot=snapshot)
+    return _page(body, career.page_script())
+
+
+@app.get("/api/career/status")
+def career_status(key: str | None = None) -> dict:
+    """Is the Career page's snapshot ready? Asked by the page while it waits.
+
+    `key` is the pool the page asked to have built. With it the answer is two small file reads;
+    without it every drive folder is looked through, which a question asked once a second must not do
+    in the window that records.
+    """
+    from core import career
+
+    with one_walk():
+        return career.status(SESSIONS_DIR, key=key)
+
+
+@app.get("/career/picture.svg")
+def career_picture(picture: str = "collection", track: str | None = None,
+                   theme: str = "white") -> Response:
+    """One of the Career page's pictures as a file to keep: the same drawing, one colour mode.
+
+    Built from the kept snapshot (`core.career.picture_svg`), so it carries the numbers the page
+    shows and reads no lap; a pool with no snapshot yet is a sentence and a 503, never an empty
+    picture.
+    """
+    from core import career
+
+    if career.recording_now(SESSIONS_DIR):
+        snapshot = career.last_snapshot(SESSIONS_DIR)      # the one the page is showing
+    else:
+        with one_walk():
+            snapshot = career.load_snapshot(SESSIONS_DIR)
+    if snapshot is None:
+        return HTMLResponse("<p>The Career page is being prepared; try again in a moment.</p>",
+                            status_code=503)
+    try:
+        svg = career.picture_svg(snapshot, picture=picture, track=track, theme=theme)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    name = f"sim-coach-career-{picture}.svg"
+    return Response(content=svg, media_type="image/svg+xml",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@app.get("/diagnostics", response_class=HTMLResponse)
+def diagnostics_page() -> str:
+    """The Problem report page: what the app knows about this PC, previewed first.
+
+    The report is built from the app's own state and shown whole on the page. Reading
+    the page writes nothing; only **Save report** asks `POST /api/diagnostics/report` to
+    write the previewed text as one file under the state root. Nothing is sent anywhere.
+    """
+    from core import diagnostics
+
+    text = diagnostics.build_report(app_version=APP_VERSION, sessions_dir=SESSIONS_DIR,
+                                    state_root=state.state_root(),
+                                    service_state=service_state)
+    return _page(diagnostics.page_body(text), _script("", 0, main=False))
+
+
+@app.post("/api/diagnostics/report")
+def diagnostics_save(body: dict = Body(...)) -> JSONResponse:
+    """Write the previewed problem report as one file — only from the page's button.
+
+    The page sends the exact text it showed, so the saved file matches the preview.
+    Text that is not a report, or that carries a path, token, certificate or user name,
+    is refused with a sentence and nothing is written.
+    """
+    from core import diagnostics
+
+    try:
+        result = diagnostics.save_report((body or {}).get("text"), state_root=state.state_root())
+    except diagnostics.ReportRefused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=500,
+                            detail=f"the report could not be saved ({type(exc).__name__}); "
+                                   "nothing was written") from exc
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/backup", response_class=HTMLResponse)

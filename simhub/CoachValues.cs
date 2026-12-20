@@ -38,6 +38,14 @@ namespace SimCoach
         public double? ReferenceTimeS;
         public double? ReferenceSpeedKmh;  // the reference lap's speed at the car's own metre
 
+        // The driver's target lap time for this car, track and layout, and the gap to it. The gap
+        // is projected from the reference lap (ahead is negative) and is null whenever the target is
+        // switched off, no target is set, or there is no comparison at this metre; the last gap is
+        // the last completed valid lap against the target (under is negative).
+        public double? TargetTimeS;
+        public double? TargetGapS;
+        public double? TargetLastGapS;
+
         // The map: where the car and the ghost are, in the map element's own pixels. Sim Coach works
         // these out from SimHub's own track file (core/map_view.py); the plugin only carries them,
         // because no formula in a dashboard can look a position up in an outline of 12 696 points.
@@ -129,6 +137,7 @@ namespace SimCoach
             var source = new Source(OverlayJson.Table(top, "source"), "source.", missing);
             var lap = new Source(OverlayJson.Table(top, "lap"), "lap.", missing);
             var reference = new Source(OverlayJson.Table(top, "reference"), "reference.", missing);
+            var target = new Source(OverlayJson.Table(top, "target"), "target.", missing);
             var cornerTable = OverlayJson.Table(top, "corner");
             var corner = new Source(cornerTable, "corner.", missing);
             var reference2 = new Source(OverlayJson.Table(cornerTable, "reference"), "corner.reference.", missing);
@@ -162,6 +171,9 @@ namespace SimCoach
             values.ReferenceLap = reference.Whole("lap");
             values.ReferenceTimeS = reference.Number("time_s");
             values.ReferenceSpeedKmh = reference.Number("speed_here_kmh");
+            values.TargetTimeS = target.Number("time_s");
+            values.TargetGapS = target.Number("gap_s");
+            values.TargetLastGapS = target.Number("last_gap_s");
 
             var mapTable = OverlayJson.Table(top, "map");
             var map = new Source(mapTable, "map.", missing);

@@ -24,13 +24,20 @@ The rules this design is built on, in the order they matter:
   nothing; a yes/no test is `!isnull([X])`; a word is `isnull([X], 'unknown') != 'unknown'`.
   `isnull([X], null)` returns the value, not true or false, and an overlay that treats it as a test
   is wrong in a way that only shows on the road.
+* **A unit is joined to words, never added to a number.** SimHub's NCalc joins with `+` only when
+  the left side is a string (`String.Concat`); a number on the left goes to `Numbers.Add`, whose
+  `Decimal.Parse` throws `FormatException: Input string was not in a correct format.` on a unit word
+  such as `' m'`, and SimHub then suspends that text for 30 s. The full forms are in
+  `tools/overlay/formulas.py`: the number is formatted to words first, `format(round(x, 0), '0')`,
+  and only then is the unit appended.
 """
 from __future__ import annotations
 
 try:                                          # `python -m tools.overlay.make`
-    from . import dash
+    from . import dash, formulas
 except ImportError:                            # `python tools/overlay/make.py`
     import dash
+    import formulas
 
 #: Every size in the shipped v0.4.0 overlays, by element name. See `SIZE`.
 _V040_SIZE = {
@@ -93,9 +100,16 @@ def word_known(name: str) -> str:
 
 
 def number(name: str, unit: str | None = None, places: int = 0) -> str:
-    """A number with its unit joined in the formula: SimHub's `FormatString` is not a template."""
-    joined = f"round({name}, {places})" + (f" + ' {unit}'" if unit else "")
-    return f"if(isnull({name}), null, {joined})"
+    """A number, with its unit joined in the formula: SimHub's `FormatString` is not a template.
+
+    The forms live in `formulas.py` so the generator and the catalogue cannot drift apart. A unit is
+    never written `round(x, 0) + ' m'`: SimHub's NCalc parses the word on the right of a number as a
+    decimal and throws `Input string was not in a correct format.`; `number_with_unit` formats the
+    rounded number to words first, so the left side of `+` is a string.
+    """
+    if unit:
+        return formulas.number_with_unit(name, unit, places)
+    return formulas.rounded_number(name, places)
 
 
 def run(name: str, **item) -> list[dict]:
@@ -158,11 +172,13 @@ def flash(item: dict) -> dict:
 
 # --------------------------------------------------------------------------- the corner
 def corner_to_end() -> str:
-    """The distance to the corner's entry, or to its exit once inside — whichever is known."""
-    entry = P.format("CornerToEntryM")
-    exit_ = P.format("CornerToExitM")
-    return (f"if(isnull({entry}), null, if(isnull({entry}, -1) >= 0, "
-            f"round({entry}, 0), round(isnull({exit_}, 0), 0)) + ' m')")
+    """The distance to the corner's entry, or to its exit once inside — whichever is known.
+
+    The form is `formulas.distance_to_corner`, which formats the distance to words before joining
+    the unit: a number on the left of `+` with a unit word on the right is the `FormatException`
+    SimHub logged for this text.
+    """
+    return formulas.distance_to_corner(P.format("CornerToEntryM"), P.format("CornerToExitM"))
 
 
 def state_sentence(is_live_default: str) -> str:
@@ -237,7 +253,9 @@ def tower() -> list[dict]:
                  when=known(P.format("CornerEntryKmh")), align=2)
     # the delta to the reference lap, with the mark under it
     items += run("delta label", left=12, top=176, width=110, height=12, size=s["delta label"],
-                 colour=LABEL_SMALL, font="Segoe UI", weight="Normal", expression="'VS BEST'",
+                 colour=LABEL_SMALL, font="Segoe UI", weight="Normal",
+                 expression=formulas.word_by_word(P.format("ReferenceLabel"), "the lap of a friend",
+                                                  "VS FRIEND", "VS BEST"),
                  when=known(P.format("DeltaBest")))
     items += run("delta", left=155, top=168, width=138, height=40, size=s["delta"],
                  colour=WHITE, expression=value(P.format("DeltaBest")), fmt="+0.00;-0.00",
@@ -246,31 +264,42 @@ def tower() -> list[dict]:
                        when=known(P.format("DeltaBest")),
                        width_expression=f"max(2, min(281, abs(isnull({P.format('DeltaBest')}, 0)) "
                                         f"* 300))")]
+    # the driver's target lap time and the gap projected from the reference lap: a second, smaller
+    # line under the delta rail — the target spelled out at the left, the gap a signed number at the
+    # right. Hidden while no target is set or the target is switched off (the plugin sends null).
+    items += run("target label", left=12, top=226, width=160, height=12, size=s["delta label"],
+                 colour=LABEL_SMALL, font="Segoe UI", weight="Normal",
+                 expression=formulas.word_with_prefix("VS TARGET ", P.format("TargetTimeText")),
+                 when=word_known(P.format("TargetTimeText")))
+    items += run("target gap", left=155, top=220, width=138, height=24, size=s["corner distance"],
+                 colour=WHITE, expression=value(P.format("TargetGap")), fmt="+0.00;-0.00",
+                 when=known(P.format("TargetGap")), align=2)
     # the brake countdown
-    items += run("brake label", left=12, top=232, width=80, height=12, size=s["brake label"],
+    items += run("brake label", left=12, top=266, width=80, height=12, size=s["brake label"],
                  colour=LABEL_SMALL, font="Segoe UI", weight="Normal", expression="'BRAKE'",
                  when=f"isnull({P.format('BrakeInM')}, -1) >= 0")
-    items += run("brake distance", left=183, top=226, width=110, height=24,
+    items += run("brake distance", left=183, top=260, width=110, height=24,
                  size=s["brake distance"], colour=AMBER,
                  expression=number(P.format("BrakeInM"), "m"),
                  when=f"isnull({P.format('BrakeInM')}, -1) >= 0", align=2)
-    items += [dash.bar("brake bar", left=12, top=258, width=281, height=3, colour=AMBER,
+    items += [dash.bar("brake bar", left=12, top=292, width=281, height=3, colour=AMBER,
                        when=f"isnull({P.format('BrakeInM')}, -1) >= 0 "
                             f"and isnull({P.format('BrakeInM')}, 999) <= 150",
                        width_expression=f"max(3, min(281, (150 - isnull({P.format('BrakeInM')}, 150)) "
                                         f"* 281 / 150))")]
     # the pit lane
-    items += pit_elements(s["corner name"], name_left=12, name_top=278, name_width=110,
-                          word_left=124, word_top=278, word_width=169, height=18,
+    items += pit_elements(s["corner name"], name_left=12, name_top=312, name_width=110,
+                          word_left=124, word_top=312, word_width=169, height=18,
                           label_size=s["corner name"])
     # one line of plain words, when there is news
-    items += run("state", left=12, top=300, width=281, height=30, size=s["state"], colour=WHITE,
+    items += run("state", left=12, top=334, width=281, height=30, size=s["state"], colour=WHITE,
                  font="Segoe UI", weight="Normal", expression=value(state_sentence("true")),
                  when=f"!isnull({state_sentence('true')})", wrap=True)
     return items
 
 
-TOWER = {"NAME": "Sim Coach overlay", "WIDTH": 305, "HEIGHT": 335,
-         "DESCRIPTION": "Speed, gear, the corner, the delta and the brake, in the corner of the screen",
+TOWER = {"NAME": "Sim Coach overlay", "WIDTH": 305, "HEIGHT": 369,
+         "DESCRIPTION": "Speed, gear, the corner, the delta, the target and the brake, in the corner "
+                        "of the screen",
          "elements": tower}
 LAYOUTS = [TOWER]

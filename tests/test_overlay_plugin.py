@@ -416,12 +416,12 @@ def test_every_shipped_dashboard_has_a_picture_beside_it() -> None:
 def test_the_preview_tool_draws_the_dashboards_own_wording() -> None:
     """What the picture carries is what the file says, evaluated - not a guess from a name.
 
-    The `Text` bindings are formulas: `'m'` appended to a rounded number, an arrow chosen by a
-    comparison, a sentence chosen by two tests. `tools/overlay/expr.py` is the renderer's own
-    evaluator, and it is run over one lap of sample values (`render.DRIVING`), so a picture of the
-    corner says `95 m` and `146 km/h` and the arrow the direction asks for, and an element whose value
-    is empty is not in the picture at all. Every formula in every shipped file is evaluated here, so a
-    formula the renderer cannot draw fails the deck instead of drawing a blank.
+    The `Text` bindings are formulas: a rounded number formatted to words with `'m'` appended, an
+    arrow chosen by a comparison, a sentence chosen by two tests. `tools/overlay/expr.py` is the
+    renderer's own evaluator, and it is run over one lap of sample values (`render.DRIVING`), so a
+    picture of the corner says `95 m` and `146 km/h` and the arrow the direction asks for, and an
+    element whose value is empty is not in the picture at all. Every formula in every shipped file is
+    evaluated here, so a formula the renderer cannot draw fails the deck instead of drawing a blank.
     """
     import json
 
@@ -437,7 +437,10 @@ def test_the_preview_tool_draws_the_dashboards_own_wording() -> None:
                       render.DRIVING) == "252"
     assert expr.value("if([SimCoachOverlay.CornerDirection] = 'left', 'A', 'B')",
                       render.DRIVING) == "A"
-    assert expr.value("round([SimCoachOverlay.CornerToEntryM], 0) + ' m'", render.DRIVING) == "95 m"
+    assert expr.value("format(round([SimCoachOverlay.CornerToEntryM], 0), '0') + ' m'",
+                      render.DRIVING) == "95 m"
+    with pytest.raises(expr.FormulaError, match="correct format"):
+        expr.value("round([SimCoachOverlay.CornerToEntryM], 0) + ' m'", render.DRIVING)
 
     for path in sorted(PLUGIN.glob("overlay/*.djson")):
         document = json.loads(path.read_text(encoding="utf-8-sig"))

@@ -217,6 +217,8 @@ def describe(plan: dict[str, Any]) -> str:
 #: `sys.executable`/`sys._base_executable` and is not this module, and so does a browser anywhere but
 #: `core.serve.main`.
 SPAWNS: dict[str, str] = {
+    "core/career.py": "helper — `start_build` starts `core.career_worker` when the Career page is opened "
+                      "before its snapshot for the pool on disk exists; detached, no pipe, no wait",
     "core/phone_report.py": "helper — `build_elsewhere` starts `core.phone_report_worker` when a phone "
                             "asks for a drive report that is not kept yet",
     "core/warm.py": "helper — `spawn_worker` starts `core.warm_worker` at the app's start-up",

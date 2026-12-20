@@ -131,11 +131,15 @@ def test_the_elements_the_driver_did_not_name_are_offered_and_off():
     # v0.3.31 adds `screen` — whether anything is holding the screen awake. It is not one of the six the
     # driver named, but it ships **on**, because the rig's tablet and phone slept mid-drive: a display
     # that quietly stopped holding the screen would otherwise look exactly like one that is holding it.
-    assert {"ideal", "speed", "where", "state", "screen"} == offered
-    assert "screen" in live_page.DEFAULT_SHOWN
+    # v0.4.7 adds `target` (the driver's target lap time) and `targetgap` (the gap to it): the target
+    # is set on the app's own page and this is the screen the driver looks at for it, so both ship
+    # on. With no target they say so in one sentence, and the checkbox hides them like any other box.
+    assert {"ideal", "speed", "where", "state", "screen", "target", "targetgap"} == offered
+    assert {"screen", "target", "targetgap"} <= set(live_page.DEFAULT_SHOWN)
     page = live_page.render()
-    assert '<input type="checkbox" data-el="screen" checked>' in page
-    for key in offered - {"screen"}:
+    for key in ("screen", "target", "targetgap"):
+        assert f'<input type="checkbox" data-el="{key}" checked>' in page, key
+    for key in offered - {"screen", "target", "targetgap"}:
         assert f'<input type="checkbox" data-el="{key}">' in page, key
 
 
@@ -183,7 +187,9 @@ def test_the_page_is_one_column_big_type_and_polls_only_the_live_state():
     # 2 kB of script. **17 196 B in v0.3.35**: the two lines that say what holds the screen, the
     # `appleTouch` rule (a clip is not a hold on an iPad) and the re-request on release and on the tick —
     # measured, and the cap moved with it rather than the comments being cut to fit a number.
-    assert len(body) < 18000, "a phone must not download a desktop page"
+    # 19 104 B with `target` and `targetgap` (v0.4.7): two boxes, the script that draws them and the
+    # comment that says what they mean — measured, and the cap moved with the page as before.
+    assert len(body) < 20000, "a phone must not download a desktop page"
 
 
 def test_a_pinned_address_wins_and_a_plain_one_leaves_the_choice_to_the_browser():

@@ -25,8 +25,12 @@ exports/
 simhub/bin/
 simhub/obj/
 
-# the app's own small files about this PC: the overlay's reference-lap choice, and the clean-up's log
+# the app's own small files about this PC: the overlay's reference-lap choice, the driver's target lap
+# times, and the clean-up's log
 overlay-settings.json
+target-times.json
+friend-reference.json
+problem-reports/
 thinning.json
 thinning.lock
 # the driver's backups (one archive of everything, written by the Backup page)

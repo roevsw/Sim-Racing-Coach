@@ -313,6 +313,29 @@ def test_the_delta_is_shown_as_a_signed_number_or_not_at_all() -> None:
     assert delta["Bindings"]["Text"]["FormatString"] == "+0.00;-0.00"
 
 
+def test_the_target_line_shows_the_target_and_the_gap_or_nothing_at_all() -> None:
+    """The corner card's target line (v0.4.7): `VS TARGET 7:28.277` and the signed gap.
+
+    The target is the driver's own setting, stored in `target-times.json` on Sim Coach's side. When
+    none is set, or it is switched off, the plugin sends nulls for the numbers and `unknown` for the
+    finished word — and the card draws neither the label nor a number: never `unknown`, never 0.
+    """
+    label = named("Sim Coach overlay", "target label")
+    gap = named("Sim Coach overlay", "target gap")
+    with_target = state(**{"SimCoachOverlay.TargetTimeText": "7:28.277",
+                           "SimCoachOverlay.TargetGap": -0.42})
+    assert expr.value(expression(label, "Text"), with_target) == "VS TARGET 7:28.277"
+    assert expr.value(expression(label, "Visible"), with_target) is True
+    assert expr.value(expression(label, "Visible"),
+                     state(**{"SimCoachOverlay.TargetTimeText": "unknown"})) is False
+    assert expr.value(expression(label, "Text"),
+                     state(**{"SimCoachOverlay.TargetTimeText": "unknown"})) is None
+    assert expr.value(expression(gap, "Text"), with_target) == -0.42
+    assert expr.value(expression(gap, "Visible"), with_target) is True
+    assert expr.value(expression(gap, "Visible"), state()) is False
+    assert gap["Bindings"]["Text"]["FormatString"] == "+0.00;-0.00"
+
+
 def test_the_pit_line_says_the_lane_the_box_and_the_limiter() -> None:
     """The driver asked for the pit: the lane is named, and the limiter's state beside it."""
     lane = named("Sim Coach overlay", "pit name")

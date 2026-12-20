@@ -112,6 +112,10 @@ class AMS2Adapter:
         self._compound_codes: dict[str, int] = {}
         self._evidence: list[dict] = []      # §16 N2, one entry per frame the last read() returned
         self._last_evidence_seq: int | None = None
+        #: The last accepted frame's pause flag, kept across `_release`: a closed section has no
+        #: pause state of its own, but the service uses this to keep a session open while a game
+        #: paused in a menu publishes nothing (`paused_when_released`).
+        self._last_frame_paused = False
         self._channels: ChannelMap = {name: True for name in shm.__dict__.get("_CHANNEL_NAMES", ())}
 
     # -- lifecycle ---------------------------------------------------------------------
@@ -131,6 +135,7 @@ class AMS2Adapter:
             return
         self._kernel32 = _win32()
         _raise_timer_resolution()
+        self._status.message = None     # a fresh open has not failed; the first frame speaks
         self._try_open()
 
     def close(self) -> None:
@@ -160,6 +165,15 @@ class AMS2Adapter:
             blob = ctypes.string_at(self._ptr, self._size)
             if self._sequence() != sequence:
                 continue  # torn: the writer moved while we copied
+            if self._last_sequence is None:
+                # First sight of a freshly mapped section: one static sequence number is not proof
+                # of a live game, because the section outlives the game as a frozen snapshot (a
+                # restart of the app maps it). Hold until the writer moves — the next update
+                # publishes the first frame — and let `_expire_if_stale` release a section that
+                # never does.
+                self._last_sequence = sequence
+                self._last_change = now
+                return []
             if sequence == self._last_sequence:
                 self._expire_if_stale(now)
                 return []
@@ -315,10 +329,14 @@ class AMS2Adapter:
         handle = self._kernel32.OpenFileMappingW(FILE_MAP_READ, False, SECTION_NAME)
         if not handle:
             code = ctypes.get_last_error()
-            self._status.error = "no-section"
+            # A missing section is not a fault of the app: AMS2 is closed, or its Shared Memory
+            # option names another game. The sentence says both in plain words (the old short code
+            # `no-section` read as an error on the page while the game was simply closed).
+            self._status.error = None
             self._status.message = (
-                f"{SECTION_NAME} is not published (winerror {code}). "
-                "Start AMS2 and set Options -> System -> Shared Memory to 'Project CARS 2'."
+                f"the game is not running, or AMS2's shared memory is switched off: {SECTION_NAME} "
+                f"is not published (winerror {code}). Start AMS2 and set Options -> System -> "
+                f"Shared Memory to 'Project CARS 2'."
             )
             return False
         pointer = None
@@ -353,13 +371,27 @@ class AMS2Adapter:
         self._handle = None
         self._size = 0
         self._status.connected = False
-        #: **a closed section has no pit state.** The last frame's pit lane and limiter are facts about
-        #: a game that is no longer being read, and keeping them would leave "pit limiter" lit on an
-        #: overlay after the game was closed. `None` is "cannot say", which is what the page prints.
+        #: **a closed section has no pause state and no pit state.** The last frame's pause flag and
+        #: pit lane are facts about a game that is no longer being read: keeping them left "paused"
+        #: and "pit limiter" lit on the page and an overlay after the game was closed. `None` is
+        #: "cannot say", which is what the page prints; the pause hold the service needs is kept
+        #: apart in `paused_when_released`.
+        self._status.paused = False
+        self._status.in_pit = False
         self._status.pit_lane = None
         self._status.pit_box = None
         self._status.pit_limiter = None
         self._status.pit_mode = None
+
+    def paused_when_released(self) -> bool:
+        """Did the last published frame say the game was paused (or in a menu)?
+
+        `_release` clears `SourceStatus.paused` because a closed section has no pause state, but
+        AMS2 can stop publishing while it sits in a menu. `ingest.service._reap_idle` asks this so
+        a quiet section does not close a session that belongs to a game still running; the process
+        table (`game_present`) is what may end a paused session.
+        """
+        return self._last_frame_paused
 
     def _sequence(self) -> int | None:
         if not self._ptr:
@@ -374,8 +406,12 @@ class AMS2Adapter:
             # The section can outlive the game as a frozen snapshot, and holding the handle keeps
             # the name alive. Drop it and let the next poll re-open.
             self._release()
-            self._status.error = "stale"
-            self._status.message = "no new frame for 2 s; is the game still running?"
+            # No error code: two seconds without a new frame is either a game sitting in a menu or
+            # a game that has quit, and the process table (`game_present`) tells the two apart.
+            self._status.error = None
+            self._status.message = (
+                "no new frame from AMS2 for 2 s: the game is paused in a menu, or it is not running"
+            )
 
     def _publish(self, snapshot, now: float, sequence: int) -> None:
         status = self._status
@@ -388,6 +424,7 @@ class AMS2Adapter:
         status.car = snapshot.car_name
         status.car_class = snapshot.car_class
         status.paused = snapshot.game_state != shm.GAME_PLAYING
+        self._last_frame_paused = status.paused
         status.in_pit = snapshot.in_pit
         #: the pits, as the game publishes them (see `ingest/ams2/shm.py`): `None` only when the
         #: reading itself cannot say, which is what the page and the overlay turn into a sentence

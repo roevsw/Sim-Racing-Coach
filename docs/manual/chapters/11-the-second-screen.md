@@ -2,13 +2,13 @@
 
 The second screen is a read-only page that Sim Coach answers for a tablet, a phone or a monitor
 beside the wheel. It shows a few large numbers while you drive: whether the recorder is writing, the
-lap you are on, the delta to your ideal lap, the sector you are in, your last lap and your best lap
-of this drive. It cannot change anything, and it needs no second program — it is opened by the same
-Sim Coach window that records the drive.
+lap you are on, the delta to your ideal lap, the target lap time and the gap to it, the sector you
+are in, your last lap and your best lap of this drive. It cannot change anything, and it needs no
+second program — it is opened by the same Sim Coach window that records the drive.
 
 ## A finished drive on the phone
 
-The same address serves two more pages, for after the drive. **The drive report** (`/report`; click **Drive report on your phone** at the bottom of any page of the app and scan the code that opens) shows the newest finished drive: every lap with the best one marked, the ideal lap, the corners that cost most, and the speed, throttle and brake of the best lap. `other drives` at its foot opens an earlier one. **The tips** (`/tips`) are the Report tab's tips (chapter 08). Both work with the game closed.
+The same address serves two more pages, for after the drive. **The drive report** (`/report`; click **Drive report on your phone** at the bottom of any page of the app and scan the code that opens) shows the newest finished drive: every lap with the best one marked, the ideal lap, the tips, the corners that cost most, and the speed, throttle and brake of the best lap. **save this report as one file** at its top saves the same page as one HTML file that opens offline (chapter 08). `other drives` at its foot opens an earlier one. **The tips** (`/tips`) are the Report tab's tips (chapter 08). Both work with the game closed.
 
 The first time you open a drive's report it says `the report is being prepared on this PC` and opens by itself a few seconds later. It is worked out beside the window that records, so you may look at a report while you drive.
 
@@ -119,8 +119,8 @@ address is refused, with the sentence:
 ## The live page and its elements
 
 The address the QR code carries opens `Sim Coach · live`: one column
-of large boxes on a dark background, one number per box. Seven boxes are on from the first load and
-four more are one tick away.
+of large boxes on a dark background, one number per box. Nine boxes are on from the first load and
+four more are one tick away. (The picture below predates the two target boxes.)
 The names below are the app's own.
 
 | box | from the first load | what it shows |
@@ -128,6 +128,8 @@ The names below are the app's own.
 | recording light | on | `recording`, `connected, not recording` or `not recording`, beside a lamp that is red while the recorder is writing |
 | current lap | on | `lap 4 · 1:32.500`, and under it the distance into the lap, `0.50 km` |
 | delta to the ideal | on | `-0.312`, green while you are ahead of the ideal, red while you are behind, plain within 0.05 s of it |
+| target lap | on | your target lap time for this car, track and layout, as `7:28.000`; under it the last completed lap against the target, as `the last lap was 0.512 s under the target` |
+| gap to target | on | `-0.412`, green while the projected lap is ahead of the target, red while it is behind, plain within 0.05 s of it; under it the gap in words — `0.412 s ahead of target · projected from the ideal lap` — or why there is no gap |
 | the sector being driven | on | `sector 37 of 127`, and under it its two edges, `12.00–12.20 km` |
 | last lap | on | `1:33.250`, and under it `lap 3` |
 | best lap of this drive | on | the best timed lap of this drive so far, in the same shape |
@@ -135,7 +137,7 @@ The names below are the app's own.
 | the ideal lap | off | the ideal lap's time, and under it `127 sectors` |
 | speed | off | `187 km/h` |
 | car and track | off | the game, the track and the car as the game names them, for example `AMS2 · Nurburgring_2020 · …`, and the layout under it |
-| connected, paused, error | off | `on track`, `paused`, `waiting for the game`, or `error: …` with the recorder's own message under it |
+| connected, paused, error | off | `on track`, `paused`, `the game is not running`, `waiting for the game`, or `error: …` with the recorder's own message under it |
 
 The list of switches is under **What to show** at the bottom of the page. Each box has a checkbox
 with the same name, and the browser you ticked them in remembers your choice. Set the boxes once
@@ -143,14 +145,41 @@ on each device you use.
 
 An address may pin its own set instead: add `&hide=` and the boxes to hide, separated by commas, to
 the end of the address, for example `&hide=speed,where`. The names it takes are `light`, `lap`,
-`delta`, `sector`, `last`, `best`, `ideal`, `speed`, `where` (car and track), `state` (connected,
-paused, error) and `screen`. A pinned window shows every box it does not name, never follows the
-choice ticked in the browser and never writes back. To keep a monitor beside the wheel to two
-numbers, name the other nine.
+`delta`, `target`, `targetgap`, `sector`, `last`, `best`, `ideal`, `speed`, `where` (car and track),
+`state` (connected, paused, error) and `screen`. A pinned window shows every box it does not name,
+never follows the choice ticked in the browser and never writes back. To keep a monitor beside the
+wheel to two numbers, name the rest.
 
 The page asks the app for its numbers once every two seconds. That is the
 same rate the app's own live page uses, so a tablet is a second reader of the same clock and never a
 faster one.
+
+## The target lap time and the gap to it
+
+A **target** is a lap time you are chasing — `7:28.000` on the Nordschleife, say. You set it on Sim
+Coach's own page at `http://127.0.0.1:8765/`: at the bottom, open **Target lap time**. The car, track
+and layout boxes are already filled from the drive the page is showing; type the time as
+`minutes:seconds`, for example `7:28.000`, and press **Save**. One target is kept for each car,
+track and layout, so a different car or track has its own. **Clear** removes the one named in the
+three boxes, and unticking **show the target and the gap** keeps the number but hides it from both
+screens. The targets live in `target-times.json` in the app's folder, beside
+`overlay-settings.json` — never in a drive's `session.json`.
+
+**The gap is a projection.** A target is one number for a whole lap, so during a lap the gap can
+only say where the lap is heading: your lap clock now, plus the time the comparison lap needed from
+the metre you are on to the line, minus the target. On the second screen the comparison lap is the
+ideal lap — the same one the delta above it is measured against. The note under the gap says so:
+`0.412 s ahead of target · projected from the ideal lap`. A gap within 0.05 s of the target reads
+`on the target`.
+
+The gap is empty, with a sentence saying why, when there is nothing to project from: on the first
+lap of a drive (it can be an out lap), between the finish and the start on a layout whose finish is
+not its start, when there is no ideal lap yet, or when no lap is in progress. The target time itself
+is still shown. When the lap is finished, the finished lap against the target is a fact, not a
+projection, and it appears under the target as `the last lap was 0.512 s under the target`.
+
+Neither box changes anything a device can do: they are reads like the rest of the page. They can be
+hidden with the checkboxes under **What to show** like every other box.
 
 ## The delta to the ideal lap
 

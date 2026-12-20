@@ -8,6 +8,8 @@ Open a drive from the History page, then click "Graphs" in the row of four tabs 
 
 The tab opens with two laps ticked. The first is the drive's **reference** lap: the quickest of its valid timed laps. Every gap on this tab is measured against it. The second is the most recent valid timed lap. Whichever laps you tick are carried with you when you change tab.
 
+You can replace that reference with a friend's lap: under the tick boxes, choose a whole valid timed lap of another driver's drive for the same car, track and layout and press **Use this lap** (chapter 07 has the control in full). The friend's lap is then drawn as one more line in its own colour, named by its driver and lap, for example `Alice's lap 12`; the time gap of every ticked lap and the corner breakdown below are measured against it, and the sentence under the control names the lap in use. Choose `my own best lap of this drive (off)` to go back.
+
 ![The Graphs tab.](../../media/graphs.png)
 
 *The Graphs tab.*
@@ -139,6 +141,8 @@ If a page takes more than a moment to arrive, a small wheel with "reading your l
 ## Where the numbers come from
 
 The distance axis runs from 0 to the furthest distance any lap of the drive reached, and each lap is drawn at its own recorded distances. Each lap is thinned to about 1 500 points, which is one point every 17 m on a 25 km lap. The gap at a distance is the difference between the two laps' own clocks at that distance, and that clock has the measured pauses taken out — the same clock the Report's gap column uses.
+
+When a friend's lap is the reference, every gap and every comparison trace is measured against that lap read through the same readers, and the corner breakdown is the same measurement with the friend's lap as its yardstick; the sentence under it says `measured against your friend's lap (Alice's lap 12)`. A friend's lap that is gone or no longer a whole valid timed lap is named in one sentence, and the tab keeps the drive's own reference lap.
 
 Corner windows come from the reference lap's analysis, and a corner's loss is the corner plus the run out of it, so the bars can be added up and checked.
 

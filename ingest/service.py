@@ -249,8 +249,10 @@ GAME_GONE_S = 10.0
 
 #: What the page prints when the game's process has been gone past `GAME_GONE_S` and the source still
 #: calls itself connected (v0.3.32, the rig's §6e). A sentence, because "not connected" beside a game
-#: name is the confusing half of the rig's report: the bridge was alive, the game was not.
-GAME_GONE_SENTENCE = "the game's process is gone: the window has let go of it"
+#: name is the confusing half of the rig's report: the bridge was alive, the game was not. Plain
+#: words, and the same sentence the page uses when a native section has gone quiet and the process
+#: table says the game is not there.
+GAME_GONE_SENTENCE = "the game is not running"
 
 
 #: The Windows timer resolution, asked for once per `RecorderService` and released on the way out.
@@ -515,7 +517,7 @@ class RecorderService(threading.Thread):
             evidence = drain_evidence(self.adapter)
             for index, frame in enumerate(frames):
                 self._consume(frame, evidence[index] if index < len(evidence) else None)
-            paused = bool(self.adapter.status().paused)
+            paused = bool(self.adapter.status().paused) or self._paused_after_release()
             self._live.poll(time.perf_counter(), paused)
             if paused:
                 self._close_for_another_track(time.perf_counter())
@@ -772,7 +774,9 @@ class RecorderService(threading.Thread):
         with self._lock:
             status = self.adapter.status()
             place = (status.game, status.track, status.layout)
-            if (self._recorder is None or self._key is None or not status.paused
+            # a menu that has gone quiet is still the paused game it was (`paused_when_released`)
+            paused = bool(status.paused) or self._paused_after_release()
+            if (self._recorder is None or self._key is None or not paused
                     or place == self._key[:3] or identity_missing(status)):
                 self._other_track = None
                 return
@@ -784,6 +788,21 @@ class RecorderService(threading.Thread):
             self._other_track = None
             self._closed_for_track = True
             self._close_current_soon()
+
+    def _paused_after_release(self) -> bool:
+        """Did the source's last frame say paused, for a section it has since released?
+
+        A source that clears `paused` when it lets go of its section (a closed section has no pause
+        state) answers `paused_when_released`; the loop still treats that as a pause and not as a
+        departure. An adapter without the method answers nothing: `False`.
+        """
+        ask = getattr(self.adapter, "paused_when_released", None)
+        if not callable(ask):
+            return False
+        try:
+            return bool(ask())
+        except Exception:                  # a source that cannot answer holds nothing
+            return False
 
     def _reap_idle(self, frames: list[Frame]) -> None:
         """Close the session when the game stops delivering frames (quit, stale section).
@@ -825,6 +844,12 @@ class RecorderService(threading.Thread):
             #: on its own, mid-stint, for a game that was still running. The **gone** rule above is
             #: what may end a paused session, and it asks the process table, which is the only thing
             #: that can tell a menu from a dead game.
+            return
+        if self._paused_after_release():
+            #: A source that releases its section on silence clears `paused` (a closed section has no
+            #: pause state — `ingest.ams2.native.AMS2Adapter._release`) and answers
+            #: `paused_when_released` from the last frame instead. The hold is the same rule: a game
+            #: paused in a menu is not a departure.
             return
         self._idle_polls += 1
         if self._idle_polls >= 5:
@@ -911,18 +936,35 @@ class RecorderService(threading.Thread):
             #: "connected", whatever the bridge still published before it was stopped. The clock is
             #: read, not advanced (`_game_gone_holding`), so opening a page cannot end anything.
             gone = self._game_gone_holding()
+            connected = bool(status.connected) and not gone
+            #: The process table has already said the game is absent (`_game_gone_since` is
+            #: running): a frozen bridge can still call itself connected until `GAME_GONE_S`, and
+            #: a native section is released before the patience ends. Either way the page must not
+            #: call the game connected or paused, nor hand it a source code about a stale section.
+            game_gone = gone or self._game_gone_since is not None
+            #: True while the source is delivering frames, False once the process table has said
+            #: the game is gone, None when the source cannot say (a SimHub window that has never
+            #: heard a hello). The pages turn it into plain words.
+            game_running = False if game_gone else (True if connected else None)
             return {
                 "recording": self._recorder is not None,
                 "session_id": self._recorder.folder.name if self._recorder else self._last_folder,
                 "frames_written": self._frames_written,
-                "connected": status.connected and not gone,
+                "connected": connected,
                 "game": status.game,
                 "track": status.track,
                 "layout": status.layout,
                 "car": status.car,
                 "car_class": status.car_class,
-                "paused": status.paused,
-                "in_pit": status.in_pit,
+                #: No pause claim without a connection: a released section keeps no pause state,
+                #: and the page must not print "paused" beside a game that is not being read.
+                "paused": bool(status.paused) and connected,
+                "in_pit": bool(status.in_pit) and connected,
+                "game_running": game_running,
+                #: a drive is open and the game, paused, has stopped publishing: it is in a menu and
+                #: the drive stays open. Said on its own, because `connected` and `paused` are false
+                "quiet_menu": (self._recorder is not None and not connected and not game_gone
+                               and self._paused_after_release()),
                 #: the pits as the game publishes them (`ingest/ams2/shm.py`): pit lane, pit box, pit
                 #: limiter and the game's own mode value. `None` is "this source cannot say", and the
                 #: overlay feed turns it into a sentence instead of drawing a made-up `off`.
@@ -934,9 +976,14 @@ class RecorderService(threading.Thread):
                 #: with the message still *"the session was ended from the page … nothing is recorded
                 #: until the car moves 20 m"* — true, and about a car that no longer exists. The
                 #: ended fact stays in `ended` (below) for anything that asks it; the one line the
-                #: page shows says the thing the driver needs to know first.
+                #: page shows says the thing the driver needs to know first. A source that has
+                #: released its section (not connected) says the game is not running as soon as the
+                #: process table confirms it; a frozen bridge that still calls itself connected waits
+                #: for `GAME_GONE_S`, which is when its session is let go.
                 "message": (_holding_message(self._identity_hold)
-                            or (GAME_GONE_SENTENCE if gone else self._stopped_message())
+                            or (GAME_GONE_SENTENCE
+                                if (game_gone and (gone or not status.connected))
+                                else self._stopped_message())
                             or (TRACK_CLOSED_SENTENCE if self._closed_for_track else None)
                             or status.message),
                 #: "track changed: a new session started", for `CHANGED_NOTICE_S` after it did
@@ -950,7 +997,9 @@ class RecorderService(threading.Thread):
                     key: self._stopped.get(key)
                     for key in ("session_id", "lap", "lap_dist_m", "speed_kmh", "at", "held",
                                 "resets", "why")}),
-                "error": self._error or status.error,
+                #: No source code about an absent game: "stale" and "dropout" describe a game that
+                #: is closed, which the plain sentence says; a real app error still wins.
+                "error": self._error or (None if game_gone else status.error),
                 # G56: what the ask loop achieved, against what the source publishes — the rig's
                 # "56 asks a second against a 60 Hz game" answered on the page and in the log
                 "poll": self.poll_report(),

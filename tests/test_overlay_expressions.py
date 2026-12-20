@@ -8,7 +8,13 @@ driving once:
 * the yes/no tests were `isnull([X], null)`. With a fallback, `isnull` is a *coalesce*: it returns the
   value, so what reached `Visible` was the number itself, not a yes or a no;
 * the arrow compared the corner's direction with `'L'`, and the word that arrives is `'left'`
-  (`analysis/names.py`), so it drew the same arrow at every corner.
+  (`analysis/names.py`), so it drew the same arrow at every corner;
+* the unit texts were written `round(x, 0) + ' m'`. SimHub's NCalc is not C#: its `+` joins only
+  when the left side is a string (`String.Concat`), and a number on the left goes to `Numbers.Add`,
+  whose `Decimal.Parse(" m")` throws `FormatException: Input string was not in a correct format.`
+  — the exception SimHub logged for `BrakeInM`, `CornerToEntryM` and `CornerEntryKmh` and the
+  reason each text stopped for 30 s. The dialect here had taken `+` for C# concatenation and could
+  not see it; it now follows SimHub's rule, and the three texts format the number to words first.
 
 So this file evaluates the formulas rather than looking at them. `tools/overlay/ncalc.py` is the
 dialect (the subset of SimHub's NCalc the files use, standard library only) and
@@ -199,6 +205,61 @@ def test_a_number_with_a_unit_rounds_and_carries_the_unit() -> None:
     expression = formulas.number_with_unit(formulas.ref("BrakeInM"), "m")
     assert ncalc.render(expression, state()) == "46 m"
     assert ncalc.render(expression, state("unknown")) == ""
+
+
+def test_simhubs_plus_joins_only_when_the_left_side_is_a_string() -> None:
+    """SimHub's NCalc is not C#: `+` is `String.Concat` only when the left side is a string.
+
+    SimHub evaluates formulas with its own fork of NCalc (`SHWotever/ncalc`, the fork its wiki
+    links to). Its `+` is `if (left is string) String.Concat(left, right); else Numbers.Add(left,
+    right);`, and `Numbers.Add` parses a string operand with `Decimal.Parse`. A word on the left
+    joins (`'a' + 1` is `"a1"`); a number on the left with a unit word on the right throws
+    `FormatException: Input string was not in a correct format.` — the exception SimHub logged for
+    the texts bound to `BrakeInM`, `CornerToEntryM` and `CornerEntryKmh`. Those were the only
+    shipped formulas with a number left of `+` and a unit right.
+    """
+    assert ncalc.evaluate("'a' + 1", {}) == "a1"
+    assert ncalc.evaluate("' ' + 46.0", {}) == " 46"
+    assert ncalc.evaluate("1 + '2'", {}) == 3        # Numbers.Add: Decimal.Parse("2")
+    assert ncalc.evaluate("'' + 46.0 + ' m'", {}) == "46 m"
+    for wrong in ("round(45.6, 0) + ' m'", "round(89.4, 0) + ' km/h'"):
+        with pytest.raises(ncalc.NumberFormatError, match="correct format"):
+            ncalc.evaluate(wrong, {})
+    # the shape v0.4.5 shipped: the value present (the `if` guard passes) throws; with the value
+    # null the `if` takes the other branch, which is why the log went quiet when no value was there
+    old = ("if(isnull([SimCoachOverlay.BrakeInM]), null, "
+           "round([SimCoachOverlay.BrakeInM], 0) + ' m')")
+    with pytest.raises(ncalc.NumberFormatError, match="correct format"):
+        ncalc.evaluate(old, state())
+    assert ncalc.evaluate(old, state("unknown")) is None
+    # the shape the generators write now: the number is words before `+` sees it
+    for reference, unit, expected in ((formulas.ref("BrakeInM"), "m", "46 m"),
+                                      (formulas.ref("CornerEntryKmh"), "km/h", "89 km/h")):
+        new = formulas.number_with_unit(reference, unit)
+        assert "format(round(" in new, new
+        assert ncalc.render(new, state()) == expected
+        assert ncalc.render(new, state("unknown")) == ""
+    distance = formulas.distance_to_corner(formulas.ref("CornerToEntryM"),
+                                           formulas.ref("CornerToExitM"))
+    assert "format(if(" in distance, distance
+    assert ncalc.render(distance, state()) == "120 m"
+    assert ncalc.render(distance, state("unknown")) == ""
+
+
+def test_the_three_unit_texts_in_the_shipped_card_evaluate_under_simhubs_plus() -> None:
+    """The three texts SimHub logged now draw their number and unit in every state.
+
+    `brake distance`, `corner distance` and `corner speed` are the elements whose formulas the
+    driver's log named; each is read out of the shipped file and evaluated by the dialect above,
+    which now parses a word beside `+` the way SimHub does. A hand edit that puts the number back
+    on the left of `+` raises `NumberFormatError` here instead of passing.
+    """
+    for item_name, expected in (("brake distance", "46 m"), ("corner distance", "120 m"),
+                                ("corner speed", "89 km/h")):
+        item = next(one for one in items(TOWER) if one.get("Name") == item_name)
+        formula, fmt = binding(item, "Text")
+        assert ncalc.render(formula, state(), fmt) == expected, formula
+        assert ncalc.render(formula, state("unknown"), fmt) == "", formula
 
 
 def test_the_forms_that_are_not_modelled_are_refused_by_name() -> None:
@@ -398,6 +459,18 @@ def classify(expression: str) -> str | None:
         if limit == by and span == over and fallback == span:
             if formulas.brake_rail_width(reference, int(limit), int(span)) == expression:
                 return "brake_rail_width"
+    #: a prefix and a word the plugin may have sent as the sentinel: `VS TARGET 7:28.000`
+    word_prefix = re.fullmatch(
+        r"if\(isnull\((\[[^\]]+\]), 'unknown'\) = 'unknown', null, '([^']*)' \+ \1\)", expression)
+    if word_prefix:
+        reference, prefix = word_prefix.groups()
+        if formulas.word_with_prefix(prefix, reference) == expression:
+            return "word_with_prefix"
+    #: one label or another by the word that arrived: `VS FRIEND` or `VS BEST`
+    either = re.fullmatch(
+        r"if\(isnull\((\[[^\]]+\]), 'unknown'\) = '([^']*)', '([^']*)', '([^']*)'\)", expression)
+    if either and formulas.word_by_word(*either.groups()) == expression:
+        return "word_by_word"
     #: a map dot's corner: the pixel Sim Coach sent, less half the dot (the feed sends the centre and
     #: SimHub places by the corner), with 0 for a pixel that is not there
     offset = re.fullmatch(r"if\(isnull\((\[[^\]]+\])\), 0, \1 - ([0-9.]+)\)", expression)

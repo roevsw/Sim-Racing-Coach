@@ -35,6 +35,9 @@ letter that changes. Two conditions:
 | `.cache\` | The store: answers the app has already worked out. Safe to delete; see below. |
 | `thinning.json` | The record of the automatic clean-up of old drives' invalid laps: one entry per run (chapter 13). Written at every start. |
 | `overlay-settings.json` | Which lap the in-game overlay measures its gap against (chapter 12). Written the first time you press Save under **Overlay: which lap the gap is measured against**; without it the overlay uses this drive's best valid lap. |
+| `friend-reference.json` | A friend's lap chosen as the reference for one car, track and layout: the drive folder's name, the lap number and the driver's name (chapter 07). Written when you press **Use this lap** on a drive's Graphs or Lines tab; without it the pages use your own best lap of the drive. |
+| `target-times.json` | Your target lap times, one per car, track and layout (chapter 11). Written when you save a target. |
+| `problem-reports\` | The problem report you saved (chapter 17). Pressing **Save report** again replaces the one file. |
 | `.venv\` | Sim Coach's own Python environment: the packages it needs, on top of the Python 3.12 you installed. Leave it alone. |
 | `requirements.lock` | The exact package versions, each with its checksum. `start.bat` looks for it at every start and does not start Sim Coach without it: `[Sim Coach] requirements.lock is missing from this folder, so nothing was installed.` |
 | `docs\` | The app's own reference notes and pictures. |
@@ -132,7 +135,9 @@ how much room is left (chapter 06).
 `.cache\` is the app's own folder of answers it has already worked out: per lap, per drive, per track
 and car. It is what makes a page open at once instead of you waiting while the app measures every lap
 it compares. Inside it are one folder per kind of answer — `facts\`, `ideal\`, `theory\`,
-`verdicts\`, `warm\`, `ideal-chunk\`, `series\`, `phone-report\` — and `second_screen\`, which holds the second
+`verdicts\`, `warm\`, `ideal-chunk\`, `series\`, `phone-report\`, `career\` (the Career page's
+snapshot), `satellite\` (the aerial picture under the line, one per track) — and `second_screen\`,
+which holds the second
 screen's token and certificate.
 
 **The answers are safe to delete.** Every answer in the store can be worked out again, and a page that
@@ -176,6 +181,8 @@ restarts; deleting the folder is what removes them.
 | `.cache\` | No need | No | Yes, it is rebuilt — but deleting `second_screen\` in it unpairs every tablet and removes the certificate |
 | `.venv\` | With the app folder | No | Yes, `start.bat` builds it again |
 | `overlay-settings.json` | With the app folder | Yes | Yes — the overlay goes back to this drive's best valid lap |
+| `friend-reference.json` | With the app folder | Yes | Yes — the graphs, the lines and the overlay go back to your own best lap of the drive |
+| `target-times.json` | With the app folder | Yes | Yes — your target lap times are gone |
 | `thinning.json` | With the app folder | No need | Yes, but the next clean-up that removes anything then keeps a backup copy again, as its first run did |
 | `requirements.lock` | With the app folder | Yes | No — Sim Coach does not start without it |
 | Files inside a drive's folder | No | — | No |

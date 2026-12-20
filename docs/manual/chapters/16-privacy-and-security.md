@@ -12,7 +12,7 @@ writes them there. The store — the folder `.cache\` — is part
 of that folder too, which is why the whole thing can be copied to another disk or backed up as one
 piece.
 
-Three details are worth knowing, because they are the only times anything goes over a network:
+Four details are worth knowing, because they are the only times anything goes over a network:
 
 * **Installing downloads the app's packages.** `start.bat` downloads the packages listed in
   `requirements.lock` from PyPI when they are not installed yet — on the first start, and after an
@@ -23,6 +23,17 @@ Three details are worth knowing, because they are the only times anything goes o
   a command you run on purpose to give a new track its corner names; it asks three public
   OpenStreetMap services once per track and keeps the answer. The app never calls it, and it
   never runs on its own.
+* **The aerial picture under the line is one download you start.** On the Lines tab the button
+  *Download the aerial picture for this track* asks the Rheinland-Pfalz survey office's DOP20 map
+  service (`https://geo4.service24.rlp.de/wms/rp_dop20.fcgi`) once for one picture of the track
+  (the Nürburgring's 24h layout; about 5 MB). The request holds the area of the track and nothing about you,
+  your drives or your laps. It is kept in `.cache\satellite` inside the app folder with its
+  source and licence (dl-de/by-2-0, the source named on the picture) and every later view works
+  offline. Nothing is requested until you press the button, and no page asks for it by itself.
+  For a track without a free picture you can load a picture of your own from the PC
+  (`/session/<drive>/map-picture`), mark three places on it and on the line; it stays on this PC.
+
+**Saving the report as one file** (chapter 08) is your browser saving a file: the app builds the page on this PC, the browser writes it where you choose, and nothing is sent anywhere. The file is yours to keep or share; it holds the drive's numbers and no token, no certificate and no folder path.
 
 The app itself writes only inside its own folder, with one exception: the first run of the automatic
 clean-up of old drives that removes anything keeps a copy of what it removes in `sim-coach-backups`,
@@ -36,6 +47,11 @@ copies the three overlay dashboards into SimHub's `DashTemplates` folder, also o
 The app also **reads** SimHub's own map files (`PluginsData\Automobilista2\MapRecordsCloud` and
 `MapRecords` in SimHub's folder) to draw the track on the overlay and on its own page. It opens them for
 reading only and never writes, moves or deletes them.
+
+Three small settings files sit in the app's own folder: `overlay-settings.json` (which lap the overlay
+measures against), `target-times.json` (your target lap times) and `friend-reference.json` (a friend's lap chosen as the reference for one car,
+track and layout: the drive folder's name, the lap number and the driver's name). They say nothing
+about a lap's content, are never written into a drive and are never sent anywhere.
 
 ## Only your own computer can open the app's page
 
@@ -54,7 +70,8 @@ under that name; a request carrying a foreign name is refused before it is answe
 ## Only the app's own page can change anything
 
 Viewing is one thing; changing is another. Every request that changes something — closing a drive,
-deleting a drive or laps, importing a file, choosing the overlay's reference lap — must come from Sim Coach's own page (or from a program
+deleting a drive or laps, importing a file, choosing the overlay's reference lap, choosing a
+friend's lap as the reference — must come from Sim Coach's own page (or from a program
 on this PC that is not a web page). A request that comes from another website is refused, and says
 why:
 

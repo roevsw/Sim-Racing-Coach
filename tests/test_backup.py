@@ -495,7 +495,11 @@ def test_backup_routes_back_up_check_and_restore_on_a_new_pc(monkeypatch, tmp_pa
     assert (restored_folder / "session.json").stat().st_mtime_ns == \
         (folder / "session.json").stat().st_mtime_ns
     assert facts.drive_freshness(restored_folder)["fresh"] is True
+    # the Career page reads the kept snapshot (core.career): with none for this pool yet it says
+    # it is being prepared and asks for one; once the snapshot exists the page prints the stats
     assert client.get("/career").status_code == 200
+    from core import career
+    career.refresh(new / "sessions")
     assert "data-stat='laps'" in client.get("/career").text
 
     # naming a backup that is not there, or a path that does not exist, says so
