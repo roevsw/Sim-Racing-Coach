@@ -15,13 +15,10 @@ the Nordschleife 24h layout, Monza, Imola, Sebring and Laguna Seca.
 
 ## See it move
 
-**Two laps through one corner, on the aerial picture, at real speed.** The best lap (blue) against a lap
-7.571 s slower (red) through Steilstrecke on the Nordschleife: one dot per lap, each on its own clock.
-
-<p align="center"><img src="docs/media/lines-replay.webp" width="760" alt="Two dots, one per lap, driving through a Nordschleife corner on an aerial picture with both racing lines drawn on it"></p>
-
-**The whole lap.** The same two laps round the Nordschleife 24h layout. The replay runs at 1×, 2× or 4×; this
-clip is sped up to 16×, so the seven-minute lap fits in half a minute.
+**Two laps, driven again side by side.** The Lines tab replays any two laps on the track map at 1×, 2×
+or 4×: one dot per lap, each on its own clock, so you watch the slower lap fall behind and see where
+it happens. This is the Nordschleife 24h layout: the best lap, 7:15.037 (blue), against a lap 7.571 s
+slower (red). The clip is sped up to 16× so the seven-minute lap fits in half a minute.
 
 <p align="center"><img src="docs/media/replay-nordschleife.gif" width="616" alt="Replay of two Nordschleife laps on the track map, two dots moving round the circuit"></p>
 
@@ -79,7 +76,7 @@ is made where the two lines meet, and since v0.3.36 the remaining gap is spread 
 Below the map, the same track is coloured by where one lap gained or lost time against the other, and
 the **replay** shown above plays the two laps round it.
 
-<p align="center"><img src="docs/media/lines.webp" width="760" alt="Lines tab: two racing lines on a sharp aerial picture of the Nordschleife, with the corner and the time lost there"></p>
+<p align="center"><img src="docs/media/lines-page.webp" width="760" alt="Lines tab: the same two laps as dots driving through Steilstrecke at real speed, on a sharp aerial picture with both racing lines"></p>
 
 **A real picture under the line.** Choose it above the map, for each track:
 
