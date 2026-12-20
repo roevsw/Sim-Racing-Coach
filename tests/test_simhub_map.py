@@ -26,6 +26,7 @@ import gzip
 import json
 import math
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -454,88 +455,107 @@ def test_nothing_to_draw_is_a_sentence_and_a_failed_run(tmp_path: Path, capsys) 
 
 
 def test_with_no_argument_it_reads_simhubs_own_map_folders(tmp_path: Path, monkeypatch) -> None:
-    """What the driver's one command does: no path to type, SimHub's own folder read by itself."""
+    """What the driver's one command does: no path to type, SimHub's own folder read by itself.
+
+    `simhub_roots()` is the one place that decides which folders those are — `SIMCOACH_SIMHUB_MAPS`
+    first, then SimHub's own folders under Program Files — and this test replaces it with the folder
+    it made, so a PC with SimHub installed does not add the maps already on that PC to the run.
+    """
     maps = tmp_path / "MapRecordsCloud"
     maps.mkdir()
     _write_shtl(maps / "Test_Ring_2024-Grand_Prix-4300.5.shtl", SQUARE)
     monkeypatch.setenv("SIMCOACH_SIMHUB_MAPS", str(maps))
+    monkeypatch.setattr(map_view, "simhub_roots", lambda: (maps,))
     out = tmp_path / "overlay"
     assert _generator().main(["--out", str(out)]) == 0
     assert [path.name for path in _dashboards(out)] == [
         "Sim Coach map - Test_Ring_2024-Grand_Prix.djson"]
 
 
-# ------------------------------------------------------------- the dashboards that ship here
-def _shipped_map_dashboards() -> list[Path]:
-    return sorted((REPO / "simhub" / "overlay").glob("Sim Coach map - *.djson"))
+def test_the_map_folders_are_the_given_one_first_and_then_simhubs_own(
+        tmp_path: Path, monkeypatch) -> None:
+    """`SIMCOACH_SIMHUB_MAPS` is searched first; SimHub's own folders come after it."""
+    given = tmp_path / "given"
+    given.mkdir()
+    monkeypatch.setenv("SIMCOACH_SIMHUB_MAPS", str(given))
+    monkeypatch.setenv("ProgramFiles(x86)", r"C:\Program Files (x86)")
+    roots = map_view.simhub_roots()
+    assert roots[0] == given
+    assert any({"SimHub", "PluginsData", "Automobilista2", "MapRecordsCloud"} <= set(root.parts)
+               for root in roots[1:]), roots
+    assert len(set(roots)) == len(roots), "one folder listed twice is searched twice"
 
 
-def test_the_tree_ships_one_named_dashboard_per_map_file_it_has() -> None:
-    """v0.4.1 shipped `Sim Coach map.djson`, whose name promised nothing and whose outline was one
-    track's. Every map dashboard here says which track it is, and the plain name is gone."""
-    shipped = _shipped_map_dashboards()
-    assert shipped, "no map dashboard is shipped"
-    assert not (REPO / "simhub" / "overlay" / "Sim Coach map.djson").exists(), (
-        "a map dashboard with no track in its name is back: on every other track its outline is "
-        "the wrong one")
-    for path in shipped:
-        document = json.loads(path.read_text(encoding="utf-8"))
-        assert document["Metadata"]["Title"] == path.name[:-len(".djson")]
-        assert document["Metadata"]["Category"] == "Sim Coach"
-        assert document["BaseWidth"] == map_view.MAP_SIZE[0]
-        assert document["BaseHeight"] == map_view.MAP_SIZE[1]
-        items = _items(path)
-        assert [item["Name"] for item in items][-2:] == ["Ghost", "Live"]
-        #: three items per dot: the LED body, its red shift LED and its gloss (`tools/overlay/led.py`)
-        bodies = [item for item in items if item["Name"].startswith("Track")
-                  and " " not in item["Name"]]
-        assert len(bodies) == 174, len(bodies)
-        for left, top in _outline(path):
-            assert map_view.MAP_BOX.left - 2.0 <= left + led.LED_PX / 2.0
-            assert left + led.LED_PX / 2.0 <= map_view.MAP_BOX.left + map_view.MAP_BOX.width
-            assert map_view.MAP_BOX.top - 2.0 <= top + led.LED_PX / 2.0
-            assert top + led.LED_PX / 2.0 <= map_view.MAP_BOX.top + map_view.MAP_BOX.height
-    if _real_map_or_none() is None:
-        assert len(shipped) == 1, ("this PC has no map file, so the only map dashboard it can "
-                                   "have built is the one it ships")
+# ------------------------------------------------------------- the dashboard that ships here
+def _shipped_map() -> Path:
+    return REPO / "simhub" / "overlay" / "Sim Coach map.djson"
 
 
-def test_the_shipped_map_dashboard_is_the_generators_own_file_for_that_track(tmp_path: Path) -> None:
-    """The shipped file is not hand-edited: it is what the generator writes for the rig's own map
-    file, byte for byte — name, ids, 174 dots, metadata and all."""
-    real = _real_map_or_none()
-    if real is None:
-        pytest.skip("the rig's map file is not on this PC: set SIMCOACH_SIMHUB_MAPS")
-    track = map_view.read_shtl(real)
+def test_the_tree_ships_one_map_overlay_that_follows_the_track() -> None:
+    """One `Sim Coach map.djson` with 216 LED slots, in place of one baked file per track.
+
+    v0.4.1's single file baked one track's outline and was the wrong shape on every other track;
+    v0.4.2's first build shipped one per map file, which made nineteen dashboards for the driver to
+    choose between. The shipped design is one dashboard whose slots Sim Coach places from the current
+    track's own map file (`MapDot1X` … `MapDot216Y`), so the plain name is the right one again and
+    no `Sim Coach map - <track>` file is shipped.
+    """
+    overlay = REPO / "simhub" / "overlay"
+    assert not list(overlay.glob("Sim Coach map - *.djson")), (
+        "a per-track map dashboard is back: the one follow overlay replaced them")
+    shipped = _shipped_map()
+    assert shipped.is_file(), "no map dashboard is shipped"
+    document = json.loads(shipped.read_text(encoding="utf-8"))
+    assert document["Metadata"]["Title"] == "Sim Coach map"
+    assert document["Metadata"]["Category"] == "Sim Coach"
+    assert document["BaseWidth"] == map_view.MAP_SIZE[0]
+    assert document["BaseHeight"] == map_view.MAP_SIZE[1]
+    assert isinstance(document["BaseWidth"], int) and isinstance(document["BaseHeight"], int)
+    items = _items(shipped)
+    assert [item["Name"] for item in items][-2:] == ["Ghost", "Live"]
+    #: three items per slot: the LED body, its red shift LED and its gloss (`tools/overlay/led.py`)
+    bodies = [item for item in items if re.fullmatch(r"Track\d{3}", item["Name"])]
+    assert len(bodies) == led.FOLLOW_SLOTS == 216
+    assert len(items) == 3 * 216 + 2
+    for item in items:
+        assert item["Visible"] in (True, False)
+        assert 0.0 <= item["Left"] <= map_view.MAP_SIZE[0]
+        assert 0.0 <= item["Top"] <= map_view.MAP_SIZE[1]
+
+
+def test_the_shipped_map_dashboard_is_the_generators_own_file(tmp_path: Path) -> None:
+    """The shipped file is not hand-edited: it is what `write_follow` writes, byte for byte."""
     made = _generator()
-    file, beside = made.write(track, tmp_path)
-    shipped = REPO / "simhub" / "overlay" / file.name
-    assert shipped.is_file(), f"{file.name} is what the rig's map file makes, and it is not shipped"
+    file, beside = made.write_follow(tmp_path)
+    shipped = _shipped_map()
+    assert shipped.is_file(), f"{file.name} is not shipped"
     assert shipped.read_bytes() == file.read_bytes()
     assert Path(str(shipped) + ".metadata").read_bytes() == beside.read_bytes()
 
 
-def test_the_shipped_map_dashboards_bind_the_two_dots_to_the_names_the_plugin_publishes() -> None:
-    """The four names, spelled as `simhub/SimCoachOverlay.cs` attaches them, in every track's file."""
+def test_the_shipped_map_dashboard_binds_each_slot_to_its_own_names() -> None:
+    """The four moving names and the 216 slot pairs, spelled as `SimCoachOverlay.cs` attaches them."""
     plugin = (REPO / "simhub" / "SimCoachOverlay.cs").read_text(encoding="utf-8")
     for name in ("MapLiveX", "MapLiveY", "MapGhostX", "MapGhostY"):
         assert f'Attach("{name}"' in plugin
-    for path in _shipped_map_dashboards():
-        #: the two markers are the items that place a dot by a pixel Sim Coach publishes; the LED items
-        #: read SimHub's own game values and never a Sim Coach name
-        markers = [item for item in _items(path) if item.get("Name") in ("Ghost", "Live")]
-        assert len(markers) == 2
-        for item in markers:
-            for binding in item["Bindings"].values():
-                expression = binding["Formula"]["Expression"]
-                for name in ("MapLiveX", "MapLiveY", "MapGhostX", "MapGhostY"):
-                    if name in expression:
-                        assert f"[SimCoachOverlay.{name}]" in expression
-        for item in _items(path):
-            if item.get("Name") in ("Ghost", "Live"):
-                continue
-            for binding in (item.get("Bindings") or {}).values():
-                assert "SimCoachOverlay." not in binding["Formula"]["Expression"], item["Name"]
+    assert "public const int MapDotSlots = 216;" in plugin
+    items = _items(_shipped_map())
+    markers = [item for item in items if item.get("Name") in ("Ghost", "Live")]
+    assert len(markers) == 2
+    for item in markers:
+        for binding in item["Bindings"].values():
+            expression = binding["Formula"]["Expression"]
+            for name in ("MapLiveX", "MapLiveY", "MapGhostX", "MapGhostY"):
+                if name in expression:
+                    assert f"[SimCoachOverlay.{name}]" in expression
+    for item in items:
+        if item.get("Name") in ("Ghost", "Live"):
+            continue
+        number = int(item["Name"][5:8])
+        for binding in (item.get("Bindings") or {}).values():
+            expression = binding["Formula"]["Expression"]
+            for name in re.findall(r"\[SimCoachOverlay\.([A-Za-z0-9_]+)\]", expression):
+                assert name in (f"MapDot{number}X", f"MapDot{number}Y"), (item["Name"], name)
 
 
 # --------------------------------------------------- the whole lap, for the little map on the page

@@ -65,6 +65,14 @@ A drive can bring one or more grey lines under the details. They are the app say
 
 
 
+## Tips
+
+Above the lap table stand up to three tips: what to do differently, at which corner, what it cost and on which laps, for example `Brake earlier at Eschbach 1 and release the pedal smoothly. (0.19 s · lap 6)`. They are worked out on your PC from the mistakes already found in the drive, by fixed rules, so the same drive always gives the same tips. Only findings the app is fairly sure of, and that cost more than 0.02 s, become a tip. A drive without one shows no tips at all.
+
+A tip names a mistake the app recognised. Time can also be lost without one: the table **Every corner on this lap** has every corner, and the largest loss there need not have a tip.
+
+Click a corner's name in **Every corner on this lap** and the same place shows one sentence for that corner, or `nothing clear at this corner in this drive.` **hide tips** removes the whole part, and **show tips** brings it back.
+
 ## The lap table
 
 The first block is a table headed `Laps` with the columns `lap`, `type`, `time`, `vs best`, `vs all-time best`, `validity` and `what happened`. There is one row per lap the drive recorded, newest first.

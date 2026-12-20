@@ -300,40 +300,27 @@ def test_the_catalogue_covers_every_function_the_shipped_files_use() -> None:
 #: name, so the eight copies inherit the run's classification instead of needing eight of their own.
 BESPOKE = {
     # the sentence about Sim Coach itself: an `if` chain over recording/paused/plugin state, written
-    # once per file (the strip also falls back to the plugin's own `State`)
+    # once for the corner card
     (TOWER, "state", "Text"),
-    (STRIP, "state", "Text"),
     # the pit line: one word for where the car is and one for the limiter, each shown in its own window
     (TOWER, "pit name", "Text"),
     (TOWER, "pit name", "Visible"),
     (TOWER, "pit limiter", "Text"),
     (TOWER, "pit limiter", "TextColor"),
     (TOWER, "pit limiter", "Visible"),
-    (STRIP, "pit name", "Text"),
-    (STRIP, "pit name", "Visible"),
-    (STRIP, "pit limiter", "Text"),
-    (STRIP, "pit limiter", "TextColor"),
-    (STRIP, "pit limiter", "Visible"),
     # the braking windows and the rails that fill inside them: the one place a file decides *when*
     # rather than *what*, and each window edge is its own constant
     (TOWER, "brake bar", "Visible"),
     (TOWER, "brake bar", "Width"),
     (TOWER, "brake distance", "Visible"),
     (TOWER, "brake label", "Visible"),
-    (STRIP, "brake bar", "Visible"),
-    (STRIP, "brake bar", "Width"),
-    (STRIP, "brake distance", "Visible"),
-    (STRIP, "brake label", "Visible"),
     # the delta rail: a signed number scaled into pixels with its own floor and ceiling
     (TOWER, "delta bar", "Width"),
-    (STRIP, "delta bar", "Width"),
     # the gear flash: a 0/1 switch bound to `BlinkEnabled` and a colour fade bound to `TextColor`,
     # neither of which is a text, visible or size form; the two triggers themselves are the measured
     # formulas and are quoted in `design.py` beside the reason each is what it is
     (TOWER, "gear", "BlinkEnabled"),
     (TOWER, "gear", "TextColor"),
-    (STRIP, "gear", "BlinkEnabled"),
-    (STRIP, "gear", "TextColor"),
 }
 
 
@@ -377,9 +364,9 @@ def classify(expression: str) -> str | None:
     candidates: list[tuple[str, str]] = []
     for name in names:
         reference = f"[{name}]"
-        for builder in (formulas.value_or_nothing, formulas.whole_number, formulas.rounded_number,
-                        formulas.is_known, formulas.word_is_known, formulas.flag_is_on,
-                        formulas.arrow_towards):
+        for builder in (formulas.value_or_nothing, formulas.value_or_zero, formulas.whole_number,
+                        formulas.rounded_number, formulas.is_known, formulas.word_is_known,
+                        formulas.flag_is_on, formulas.arrow_towards):
             candidates.append((builder.__name__, builder(reference)))
         for unit in ("m", "km/h", "kmh", "s", "l", "L", "!"):
             for places in (0, 1, 2):
@@ -418,13 +405,6 @@ def classify(expression: str) -> str | None:
         reference, half = offset.groups()
         if formulas.pixel_offset(reference, float(half)) == expression:
             return "pixel_offset"
-    #: a strip trace mark's row: the pixel Sim Coach sent, a row above the strip when it sent none, and
-    #: the bright part of the mark inset one pixel inside its rim
-    mark = re.fullmatch(r"isnull\((\[[^\]]+\]), (-?\d+)\)(?: \+ (\d+))?", expression)
-    if mark:
-        reference, absent, inset = mark.groups()
-        if formulas.pixel_or(reference, int(absent), int(inset or 0)) == expression:
-            return "pixel_or"
     #: a pedal bar: SimHub's own percentage scaled into pixels, with a floor and a ceiling
     pedal = re.fullmatch(r"max\((\d+), min\((\d+), isnull\((\[[^\]]+\]), 0\) \* ([0-9.]+)\)\)",
                          expression)
@@ -523,10 +503,10 @@ def test_no_text_ever_shows_a_yes_or_a_no(stem: str, item_name: str, property_na
 def test_the_speed_shows_whole_kmh_and_nothing_else() -> None:
     """Request 6, as the file ships it: whole numbers, a real zero when the game says zero.
 
-    The tower is the only layout with a speed number now: the strip's left-hand side is the speed
-    trace and the three pedal bars, and a number the game already shows on the wheel was the least of
-    what that strip had room for. The tower's own test is unchanged, so the form the driver asked for
-    is still pinned where it is still drawn.
+    The corner card is the only layout with a speed number now: the strip is three pedal bars and five
+    SimHub charts, and a number the game already shows on the wheel was the least of what that strip
+    had room for. The card's own test is unchanged, so the form the driver asked for is still pinned
+    where it is still drawn.
     """
     item = next(one for one in items(TOWER) if one.get("Name") == "speed")
     formula, fmt = binding(item, "Text")

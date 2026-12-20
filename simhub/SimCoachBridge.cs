@@ -65,6 +65,7 @@ namespace SimCoach
         private string _lastSignature;
         private bool _pausedKnown;
         private bool _menuKnown;
+        private bool _stateKnown;
         private int _sendFailures;
         private double _lastFailureMs = -1000000;
         private Dictionary<string, bool> _resolved = new Dictionary<string, bool>();
@@ -127,6 +128,15 @@ namespace SimCoach
                 bool inMenu = Flag(data, "GameInMenu", out menuKnown);
                 _pausedKnown = pausedKnown;
                 _menuKnown = menuKnown;
+                // Going back to the pits puts AMS2 in a state of its own (4, "in the menu, clock
+                // running"). SimHub's AMS2 reader has no name for it and leaves both flags above
+                // false, so a car parked there was recorded as driving: 13 hours in one lap on the
+                // rig, 2026-12-19. The game's own number is therefore read too, with the rule
+                // `ingest/ams2/native.py` uses: anything but "playing" is not driving. A pit stop
+                // made at the wheel is still "playing" and is still recorded.
+                int? state = GameState(snapshot);
+                _stateKnown = state != null;
+                if (state != null && state.Value != GamePlaying && !paused) inMenu = true;
 
                 // The receiver keys a session on (game, track, layout, car): a hello resent only on a
                 // change of *game* would let up to a second of a new track's frames land in the old
@@ -260,6 +270,36 @@ namespace SimCoach
             catch (Exception) { return false; }
         }
 
+        /// <summary>`GAME_INGAME_PLAYING`: the same number in every game of this family.</summary>
+        private const int GamePlaying = 2;
+
+        private static Type _rawType;
+        private static FieldInfo _rawState;
+
+        /// <summary>
+        /// The game's own state number (`mGameState`: AMS2 and the Project CARS games), read from the
+        /// raw data behind this very snapshot. Null for a game that has no such field: its two SimHub
+        /// flags then decide alone, as before.
+        /// </summary>
+        private static int? GameState(object snapshot)
+        {
+            try
+            {
+                var status = snapshot as StatusDataBase;
+                object raw = status == null ? null : status.GetRawDataObject();
+                if (raw == null) return null;
+                Type type = raw.GetType();
+                if (type != _rawType)          // looked up once per game, not sixty times a second
+                {
+                    _rawState = type.GetField("mGameState", BindingFlags.Public | BindingFlags.Instance);
+                    _rawType = type;
+                }
+                if (_rawState == null) return null;
+                return Convert.ToInt32(_rawState.GetValue(raw), CultureInfo.InvariantCulture);
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>Milliseconds with sub-millisecond resolution, from the monotonic Stopwatch.</summary>
         private double ElapsedMs()
         {
@@ -325,7 +365,8 @@ namespace SimCoach
             // SimHub build has no GamePaused property" — the exact silent failure reflection is
             // meant to expose. Additive; an older receiver ignores the key.
             json.Append(",\"flags\":{\"paused\":").Append(_pausedKnown ? "true" : "false")
-                .Append(",\"in_menu\":").Append(_menuKnown ? "true" : "false").Append('}');
+                .Append(",\"in_menu\":").Append(_menuKnown ? "true" : "false")
+                .Append(",\"game_state\":").Append(_stateKnown ? "true" : "false").Append('}');
             // B4: what the numbers in `s` mean. Without this key the receiver normalises raw SimHub
             // values, which is what every build before v0.1.29 needs.
             json.Append(",\"units\":\"canonical\"");

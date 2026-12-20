@@ -398,11 +398,19 @@ def test_every_shipped_dashboard_has_a_picture_beside_it() -> None:
                 assert picture.format == "PNG", target.name
                 assert picture.size == size, (target.name, picture.size, size)
         assert one.read_bytes() == two.read_bytes(), f"{path.name}: the two names are not the same picture"
-        fresh = render.draw(document)
-        assert fresh.size == size
-        with Image.open(one) as picture:
-            assert picture.convert("RGBA").tobytes() == fresh.tobytes(), (
-                f"{path.name} has changed and its picture has not: run `python -m tools.overlay.render`")
+        tags = render.picture_tags(one)
+        assert tags["dashboard"] == render.dashboard_digest(path), (
+            f"{path.name} has changed and its picture has not: run `python -m tools.overlay.render`")
+        if tags["faces"] == render.faces_tag():
+            #: the same faces that drew the picture are on this machine: the pixels must be the
+            #: renderer's own too. On a PC whose Consolas and Segoe UI drew nothing here, the glyphs
+            #: differ from a picture drawn with DejaVu, and the digest above is the check that holds.
+            fresh = render.draw(document)
+            assert fresh.size == size
+            with Image.open(one) as picture:
+                assert picture.convert("RGBA").tobytes() == fresh.tobytes(), (
+                    f"{path.name} has changed and its picture has not: "
+                    f"run `python -m tools.overlay.render`")
 
 
 def test_the_preview_tool_draws_the_dashboards_own_wording() -> None:

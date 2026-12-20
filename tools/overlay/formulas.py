@@ -53,8 +53,8 @@ __all__ = [
     "distance_to_corner",
     "delta_rail_width",
     "brake_rail_width",
-    "pixel_or",
     "pedal_bar_width",
+    "value_or_zero",
     "flash_while",
     "blink_value",
     "LED_WHITE",
@@ -260,19 +260,27 @@ def flash_while(reference: str, period_ms: int = 250) -> str:
     return f"blink({tag}, {period_ms}, isnull({reference}, false))"
 
 
+def value_or_zero(reference: str) -> str:
+    """A value, or zero when it is not there: what a gauge or a chart binds to.
+
+    The strip's pedal bars (`LinearGaugeItem`'s `Value`) and its five `ChartItem` lines
+    (`CurrentValue`) take a number and nothing else, and zero is what a bar shows at rest:
+    `isnull([X], 0)` is the coalesce that gives the pedal or zero. This is the one place the
+    two-argument `isnull` is the *right* form — and it is still the wrong shape for `Visible`, where
+    "off" and "unknown" are different states (`is_known`, `flag_is_on`).
+    """
+    return f"isnull({reference}, 0)"
+
+
 def blink_value(reference: str) -> str:
     """SimHub's own blink switch: a value that is 0 while the element should not flash.
 
-    Bound to `BlinkEnabled`, SimHub flashes the element while the binding is not zero. This is the one
-    place the two-argument `isnull` is the *right* form — `isnull([X], 0)` means "the flag, or zero",
-    and zero is exactly "off" for a switch. The driver's own HUD does it three times, on
-    `Flag_Checkered`, `iRacing_Flags_Furled` and `CarSettings_FuelAlertActive`.
-
-    It is not the shape for `Visible`: there, "off" and "unknown" are different states and the report
-    must be a yes or a no, which is `is_known` or `flag_is_on`. The difference is the consumer, not the
-    value, which is why this file names the binding in every form's row.
+    Bound to `BlinkEnabled`, SimHub flashes the element while the binding is not zero — the shape the
+    driver's own HUD uses three times, on `Flag_Checkered`, `iRacing_Flags_Furled` and
+    `CarSettings_FuelAlertActive`. It is `value_or_zero` bound to a switch: a flag that is missing
+    reads as zero, which is exactly "off" for a switch.
     """
-    return f"isnull({reference}, 0)"
+    return value_or_zero(reference)
 
 
 def brake_rail_width(reference: str, limit: int, span: int) -> str:
@@ -294,23 +302,6 @@ def pixel_offset(reference: str, half_dot: float = 4.5) -> str:
     it, which is the same rule every other form follows: an unknown draws nothing.
     """
     return f"if(isnull({reference}), 0, {reference} - {half_dot:g})"
-
-
-def pixel_or(reference: str, absent_px: int = -20, inset_px: int = 0) -> str:
-    """A mark's row: the pixel Sim Coach published, or a row above its box when there is none.
-
-    The strip's speed trace is eighteen thin marks per line, each drawn at a row the feed works out for
-    that column (`core/overlay_feed.trace_block`); a line that moves every two hundred milliseconds is
-    a set of `Top` bindings and nothing else. A position cannot be "nothing" the way a word can, so this
-    form has a place for the absent case — above the dashboard, where nothing is drawn — and every one
-    of these marks carries `is_known` on its `Visible` as well, because a position is not a visibility
-    rule: `0` is a perfectly good row and a very common one.
-
-    `inset_px` moves the bright part of the mark inside its dark rim: the feed publishes the rim's row,
-    and the colour sits one pixel below it.
-    """
-    tail = f" + {inset_px}" if inset_px else ""
-    return f"isnull({reference}, {absent_px}){tail}"
 
 
 def pedal_bar_width(reference: str, limit: int, whole: float = 100.0) -> str:
@@ -638,26 +629,14 @@ FORMS: tuple[Form, ...] = (
         absent_expected="0",
     ),
     Form(
-        name="a mark's row, or a row above its box",
-        expression=pixel_or(ref("TraceLive1")),
-        binding="Top",
-        means="the row Sim Coach published for one column of the strip's trace, and a row above the "
-              "strip when that column has no value",
-        values={name_of(ref("TraceLive1")): 12},
-        expected=12.0,
-        absent_values={name_of(ref("TraceLive1")): None},
-        absent_expected=-20.0,
-    ),
-    Form(
-        name="the bright part of a mark inside its rim",
-        expression=pixel_or(ref("TraceRef1"), -20, 1),
-        binding="Top",
-        means="the same row, one pixel lower: the colour sits inside the near-black rim the feed's row "
-              "is the top of",
-        values={name_of(ref("TraceRef1")): 12},
-        expected=13.0,
-        absent_values={name_of(ref("TraceRef1")): None},
-        absent_expected=-19.0,
+        name="a value, or zero when it is not there",
+        expression=value_or_zero(game("Throttle")),
+        binding="Value",
+        means="SimHub's own pedal as a number for a gauge or a chart: zero when the game sends nothing",
+        values={name_of(game("Throttle")): 84.0},
+        expected="84",
+        absent_values={name_of(game("Throttle")): None},
+        absent_expected="0",
     ),
     Form(
         name="a pedal's bar",

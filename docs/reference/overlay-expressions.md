@@ -114,16 +114,18 @@ evaluated by the test in both states.
 | a flash on a flag that is on (`flash_while`) | `Visible` | shown | hidden | SimHub alternates it; the test proves the data, not the timing |
 | SimHub's own blink switch (`blink_value`) | `BlinkEnabled` | `1` | `0` | the element flashes while this is not zero; a missing flag reads as zero |
 | is the pit limiter on (`flag_is_on`) | `Visible` | shown | hidden | SimHub's own switch: shown while it is on |
-| a mark's row (`pixel_or`) | `Top` | `12` | `-20` | the row Sim Coach published for one column of the strip's trace, and a row above the strip when that column has no value |
-| the bright part of a mark inside its rim (`pixel_or` with `inset_px`) | `Top` | `13` | `-19` | the same row one pixel lower: the colour sits inside the near-black rim whose top row the feed publishes |
+| a value, or zero when it is not there (`value_or_zero`) | `Value`, `CurrentValue` | `84` | `0` | SimHub's pedal or speed as a number for a gauge or a chart: zero when the game sends nothing |
 | a pedal's bar (`pedal_bar_width`) | `Width` | `126` | `2` | SimHub's pedal as a length: a 2 px sliver at rest, full at 100 % |
 | where on the LED ramp the car is (`led_stage`) | `FillColor` | `0.4` | `0` | the map's dots, in steps of the game's rev limit: white under 80 %, blue from 80 %, yellow from 88 % |
 | the pit lane's two colours (`led_stage`) | `FillColor` | `1.4` | `1.4` | in the pit lane the same dots alternate between the blue and the yellow stop |
 | the red LED is lit (`led_shift_now`) | `Visible` | shown | hidden | from 95 % of the rev limit, and never in the pit lane |
 | the red LED flashes (`blink_switch` of `led_over_limit`) | `BlinkEnabled` | `1` | `0` | at the rev limit and above; below it the red LED is steady |
 
-The pedal-bar form is the one the v0.4.1 strip used; since v0.4.2 the strip's bars are SimHub's own
-`LinearGaugeItem` (`tools/overlay/strip.py`), whose value is the pedal itself.
+The pedal-bar form (`Width`) is the one the v0.4.1 strip used; since v0.4.2 the strip's bars are
+SimHub's own `LinearGaugeItem` (`tools/overlay/strip.py`), whose `Value` is the pedal itself through
+`value_or_zero`, and its five lines are `ChartItem`s whose `CurrentValue` is the same form. The
+18-column speed trace was removed with its `pixel_or` form: no dashboard drew it, and the feed and
+the plugin no longer publish it.
 
 **Two ways to flash, both of them in the driver's own HUD.** `blink(Redline, 250, <condition>)` inside a
 formula, bound there to a colour; and `BlinkEnabled` with a 0/1 formula, which flashes the whole
@@ -136,48 +138,41 @@ wrong shape for `Visible`, where "off" and "unknown" are different states.
 # 4. What each element shows
 
 The known state is `tools/overlay/samples.py`'s `KNOWN`: Sim Coach live and recording, the car 120.4 m
-from a left-hander's entry, 1.234 s ahead of the reference. `tests/test_overlay_expressions.py`'s
-`MEANING` table has one row per line here, plus the rows where a value is absent and the edges of the
-three braking windows.
+from a left-hander's entry, 1.234 s ahead of the reference. The expressions themselves are judged in
+six states of the world by `tests/test_overlay_expressions.py`; the meanings of the corner card's
+elements are pinned by `tests/test_overlay_design.py`, and the strip's by
+`tests/test_overlay_trace.py`.
 
 | file | element | binds | shows | why |
 | --- | --- | --- | --- | --- |
-| tower | `speed label` | `Text` | `KM/H` | a label, not a value |
-| tower | `speed` | `Text` | `87` | request 6: whole km/h |
-| tower | `gear label` | `Text` | `GEAR` | |
-| tower | `gear` | `Text` | `3` | SimHub's own gear, as it comes |
-| tower | `gear cue` | `Text` | `=>3` | the hint is the coach's rule, prefixed |
-| tower | `corner plate` | `Visible` | hidden with no word | a corner that is not known draws no plate |
+| tower | `speed` | `Text` | `87` | whole km/h: a paused game's last digit cannot flicker |
+| tower | `gear` | `Text` | `3` | SimHub's own gear, as it comes; it flashes red at the rev limit or on a gear that did not take |
+| tower | `gear cue` | `Text` | `=>3` | the hint is the coach's rule, prefixed, and only when all four of its gates hold |
 | tower | `corner arrow` | `Text` | `◄` | the word compared is `'left'` |
-| tower | `corner name` | `Text` | `Adenauer Forst` | |
+| tower | `corner name` | `Text` | `Adenauer Forst` | a word, behind a words test |
 | tower | `corner distance` | `Text` | `120 m` | approaching: metres to the entry; inside: to the exit |
 | tower | `corner speed` | `Text` | `89 km/h` | the reference's entry speed, rounded |
+| tower | `delta label` | `Text` | `VS BEST` | the label over the gap, full opacity at its small size |
 | tower | `delta` | `Text` | `-1.23` | signed and rounded by the binding's `FormatString` |
-| tower | `delta rail` | `Width` | 132 | 1.234 s × 150 px/s, over the 132 px limit |
-| tower | `brake label` | `Text` | `BRAKE` | |
-| tower | `brake distance` | `Text` | `46 m` | |
-| tower | `brake plate` | `Visible` | shown | its window: −1 m past the point to no upper limit |
-| tower | `brake rail` | `Width` | 178.176 | fills as the point comes closer; window 0…90 m |
-| tower | `state` | `Text` | *(nothing)* | live and recording: nothing to say |
-| strip | `trace live 1`…`trace live 18`, `trace live rim 1`… | `Top`, `Visible` | a row from `TraceLive1`… | this lap's speed at each column's own place on the road: the row Sim Coach published, and hidden in a column it has no value for |
-| strip | `trace reference …` | `Top`, `Visible` | a row from `TraceRef1`… | the reference lap's speed at the same places — the lap the driver chose on the page |
-| strip | `pedal throttle bar` | `Width`, `Visible` | 126 of 150 | SimHub's own throttle, as a length; `pedal brake bar` and `pedal clutch bar` are the same form on their own pedal |
-| strip | `corner note` | `Text` | `brake late, turn in` | a word, behind a words test |
-| strip | `delta` | `Text` | `-1.23` | |
-| strip | `delta rail` | `Width` | 126 | the same gap, 120 px/s, 126 px limit |
-| strip | `brake label` | `Text` | `BRAKE IN` | |
-| strip | `brake distance` | `Text` | `46` | the unit is in the label |
-| strip | `brake plate` | `Visible` | shown | its window starts at the point itself (0 m) |
-| strip | `state` | `Text` | `SIM COACH CLOSED` with the plugin absent | the strip falls back to `IsLive = false` |
+| tower | `delta bar` | `Width` | 281 at full | the size of the gap, 2 px at nil and full at the limit |
+| tower | `brake label` | `Text` | `BRAKE` | a label, not a value |
+| tower | `brake distance` | `Text` | `46 m` | the reference lap's braking point, rounded |
+| tower | `brake bar` | `Width` | 281 at full | fills as the braking point comes closer, in the last 150 m |
+| tower | `pit name` | `Text` | `PIT LANE` / `PIT BOX` | SimHub's own pit flags; empty and hidden when it does not know |
+| tower | `pit limiter` | `Text`, `TextColor` | `LIMITER ON` amber / `LIMITER OFF` red | SimHub's `PitLimiterOn`; the word flashes while the limiter is on (`BlinkEnabled`) and holds still when it is off |
+| tower | `state` | `Text` | *(nothing)* | live and recording: nothing to say; otherwise the plugin's sentence or `NOT RECORDING` / `SIM COACH CLOSED` |
+| strip | `clutch bar`, `brake bar`, `throttle bar` | `Value` | `0`–`100` | SimHub's own pedals as `LinearGaugeItem` bars, vertical, in the pedals' colours |
+| strip | `reference speed line` | `CurrentValue`, `Visible` | `241.5` km/h | the reference lap's speed at the car's own metre (`ReferenceSpeedKmh`), violet, hidden with no reference lap |
+| strip | `speed line` | `CurrentValue` | `252.4` km/h | SimHub's own speed, white, 0 to 320 km/h |
+| strip | `clutch line`, `brake line`, `throttle line` | `CurrentValue` | 0–100 | the same pedals as `ChartItem` lines over the speed lines, in the bars' colours |
+| map | `Track001` … `Track216` | `Left`, `Top`, `Visible`, `FillColor` | an LED per outline dot | placed by Sim Coach's `MapDot<n>X`/`MapDot<n>Y`; colour from `led_stage`, a red LED over it from 95 % of the rev limit |
+| map | `Ghost`, `Live` | `Left`, `Top`, `Visible` | two dots on the outline | the ghost violet, the car white, both with a black rim; hidden when Sim Coach has no pixel |
 
-**These rows are the v0.4.1 layouts.** Since v0.4.2 the tower has no `speed label` or `gear label`
-(the numbers stayed), and the strip is a different file altogether: three SimHub `LinearGaugeItem`
-pedal bars and five `ChartItem` lines, written by `tools/overlay/strip.py` and described in
-`simhub/README.md`. The strip's rows above — the trace, the pedal widths, the corner note, the delta and
-the brake — describe the strip before that change; the plugin still publishes the trace's values.
-`Top` is a binding the shipped files did not use before the trace; installed dashboards do — the
-driver's own HUD binds it on five charts and a dial, and the map overlay binds `Left` and `Top` on its
-dots.
+**The strip draws no text.** Its eight items are three SimHub `LinearGaugeItem` bars and five
+`ChartItem` lines, written by `tools/overlay/strip.py` and described in `simhub/README.md`; every
+binding is `value_or_zero` (or `is_known` on the reference line's `Visible`), so the whole file is
+rows of the catalogue above. `Top` is a binding the map overlay uses on its dots and the driver's own
+HUD uses on its charts and dial.
 
 **The map's LEDs are the same machinery, with a colour binding.** `Sim Coach map.djson` binds each
 outline dot's `FillColor` in **mode 4** — SimHub's colour fade, which the driver's own HUD uses 30
@@ -189,11 +184,9 @@ is not on that ramp: it is a second, plain-red ellipse over the same dot, shown 
 flash's timing is SimHub's, as it is for every other flash in these files. What the colours look like
 is `tools/overlay/map_proof.py`, which draws them from the file's own stops.
 
-**The tower's guard when the plugin is not loaded.** The tower's guard is
+**The corner card's guard when the plugin is not loaded.** Its guard is
 `isnull([IsLive], true) = false`: with the plugin not loaded at all it reads `true`, says nothing, and
-leaves speed, gear and no notice. The v0.4.1 strip used `isnull([IsLive], false) = false` and said
-`SIM COACH CLOSED`; the v0.4.2 strip has no line of words. If the tower should speak in that case, the
-word to change is that `true`, in both of its `isnull([IsLive], …)` guards.
+leaves speed, gear and no notice. The strip has no line of words at all.
 
 # 5. Adding an element, or a form
 

@@ -4203,6 +4203,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
       }
      },
      "FontWeight": "Bold"
@@ -4241,6 +4248,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
       }
      },
      "FontWeight": "Bold"
@@ -4279,6 +4293,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
       }
      },
      "FontWeight": "Bold"
@@ -4317,6 +4338,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
       }
      },
      "FontWeight": "Bold"
@@ -4355,6 +4383,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
       }
      },
      "FontWeight": "Bold"
@@ -4393,6 +4428,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
       }
      },
      "FontWeight": "Bold"
@@ -4431,6 +4473,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
       }
      },
      "FontWeight": "Bold"
@@ -4469,6 +4518,13 @@
        },
        "Mode": 2,
        "TargetPropertyName": "Visible"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
       }
      },
      "FontWeight": "Bold"
@@ -4521,6 +4577,13 @@
        "EndColorValue": 1.0,
        "Mode": 4,
        "TargetPropertyName": "TextColor"
+      },
+      "BlinkEnabled": {
+       "Formula": {
+        "Expression": "isnull([DataCorePlugin.GameData.NewData.PitLimiterOn], 0)"
+       },
+       "Mode": 2,
+       "TargetPropertyName": "BlinkEnabled"
       }
      },
      "FontWeight": "Bold",

@@ -72,6 +72,8 @@ import html
 import json
 from typing import Sequence
 
+from core import phone_app
+
 #: Every element the page can draw, in the order it is drawn: (key, what it is, what it says when
 #: there is nothing yet). The keys are the driver's list of 2026-12-07 plus three the driver asked for
 #: elsewhere (the ideal's own number, speed, and where the driver is) — offered, and off until the driver turns them on.
@@ -395,7 +397,7 @@ for (const box of document.querySelectorAll('.choices input')) {{
 }}
 apply();
 poll();
-""" + _keep_script()
+""" + _keep_script() + phone_app.registration_script()
 
 
 #: The one line the page shows when it still needs something **from the driver** to hold the screen.
@@ -696,9 +698,13 @@ def _keep_script() -> str:
     return _KEEP_JS
 
 
-def render(*, poll_ms: int = POLL_MS, hide: Sequence[str] | None = None) -> str:
+def render(*, poll_ms: int = POLL_MS, hide: Sequence[str] | None = None,
+           token: str | None = None, theme: str = phone_app.DEFAULT_THEME) -> str:
     """The page. `hide` is the set this address pinned with `?hide=`; None means "the browser's own
-    choice" and the page starts from the driver's list (`DEFAULT_SHOWN`)."""
+    choice" and the page starts from the driver's list (`DEFAULT_SHOWN`). `token` is the
+    listener's token, which the home-screen links in the head carry because the listener requires
+    it on every route (`core/phone_app.py`); `theme` is which of the app's three colour modes the
+    manifest and `theme-color` follow."""
     keys = element_keys()
     if hide is None:
         hidden = tuple(key for key in keys if key not in DEFAULT_SHOWN)
@@ -716,6 +722,7 @@ def render(*, poll_ms: int = POLL_MS, hide: Sequence[str] | None = None) -> str:
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sim Coach · live</title>
+{phone_app.head_tags(token, theme=theme)}
 <style>{_css()}</style>
 </head><body>
 <div id="elements">

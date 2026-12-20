@@ -29,4 +29,6 @@ simhub/obj/
 overlay-settings.json
 thinning.json
 thinning.lock
+# the driver's backups (one archive of everything, written by the Backup page)
+backups/
 

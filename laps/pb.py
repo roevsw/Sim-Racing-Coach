@@ -11,6 +11,11 @@ with one rule:
 * **which laps compete**: only the same **car, track and layout** (CONTRACT §"Comparisons"); the game
   and the source do not matter (the same drive recorded natively and through SimHub is one drive, see
   below);
+* **whose laps compete**: only the same driver's. The name lives beside the drive
+  (`core.driver`, a `driver.json` in the folder, never inside `session.json`); a drive with no name
+  belongs to the owner, and another driver's drive stays out of the owner's all-time best, ideal lap,
+  progress table and clean-up decisions. The driver is part of the pairing rule too: two windows are
+  one drive only when the same driver drove them;
 * **conditions**: by default the PB must share a condition key with the drive being compared — the
   contract's own key (`label/temp_band`, the one `best_by_condition` uses). `conditions="any"` lets
   the driver ask for the quickest lap in any weather, and the answer then says
@@ -57,6 +62,7 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator, Sequence
 
 from core import memory
+from core import driver as core_driver
 from core import session as core_session
 from core.session import (SESSION_JSON, _folder_key, _moment, lap_clock, list_session_folders,
                           read_json, summary)
@@ -150,6 +156,9 @@ class PersonalBest:
     #: usable ones (G40 (d)): a drive whose laps are all deleted still states what weather it was
     #: driven in, and one with no rows at all still states nothing.
     compared_keys: tuple[str, ...] | None = None
+    #: whose PB this is (`core.driver.key`): "" for the owner's own drives, the name for a drive
+    #: another driver recorded, or an unreadable key when that drive's name file cannot be read.
+    driver: str = ""
 
     @property
     def condition_key(self) -> str:
@@ -176,7 +185,8 @@ class PersonalBest:
         return {"session_id": self.session_id, "lap": self.lap, "time_s": self.time_s,
                 "date_utc": self.date_utc, "conditions": dict(self.conditions),
                 "source": self.source, "same_conditions": self.same_conditions,
-                "label": self.label(), "condition_key": self.condition_key}
+                "label": self.label(), "condition_key": self.condition_key,
+                "driver": self.driver}
 
 
 def _clock(seconds: float | None) -> str:
@@ -323,7 +333,10 @@ _LOCK = threading.Lock()
 
 
 def _corpus_key(folders: Sequence[Path]) -> tuple[Any, ...]:
-    return tuple(sorted((str(folder), _folder_key(folder)) for folder in folders))
+    """What the kept answers were made of: each folder, and whose drive it is. The name belongs here
+    because the other window may have written it, and that window cannot clear this one's memory."""
+    return tuple(sorted(((str(folder), _folder_key(folder), _driver_stamp(folder) or ())
+                         for folder in folders), key=lambda item: item[0]))
 
 
 def _corpus(folders: Sequence[Path] | None = None) -> _Corpus:
@@ -509,10 +522,25 @@ def _agree(left: list, right: list, run: list[tuple[int, int]],
 
 
 def _verdict(left: dict[str, Any], right: dict[str, Any]) -> _Verdict:
-    """The whole G45 decision on two summaries: see `_same_drive` for the rule it implements."""
+    """The whole G45 decision on two summaries: see `_same_drive` for the rule it implements.
+
+    **Two drivers are two drives, whatever else agrees**: the native and SimHub windows of one
+    drive were recorded for the same driver, so a name beside one folder and not the other, or two
+    different names, refuses the pairing. A drive with no name belongs to the owner, and every drive
+    recorded before the name existed has none — so the rule changes nothing on the owner's own pool
+    and keeps a friend's drive from taking the owner's recording as its twin (or the other way).
+    """
     if identity(left) != identity(right):
         return _Verdict(False, (f"{_drive_name(left)} and {_drive_name(right)} are not one car, track "
                                 f"and layout, so nothing pairs them"))
+    left_driver = str(left.get("driver") or "")
+    right_driver = str(right.get("driver") or "")
+    if left_driver != right_driver:
+        left_who = core_driver.label(left_driver) or "the owner"
+        right_who = core_driver.label(right_driver) or "the owner"
+        return _Verdict(False, (f"{_drive_name(left)} was driven by {left_who} and "
+                                f"{_drive_name(right)} by {right_who}: two drivers, so they are not "
+                                f"one drive"))
     kinds = {_kind(left), _kind(right)}
     if len(kinds) == 1 and "" not in kinds:
         what = "native" if kinds == {"native"} else "SimHub"
@@ -558,14 +586,15 @@ _PAIR_PRINTS_MAX = 512
 
 
 def _pair_print(answer: dict[str, Any]) -> str:
-    """A digest of **everything `_verdict` reads** from one summary: identity, name, source, start,
-    and the lap clock (each lap's number, time, end and whether it is on the clock; usable; why)."""
+    """A digest of **everything `_verdict` reads** from one summary: identity, name, source, driver,
+    start, and the lap clock (each lap's number, time, end and whether it is on the clock; usable;
+    why)."""
     held = _PAIR_PRINTS.get(id(answer))
     if held is not None and held[0] is answer:
         return held[1]
     clock = answer.get("lap_clock") or {}
     text = repr((identity(answer), answer.get("session_id"), answer.get("source"),
-                 answer.get("date_utc"),
+                 answer.get("driver") or "", answer.get("date_utc"),
                  [(row.get("number"), row.get("time_s"), row.get("ended_utc"), row.get("clock", True))
                   for row in (clock.get("laps") or []) if isinstance(row, dict)],
                  clock.get("usable"), clock.get("why")))
@@ -800,6 +829,70 @@ def _same_drive(left: dict[str, Any], right: dict[str, Any]) -> bool:
     return _verdict(left, right).paired
 
 
+def _laps_say_one_drive(left: dict[str, Any], right: dict[str, Any], *, same_name: bool) -> bool:
+    """Do the counted laps of two folders allow them to be one drive, recorded by two windows?
+
+    * **The names differ already**: the laps have to prove it. Every counted lap of the folder with the
+      fewer of them is in the other one within `LAP_AGREE_TIGHT_S`, and there is at least one.
+    * **The names agree**: with two counted laps or more on each side, more than half of them have to be
+      in the other folder within `LAP_AGREE_S`; one lap alike is chance between two drivers of one pace.
+      Of the rig's 33 pairs with that many laps 31 pass, and of 1,538 pairs of different drives 25. The
+      two that do not get the name on one folder, the sentence says which, and the other is named the
+      same way. A short drive has no lap to compare: there, starting together decides.
+    """
+    few, many = sorted(([float(row["time_s"]) for row in qualifying(answer)]
+                        for answer in (left, right)), key=len)
+
+    def agreeing(tolerance_s: float) -> int:
+        return sum(1 for time_s in few
+                   if any(abs(time_s - other) <= tolerance_s for other in many))
+
+    if not same_name:
+        return bool(few) and agreeing(LAP_AGREE_TIGHT_S) == len(few)
+    return len(few) < 2 or 2 * agreeing(LAP_AGREE_S) > len(few)
+
+
+def windows_of(folder: str | Path) -> list[Path]:
+    """Every folder that recorded the same drive as `folder`, itself first, **whatever names they carry**.
+
+    The rig records one drive in two folders. `_verdict` keeps two drivers' folders apart, so once one
+    of the two is named they no longer pair, and the other would go on counting as the owner's. Naming a
+    drive therefore asks here, where the names are left out of the question, and names them all.
+
+    **Starting together is not enough here** (`_laps_say_one_drive`): two drivers in one online session
+    start together too, and a friend's imported drive must never carry its name onto the owner's.
+    """
+    folder = Path(folder)
+    with core_session.one_walk():
+        names: dict[str, str] = {}
+
+        def nameless(path: Path) -> dict[str, Any]:
+            answer = summary(path)
+            names[str(path)] = str(answer.get("driver") or "")
+            return {**answer, "driver": "", "asked": str(path)}
+
+        mine = nameless(folder)
+        wanted = identity(mine)
+        if not all(wanted):
+            return [folder]
+        candidates = [other for index in (_native_index, _copy_index)
+                      for other in index(folder.parent).get(wanted, ()) if other != folder]
+        found: dict[Path, dict[str, Any]] = {folder: mine}
+        waiting = [mine]
+        while waiting:
+            known = waiting.pop()
+            for other in candidates:
+                if other in found:
+                    continue
+                theirs = nameless(other)
+                if _same_drive(known, theirs) and _laps_say_one_drive(
+                        known, theirs,
+                        same_name=names[known["asked"]] == names[theirs["asked"]]):
+                    found[other] = theirs
+                    waiting.append(theirs)
+        return list(found)
+
+
 def _native_of(folder: Path, answer: dict[str, Any], folders: Iterable[Path],
                answers: dict[str, dict[str, Any]]) -> Path | None:
     if str(answer.get("source") or "") in NATIVE_SOURCES:
@@ -821,12 +914,13 @@ def _native_of(folder: Path, answer: dict[str, Any], folders: Iterable[Path],
 _NATIVE_INDEX = memory.ByteCache("laps.pb.native")
 
 
-def _native_signature(parent: Path) -> tuple[tuple[str, int, int], ...]:
-    """`(folder, session.json size, its mtime)` for every session folder of one directory.
+def _native_signature(parent: Path) -> tuple[tuple[Any, ...], ...]:
+    """`(folder, session.json size, its mtime, its driver.json size and mtime)` per session folder.
 
     The fingerprint a fold of a copy is cached on: it moves when a folder is added or removed and when
-    any folder's `session.json` is rewritten (a lap deleted, a drive still being recorded), and
-    computing it is a directory read and a few dozen stats — not a summary each.
+    any folder's `session.json` is rewritten (a lap deleted, a drive still being recorded), and when
+    a drive is named or renamed (`core.driver.DRIVER_JSON`), and computing it is a directory read and
+    a few dozen stats — not a summary each.
 
     **One walk, and inside a request none at all** (v0.3.31). This used to call
     `list_session_folders(parent)` — a whole second walk of the directory `_window_indexes` had just
@@ -835,13 +929,22 @@ def _native_signature(parent: Path) -> tuple[tuple[str, int, int], ...]:
     `core.session`'s walk now, and the two per-folder statistics are `_folder_key`'s — which the
     corpus key asks for anyway, and which a page reads once (`core.session.one_walk`).
     """
-    signature: list[tuple[str, int, int]] = []
+    signature: list[tuple[Any, ...]] = []
     for folder in core_session.list_session_folders(parent):
         key = core_session._folder_key(folder)
         if key is None:                      # no session.json (a folder deleted mid-walk)
             continue
-        signature.append((key[0], key[1], key[2]))
+        signature.append((key[0], key[1], key[2], _driver_stamp(folder)))
     return tuple(signature)
+
+
+def _driver_stamp(folder: Path) -> tuple[int, int] | None:
+    """`driver.json`'s size and mtime, or None when the drive has none — the name's own identity.
+
+    `core.driver.stamp` is the one reader; inside a request walk it is asked once per folder, so
+    the signature computed per folder by `record_answers` stays a constant per folder.
+    """
+    return core_driver.stamp(folder)
 
 
 def _window_indexes(parent: Path) -> tuple[dict[tuple[str, str, str], list[Path]],
@@ -926,7 +1029,11 @@ def native_windows(folder: str | Path) -> int:
         return 0
     if str(mine.get("source") or "") in NATIVE_SOURCES:
         return 0
-    return len(_native_index(folder.parent).get(identity(mine), ()))
+    # the same driver's native windows only: another driver's recording of this car and track
+    # can never be this drive's twin, so it must not move this drive's record either
+    wanted_driver = core_driver.key(folder)
+    return sum(1 for other in _native_index(folder.parent).get(identity(mine), ())
+               if core_driver.key(other) == wanted_driver)
 
 
 def _record_candidates(folder: Path, mine: dict[str, Any],
@@ -938,17 +1045,21 @@ def _record_candidates(folder: Path, mine: dict[str, Any],
     directory, not one per copy — and `folders` still sets the scope, so a caller that asked about a
     handful of folders gets an answer about those and no others.
 
+    Only another window of **the same driver** is offered: a friend's native recording of the
+    same car and track is not this drive's record and its summary is never read for one.
+
     No summary is asked for a folder that cannot be the record, and that is also what keeps
     `core.session.summary` from calling itself: it asks here for the record of a copy, and a native
     folder's own answer never asks for anything (`record_copy` answers None for a native folder).
     """
     wanted = identity(mine)
+    wanted_driver = str(mine.get("driver") or core_driver.key(folder))
     natives: set[Path] = set()
     for parent in {Path(other).parent for other in folders}:
         natives.update(_native_index(parent).get(wanted, ()))
     for other in folders:
         other = Path(other)
-        if other != folder and other in natives:
+        if other != folder and other in natives and core_driver.key(other) == wanted_driver:
             yield other, summary(other)
 
 
@@ -1133,7 +1244,8 @@ def _light_answer(folder: str | Path) -> dict[str, Any]:
     once per change of their `session.json`.
     """
     folder = Path(folder)
-    key = (str(folder), _folder_key(folder))
+    mine_driver = core_driver.key(folder)
+    key = (str(folder), _folder_key(folder), mine_driver)
     if key[1] is not None and key in _LIGHT:
         return _LIGHT[key]
     try:
@@ -1152,6 +1264,7 @@ def _light_answer(folder: str | Path) -> dict[str, Any]:
         "layout": payload.get("layout"),
         "car": payload.get("car"),
         "source": payload.get("source"),
+        "driver": mine_driver,
         "date_utc": payload.get("date_utc"),
         "lap_clock": clock,
     }
@@ -1163,15 +1276,21 @@ def _light_answer(folder: str | Path) -> dict[str, Any]:
 
 
 def _other_copies(twin: Path, theirs: dict[str, Any], folders: Sequence[Path]) -> list[Path]:
-    """The **other SimHub windows of the drive** `twin` records, among `folders` (G45 K6)."""
+    """The **other SimHub windows of the drive** `twin` records, among `folders` (G45 K6).
+
+    Only windows of the same driver: another driver's SimHub folder with the same car and track is
+    not part of this drive and claims none of its laps.
+    """
     wanted = identity(theirs)
     if not all(wanted):
         return []
+    wanted_driver = str(theirs.get("driver") or core_driver.key(twin))
     present = {Path(other) for other in folders}
     found: set[Path] = set()
     for parent in {Path(other).parent for other in folders}:
         found.update(Path(other) for other in _copy_index(parent).get(wanted, ()))
-    return sorted(other for other in found if other != Path(twin) and other in present)
+    return sorted(other for other in found if other != Path(twin) and other in present
+                  and core_driver.key(other) == wanted_driver)
 
 
 @dataclass(frozen=True)
@@ -1564,6 +1683,11 @@ def personal_best(folder: str | Path, *, conditions: str = "same",
     False when the answer came from another one. One drive is one candidate: the native copy is the
     one that competes (`one_copy`), so this answer never names a SimHub copy's clock for a lap whose
     native recording is on disk.
+
+    **One driver is one pool**: only the drives of `folder`'s own driver compete — a drive with
+    no name belongs to the owner, and another driver's drive is never this drive's all-time best. A
+    foreign drive opened on its own answers with its own driver's drives (its own lap when it is the
+    only one).
     """
     folder = Path(folder)
     corpus = _corpus(folders)
@@ -1573,6 +1697,7 @@ def personal_best(folder: str | Path, *, conditions: str = "same",
     keys = identity(mine)
     if not all(keys):
         return None
+    my_driver = str(mine.get("driver") or "")
     # G45 (rig 2026-12-03 H1): the **drive's** answers are the record's. The 19:01 SimHub copy states
     # `unknown` on every lap because its window has no weather, while the native recording of the same
     # laps states dry/cold — so asking the copy alone said "conditions unknown" about a drive whose
@@ -1592,9 +1717,11 @@ def personal_best(folder: str | Path, *, conditions: str = "same",
 
     stated_conditions = {key for key in stated if conditions_known(key)}
     # one drive is one candidate, and the copy that competes is the native one: the SimHub twin of a
-    # drive whose native recording is on disk is not a second candidate (G35 (a))
+    # drive whose native recording is on disk is not a second candidate (G35 (a)); and one driver is
+    # one pool, so a friend's drive never competes in the owner's all-time best
     pairs = one_copy([(other, answer) for other, answer in _pairs(corpus)
-                       if identity(answer) == keys])
+                       if identity(answer) == keys
+                       and str(answer.get("driver") or "") == my_driver])
     candidates: list[tuple[float, str, dict[str, Any], Path, dict[str, Any]]] = []
     for other, answer in pairs:
         for row in qualifying(answer):
@@ -1621,11 +1748,12 @@ def personal_best(folder: str | Path, *, conditions: str = "same",
                         conditions=dict(row.get("conditions") or {}),
                         source=str(answer.get("source") or ""), same_conditions=in_conditions,
                         native_folder=native, drive_best_s=drive_best,
-                        compared_keys=tuple(sorted(stated_conditions)))
+                        compared_keys=tuple(sorted(stated_conditions)), driver=my_driver)
 
 
 def personal_bests(folders: Sequence[Path] | None = None, *,
-                   per_condition: bool = False) -> list[PersonalBest]:
+                   per_condition: bool = False,
+                   driver: str | None = core_driver.OWNER) -> list[PersonalBest]:
     """One PB per car + track + layout, fastest first — the History card, one row per track/car.
 
     The card is compact by the driver's decision (2026-12-02): a track and car with a dry and a wet
@@ -1634,15 +1762,25 @@ def personal_bests(folders: Sequence[Path] | None = None, *,
 
     The same "one drive is one candidate, the native copy kept" rule as `personal_best` (`one_copy`):
     the card names the lap the drive actually holds, not its SimHub twin's clock (G35 (a)).
+
+    **Whose card**: `driver` is the key a row is kept within — `""` (the default, `OWNER`) is
+    the owner's own drives and is what History shows, so another driver's quicker lap never becomes
+    the owner's all-time best; a name asks for that driver's own card; `None` asks for every driver,
+    one row per driver as well as per car, track and layout.
     """
     corpus = _corpus(folders)
     best: dict[tuple[str, ...], PersonalBest] = {}
     for folder, answer in one_copy(_pairs(corpus)):
         if not all(identity(answer)):
             continue
+        answer_driver = str(answer.get("driver") or "")
+        if driver is not None and answer_driver != driver:
+            continue
         for row in qualifying(answer):
             condition = condition_key(row.get("conditions"))
-            key = identity(answer) + ((condition,) if per_condition else ())
+            key = (identity(answer)
+                   + ((answer_driver,) if driver is None else ())
+                   + ((condition,) if per_condition else ()))
             time_s = float(row["time_s"])
             current = best.get(key)
             if current is not None and current.time_s <= time_s:
@@ -1653,7 +1791,8 @@ def personal_bests(folders: Sequence[Path] | None = None, *,
                 date_utc=str(answer.get("date_utc") or ""),
                 conditions=dict(row.get("conditions") or {}),
                 source=str(answer.get("source") or ""),
-                same_conditions=True)     # a card compares nothing: it states the best lap
+                same_conditions=True,      # a card compares nothing: it states the best lap
+                driver=answer_driver)
     return sorted(best.values(), key=lambda pb: pb.time_s)
 
 

@@ -130,6 +130,7 @@ from typing import Any, NamedTuple, Sequence
 
 from analysis.series import SECTOR_M, _r, colour_grid_series, load
 from analysis import drivable
+from core import driver as core_driver
 from core import memory, state
 from core.session import _folder_key, list_session_folders
 from laps import facts, pb as laps_pb
@@ -636,8 +637,9 @@ def _grid_of(folder: Path) -> _Grid | None:
 
 
 def _corpus_key(folders: Sequence[Path]) -> tuple[Any, ...]:
-    """The folders' identity: the same rule `laps.pb` keys its corpus on (`_folder_key`)."""
-    return tuple(sorted((str(folder), _folder_key(folder)) for folder in folders))
+    """The folders' identity: the rule `laps.pb` keys its corpus on, whose drive each one is included."""
+    return tuple(sorted(((str(folder), _folder_key(folder), core_driver.stamp(folder) or ())
+                         for folder in folders), key=lambda item: item[0]))
 
 
 def _corpus(folders: Sequence[Path] | None = None) -> _Corpus:
@@ -1183,12 +1185,18 @@ def family(folder: str | Path, folders: Sequence[str | Path] | None = None) -> l
     compares exactly the three strings `laps.pb` compares. A folder it drops is a folder both
     questions would have rejected by identity anyway — so no answer changes, only the reading.
 
+    **And the family is one driver's**: another driver's drive of the same car, track and layout
+    is no more part of this ideal lap than a drive of another track — a friend's quicker sector never
+    draws the owner's ideal line. The driver key is `core.driver.key`, the same one `laps.pb` keeps
+    the all-time best within.
+
     `folders=None` is `list_session_folders()`' answer, the app's own pool.
     """
     folder = Path(folder)
     if folders is None:
         folders = list_session_folders()
     wanted = _identity_of(folder)
+    wanted_driver = core_driver.key(folder)
     kept: list[Path] = []
     for other in list(folders):
         candidate = Path(other)
@@ -1196,7 +1204,7 @@ def family(folder: str | Path, folders: Sequence[str | Path] | None = None) -> l
             kept.append(candidate)
             continue
         theirs = _identity_of(candidate)
-        if theirs is None or theirs == wanted:
+        if (theirs is None or theirs == wanted) and core_driver.key(candidate) == wanted_driver:
             kept.append(candidate)
     return kept
 
@@ -1444,7 +1452,8 @@ def _kept_key(folder: Path, conditions: str, book: Sequence[Path], rule: bool) -
     from core.session import stored_ok
 
     return (str(folder), str(conditions), bool(rule), bool(stored_ok()), _fingerprint(),
-            tuple((str(other), _folder_key(Path(other)), _laps_stamp(Path(other))) for other in book),
+            tuple((str(other), _folder_key(Path(other)), _laps_stamp(Path(other)),
+                   core_driver.stamp(other)) for other in book),
             _ideal_stamp(folder))
 
 

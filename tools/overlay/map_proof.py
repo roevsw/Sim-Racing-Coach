@@ -41,10 +41,10 @@ if str(ROOT) not in sys.path:
 from core import map_view                      # noqa: E402  (after the path, on purpose)
 from tools.overlay import formulas, led, ncalc  # noqa: E402
 
-#: The shipped map dashboard: one per track. The repository carries the Nordschleife one; the proof
-#: draws the file that is here rather than a name that was right when there was one map.
-SHIPPED = next(iter(sorted((ROOT / "simhub" / "overlay").glob("Sim Coach map - *.djson"))),
-               ROOT / "simhub" / "overlay" / "Sim Coach map - missing.djson")
+#: The shipped map dashboard: the one map that follows the track. Its 216 LED slots are placed by
+#: Sim Coach (`MapDot1X` … `MapDot216Y`); the proof draws the first slot's items over the outline of
+#: the map file it is given, so the picture and the numbers come from the same file.
+SHIPPED = ROOT / "simhub" / "overlay" / "Sim Coach map.djson"
 BACKDROPS = Path(__file__).resolve().parent / "backdrops"
 
 #: The colours the ramp is asked to produce for the contrast table: its three stops and the middle of
@@ -54,9 +54,11 @@ RAMP_POSITIONS = ((0.0, "white"), (formulas.LED_BLUE, "azure"),
                   (formulas.LED_YELLOW, "yellow"))
 
 
-#: One state of the world the frames are drawn in: the car's own shift lights (7 400 and 8 300 rpm on the
-#: sample car, 8 600 red line) and one rev number each. `red` is the red LED's half of the flash: `None`
-#: asks the file's own `Visible` expression, `False` is the half SimHub draws between two of them.
+#: One state of the world the frames are drawn in: the game's own rev limit (12 600 rpm on the sample
+#: car) and one rev number each, against the steps the shipped file carries — white below 80 %, blue
+#: from 80 %, yellow from 88 %, the red LED steady from 95 % and flashing at the limit. `red` is the
+#: red LED's half of the flash: `None` asks the file's own `Visible` expression, `False` is the half
+#: SimHub draws between two of them. The first map slot is in use (`MapDot1X`), so its LED is drawn.
 @dataclass(frozen=True)
 class Frame:
     name: str
@@ -67,28 +69,30 @@ class Frame:
 
 
 def frames() -> tuple[Frame, ...]:
-    base = {"DataCorePlugin.GameData.NewData.CarSettings_RPMShiftLight1": 7400.0,
-            "DataCorePlugin.GameData.NewData.CarSettings_RPMShiftLight2": 8300.0,
+    base = {"DataCorePlugin.GameData.NewData.MaxRpm": 12600.0,
             "DataCorePlugin.GameData.NewData.CarSettings_RedLineRPM": 8600.0,
             "DataCorePlugin.GameData.NewData.CarSettings_RPMRedLineReached": 0.0,
-            "DataCorePlugin.GameData.NewData.CarSettings_CurrentDisplayedRPMPercent": 64.0,
-            "DataCorePlugin.GameData.NewData.IsInPitLane": False}
+            "DataCorePlugin.GameData.NewData.IsInPitLane": False,
+            "SimCoachOverlay.MapDot1X": 10.0, "SimCoachOverlay.MapDot1Y": 10.0}
 
     def revs(rpm: float, **extra) -> dict:
         return dict(base, **{"DataCorePlugin.GameData.NewData.Rpms": rpm}, **extra)
 
     return (
-        Frame("idle", "white, below the first shift light", revs(3000.0)),
-        Frame("first-light", "blue at the first shift light", revs(7400.0)),
-        Frame("climbing", "azure to green to yellow, between the two lights", revs(7850.0)),
-        Frame("second-light", "yellow, an instant before the second shift light", revs(8299.0)),
-        Frame("shift-on", "the red LED, on the lit half of the flash", revs(8400.0)),
-        Frame("shift-off", "the same instant on the flash's other half", revs(8400.0), red=False),
+        Frame("idle", "white, below 80 % of the rev limit", revs(3000.0)),
+        Frame("blue", "blue from 80 % of the rev limit", revs(10080.0)),
+        Frame("yellow", "yellow from 88 % of the rev limit", revs(11088.0)),
+        Frame("red-steady", "the red LED from 95 % of the rev limit, steady", revs(11970.0)),
+        Frame("red-flash-on", "the red LED at the limit, on the lit half of the flash", revs(12600.0)),
+        Frame("red-flash-off", "the same instant on the flash's other half", revs(12600.0), red=False),
         Frame("pit-yellow", "in the pit lane, the yellow half of the alternation",
               revs(3000.0, **{"DataCorePlugin.GameData.NewData.IsInPitLane": True})),
         Frame("pit-blue", "in the pit lane, the blue half of the alternation",
               revs(3000.0, **{"DataCorePlugin.GameData.NewData.IsInPitLane": True}), red=False,
               stage=formulas.LED_BLUE),
+        Frame("no-limit", "no rev limit known: white, and never red",
+              revs(9000.0, **{"DataCorePlugin.GameData.NewData.MaxRpm": 0.0,
+                              "DataCorePlugin.GameData.NewData.CarSettings_RedLineRPM": 0.0})),
     )
 
 
@@ -99,11 +103,11 @@ def shipped() -> dict:
 
 
 def led_items(document: dict) -> tuple[dict, dict, dict]:
-    """The first dot's three items: the LED body, the red shift LED over it, and the gloss."""
+    """The first slot's three items: the LED body, the red shift LED over it, and the gloss."""
     items = document["Screens"][0]["Items"]
-    body = next(item for item in items if item["Name"] == "Track000")
-    shift = next(item for item in items if item["Name"] == "Track000" + led.SHIFT)
-    gloss = next(item for item in items if item["Name"] == "Track000" + led.GLOSS)
+    body = next(item for item in items if item["Name"] == "Track001")
+    shift = next(item for item in items if item["Name"] == "Track001" + led.SHIFT)
+    gloss = next(item for item in items if item["Name"] == "Track001" + led.GLOSS)
     return body, shift, gloss
 
 
@@ -120,6 +124,12 @@ def red_of(shift: dict, values: dict) -> bool:
     """Whether the file's own `Visible` expression shows the red LED in that state."""
     expression = shift["Bindings"]["Visible"]["Formula"]["Expression"]
     return ncalc.shows(expression, values, "Visible") == "shown"
+
+
+def blink_of(shift: dict, values: dict) -> bool:
+    """Whether the file's own `BlinkEnabled` expression flashes the red LED in that state."""
+    expression = shift["Bindings"]["BlinkEnabled"]["Formula"]["Expression"]
+    return bool(ncalc.evaluate(expression, values))
 
 
 # -------------------------------------------------------------------------------------- the drawing
@@ -262,6 +272,7 @@ def main(argv: list[str]) -> int:
         "bindings": sum(len(item.get("Bindings") or {}) for item in items),
         "leds": len([item for item in items if item["Name"].startswith("Track")
                      and not item["Name"].endswith((led.SHIFT, led.GLOSS))]),
+        "slots": led.FOLLOW_SLOTS,
         "led_size_px": float(body["Width"]),
         "gloss_size_px": float(gloss["Width"]),
         "refresh_ms": float(body["MinimumRefreshIntervalMS"]),
@@ -307,7 +318,7 @@ def main(argv: list[str]) -> int:
         red = red_of(shift, values) if frame.red is None else frame.red
         drawn[frame.name] = {"means": frame.means, "stage": round(stage, 4),
                              "colour": led.gradient(body["Bindings"]["FillColor"], stage),
-                             "red": red}
+                             "red": red, "blink": blink_of(shift, values)}
     measured["frames"] = drawn
 
     # 100 % and 200 %, over the rig's bright frame and its dark one: one row of every state.
@@ -324,7 +335,7 @@ def main(argv: list[str]) -> int:
     # 400 %: the four key states, and each of them again with a soft halo for the comparison.
     detail = 4.0
     tiles = []
-    for frame in ("idle", "first-light", "second-light", "shift-on"):
+    for frame in ("idle", "blue", "yellow", "red-flash-on"):
         for halo in (False, True):
             tile = draw_frame(projection, scale=detail, body=body, shift=shift, gloss=gloss,
                               stage=drawn[frame]["stage"], red=drawn[frame]["red"],
@@ -352,7 +363,7 @@ def main(argv: list[str]) -> int:
         for _ in range(7):
             start = time.perf_counter()
             draw_frame(projection, scale=scale, body=body, shift=shift, gloss=gloss,
-                       stage=drawn["shift-on"]["stage"], red=True, live=live, ghost=ghost)
+                       stage=drawn["red-flash-on"]["stage"], red=True, live=live, ghost=ghost)
             times.append((time.perf_counter() - start) * 1000.0)
         median = statistics.median(times)
         timings[f"{int(scale * 100)}%"] = {"median_ms": round(median, 2), "items": len(items),

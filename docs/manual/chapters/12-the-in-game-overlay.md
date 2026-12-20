@@ -155,8 +155,9 @@ From the top:
   under it grows with the gap.
 * **BRAKE and the metres to the reference lap's braking point** for the corner ahead, in amber. In the
   last 150 m the amber bar under it fills as you close in.
-* **The pit line**: `PIT LANE` or `PIT BOX`, with `LIMITER ON` in amber, or `LIMITER OFF` in red when you
-  are in the pit lane without the limiter. These come from SimHub.
+* **The pit line**: `PIT LANE` or `PIT BOX`, with `LIMITER ON` in amber, **flashing** while the limiter
+  is on, or `LIMITER OFF` in red (holding still) when you are in the pit lane without the limiter.
+  These come from SimHub.
 * **One line of plain words** when there is news: `NOT RECORDING`, or the plugin's own sentence when it
   has no values — `Sim Coach is not running`, `Sim Coach has not answered for 4.2 s`,
   `the Sim Coach overlay is switched off`.
@@ -166,9 +167,9 @@ gear to select, the brake countdown, the limiter) are not.
 
 ## The strip: Sim Coach overlay (strip)
 
-![The strip's picture from SimHub's dashboard list, drawn with sample values on a white background: the pedal bars on the left, then the lines.](../images/12-overlay-strip.png)
+![The strip, drawn with sample values on a white background: the pedal bars on the left, then the lines.](../images/12-overlay-strip.png)
 
-*The strip's picture from SimHub's dashboard list, drawn with sample values on a white background: the
+*The strip, drawn with sample values on a white background: the
 pedal bars on the left, then the lines.*
 
 * **Three pedal bars** on the left, in the order the pedals sit: clutch (sky blue), brake (orange) and

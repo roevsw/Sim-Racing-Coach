@@ -22,7 +22,7 @@ Sim Coach draws one frame around every page it shows — the front page, History
 
 ### The title
 
-The title line reads `Sim Coach` beside the logo, with `v0.4.2` after it in grey. The title is also a link: click it to go back to the front page.
+The title line reads `Sim Coach` beside the logo, with `v0.4.5` after it in grey. The title is also a link: click it to go back to the front page.
 
 ### The live line
 
@@ -117,6 +117,8 @@ In one line each:
 * **Lines** — the line each ticked lap took round the track, with marks where it braked, turned in, hit the apex and got back on the power, the ideal lap's line, and the replay. Chapter 10.
 * **Session** — the drive as a whole: lap times over the session, the sector grid, your progress on this track and car, the grip circle, shift points and tyre temperatures. The rest of this chapter.
 
+At the right end of the same row is **Track sheet**: a page made for printing, with the map, every corner's brake point, gear and lowest speed, and the full-throttle stretches. It shows the lap you have open, or the drive's best lap when you have not picked one. Press **Print** on it. Most tracks fit one A4 page; the Nordschleife takes two. Corners keep their number on the map where the name does not fit. For another lap, pick it in the Report first, or add `?lap=` and its number to the address.
+
 The tab links carry your choices with them, so moving from Graphs to Lines keeps the laps you ticked and the Hide invalid setting.
 
 Rest the mouse on a tab for a moment and Sim Coach prepares that tab before you click. Nothing visible happens; the click is simply quicker. It waits 140 ms first, so sweeping the mouse across the tabs fetches nothing, and it prepares at most six pages.
@@ -183,6 +185,14 @@ Rest the mouse on a cell and it reads out, for example, `lap 3 sector 5 (800–1
 A table of every drive of this car, track and layout in the sessions folder, oldest first, with the columns `session`, `best lap`, `vs best`, `laps` and `folder`. The quickest lap of the lot wears the `★`. The best lap is the one History shows for that drive, and a drive with no such lap is left out. The caption is `every drive of this car, track and layout in the sessions folder, oldest first`.
 
 Read it top to bottom and you are reading your own progress on this track, one drive per row.
+
+### Progress chart — best lap over time
+
+Under the Progress table the same rows are drawn as a chart: one dot per drive, the best lap on the vertical axis (faster is higher) and the date across, oldest first. Every colour comes from the colour mode in use, so the chart reads the same in white, grey and dark.
+
+A line joins only drives driven in the same conditions — the weather and the temperature band that the drive's best lap was driven in — so a wet lap never pulls the dry line, and a condition with one drive is a single dot. The legend under the chart names each set of conditions and counts the drives behind it; the dash of the line tells the temperature bands apart. The quickest lap of the table wears the `★`, as it does in the table. Rest the mouse on a dot for its date, lap time, lap number, conditions and folder.
+
+The checkbox `show this chart` above the chart hides the drawing; the table above it stays. Sim Coach remembers the choice in the browser, so it holds for every drive you open on this PC. A drive whose date cannot be read stays in the table and is named under the chart rather than placed at a made-up date; a page whose drives have no readable date at all is left without the chart.
 
 ### Grip circle
 

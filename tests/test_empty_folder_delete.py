@@ -82,7 +82,7 @@ def _hold_open(path: Path, seconds: float) -> subprocess.Popen:
         [sys.executable, "-c",
          "import sys,time; f=open(sys.argv[1],'rb'); print('open',flush=True); "
          "time.sleep(float(sys.argv[2]))", str(path), str(seconds)],
-        stdout=subprocess.PIPE, text=True)
+        stdout=subprocess.PIPE, text=True, encoding="utf-8")
     assert reader.stdout.readline().strip() == "open"
     return reader
 

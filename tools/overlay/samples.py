@@ -84,14 +84,6 @@ PROPERTY_KINDS: dict[str, str] = {
     "MapGhostFinished": "flag",
 }
 
-#: The strip's speed trace: one pixel row per column per line — `TraceLive1`…`TraceLive18` for the lap
-#: being driven and `TraceRef1`…`TraceRef18` for the reference lap. `core/overlay_feed.TRACE_COLUMNS`
-#: is the 18; `tests/test_overlay_trace.py` keeps this table, that constant and the dashboard's own
-#: eighteen columns in step.
-TRACE_COLUMNS = 18
-PROPERTY_KINDS.update({f"Trace{word}{index}": "number"
-                       for word in ("Live", "Ref") for index in range(1, TRACE_COLUMNS + 1)})
-
 #: The reference lap's speed at the car's metre (the strip's reference line), and the one map overlay's
 #: outline slots `MapDot1X`…`MapDot216Y`, which the plugin attaches in a loop of `MapDotSlots`.
 MAP_DOT_SLOTS = 216
@@ -148,45 +140,6 @@ KNOWN: dict[str, Any] = {
     "MapGhostY": 33.4,
     "MapGhostLap": 1,
     "MapGhostFinished": False,
-    #: the strip's trace: a window of 310 m in the strip's own pixels, this lap falling from a
-    #: straight into a braking zone and the reference a pixel or two behind it. The last columns
-    #: ahead of the car have no value for this lap, which is what Sim Coach sends there.
-    "TraceLive1": 5,
-    "TraceLive2": 6,
-    "TraceLive3": 6,
-    "TraceLive4": 7,
-    "TraceLive5": 13,
-    "TraceLive6": 24,
-    "TraceLive7": 28,
-    "TraceLive8": 29,
-    "TraceLive9": 29,
-    "TraceLive10": 26,
-    "TraceLive11": 23,
-    "TraceLive12": 20,
-    "TraceLive13": 18,
-    "TraceLive14": 15,
-    "TraceLive15": 11,
-    "TraceLive16": None,
-    "TraceLive17": None,
-    "TraceLive18": None,
-    "TraceRef1": 4,
-    "TraceRef2": 5,
-    "TraceRef3": 6,
-    "TraceRef4": 7,
-    "TraceRef5": 14,
-    "TraceRef6": 25,
-    "TraceRef7": 28,
-    "TraceRef8": 30,
-    "TraceRef9": 30,
-    "TraceRef10": 27,
-    "TraceRef11": 24,
-    "TraceRef12": 20,
-    "TraceRef13": 18,
-    "TraceRef14": 15,
-    "TraceRef15": 12,
-    "TraceRef16": 10,
-    "TraceRef17": 9,
-    "TraceRef18": 8,
 }
 
 #: The values when Sim Coach is answering and has nothing yet: every number and flag is absent (null),

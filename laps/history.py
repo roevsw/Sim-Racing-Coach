@@ -156,6 +156,9 @@ class _Drive:
     #: condition key -> the session ids of the copies that have a qualifying lap in it, so a page
     #: listing folders can find a drive's row without knowing how the drive was folded
     sources: dict[str, list[str]] = field(default_factory=dict)
+    #: whose drive it is (`core.driver.key`); every copy of one drive is the same driver's, so
+    #: the trend's "PB as it stood then" is kept within one driver and one car, track and layout
+    driver: str = ""
 
 
 def _fold(corpus: Any) -> list[_Drive]:
@@ -204,7 +207,8 @@ def _fold(corpus: Any) -> list[_Drive]:
         joined = [drive for drive in drives
                   if drive.identity == identity(answer) and _joins(drive, answer)]
         if not joined:
-            drives.append(_Drive(identity(answer), folder.name, [(folder, answer)]))
+            drives.append(_Drive(identity(answer), folder.name, [(folder, answer)],
+                                 driver=str(answer.get("driver") or "")))
             continue
         host = joined[0]
         for other in joined[1:]:
@@ -364,6 +368,7 @@ def _row(drive: _Drive, mine: PersonalBest, earlier: PersonalBest | None) -> dic
         "car": car,
         "track": track,
         "layout": layout,
+        "driver": drive.driver,
         "date_utc": mine.date_utc,
         "date": format_date(mine.date_utc),
         "conditions": dict(mine.conditions),
@@ -399,11 +404,13 @@ def pb_history(folders: Sequence[Path] | None = None) -> list[dict[str, Any]]:
     the trend: `[row["gap_s"] for row in rows]` is the history of the driver's gap to their own best.
     """
     rows: list[dict[str, Any]] = []
-    standing: dict[tuple[str, str, str, str], PersonalBest] = {}
+    standing: dict[tuple[str, ...], PersonalBest] = {}
     for drive in sorted(_drives(_corpus(folders)), key=lambda item: (item.order, item.identity)):
         for condition in sorted(drive.bests):
             mine = drive.bests[condition]
-            key = drive.identity + (condition,)
+            # the trend is the driver's own: another driver's quicker lap never becomes the PB
+            # this drive is measured against
+            key = drive.identity + (drive.driver, condition)
             earlier = standing.get(key)
             rows.append(_row(drive, mine, earlier))
             if earlier is None or mine.time_s < earlier.time_s:

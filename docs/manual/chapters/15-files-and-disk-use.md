@@ -31,6 +31,7 @@ letter that changes. Two conditions:
 | `replay.bat`, `check.bat`, `recover.bat`, `dump.bat` | The four helper tools; chapter 14. |
 | `sessions\` | Your drives, one folder each. This is the folder to back up. |
 | `exports\` | The zip files that Export makes, one per drive, named after the drive's folder. Made the first time you export. |
+| `backups\` | The files **Back up everything** writes (chapter 13). Made the first time. Copy them to another disk. |
 | `.cache\` | The store: answers the app has already worked out. Safe to delete; see below. |
 | `thinning.json` | The record of the automatic clean-up of old drives' invalid laps: one entry per run (chapter 13). Written at every start. |
 | `overlay-settings.json` | Which lap the in-game overlay measures its gap against (chapter 12). Written the first time you press Save under **Overlay: which lap the gap is measured against**; without it the overlay uses this drive's best valid lap. |
@@ -80,6 +81,7 @@ started in the same minute on the same track in the same car — the app adds `-
 | `channels.json` | Which channels this source actually provided, so a page knows what it can draw. |
 | `laps\lap_001.colz`, `laps\lap_002.colz`, … | The rows of each lap, one file per lap, written a block at a time while you drive. |
 | `session.inprogress` | Present only while a drive is being recorded. It is removed as the last act of a normal close. |
+| `driver.json` | Only in a drive you gave a driver's name: whose drive it is (chapter 06). |
 | `session.lock` | Says which Sim Coach process is writing this folder, so a second one keeps out. |
 | `session.discard` | Rare. A folder that recorded nothing and could not be deleted at its close; the next start deletes it. |
 
@@ -130,7 +132,7 @@ how much room is left (chapter 06).
 `.cache\` is the app's own folder of answers it has already worked out: per lap, per drive, per track
 and car. It is what makes a page open at once instead of you waiting while the app measures every lap
 it compares. Inside it are one folder per kind of answer — `facts\`, `ideal\`, `theory\`,
-`verdicts\`, `warm\`, `ideal-chunk\`, `series\` — and `second_screen\`, which holds the second
+`verdicts\`, `warm\`, `ideal-chunk\`, `series\`, `phone-report\` — and `second_screen\`, which holds the second
 screen's token and certificate.
 
 **The answers are safe to delete.** Every answer in the store can be worked out again, and a page that
@@ -170,6 +172,7 @@ restarts; deleting the folder is what removes them.
 | `sessions\` | With the app closed | Yes — this is your data | Yes, but every drive in it goes |
 | One drive's folder | Yes, in or out of `sessions\` | Yes | Yes — that drive goes, and it cannot be undone |
 | `exports\` | Yes | Yes — a zip is already a copy | Yes, the drive stays |
+| `backups\` | Yes | Yes — that is what they are for | Yes, when you have a copy elsewhere or a newer one |
 | `.cache\` | No need | No | Yes, it is rebuilt — but deleting `second_screen\` in it unpairs every tablet and removes the certificate |
 | `.venv\` | With the app folder | No | Yes, `start.bat` builds it again |
 | `overlay-settings.json` | With the app folder | Yes | Yes — the overlay goes back to this drive's best valid lap |
@@ -177,7 +180,7 @@ restarts; deleting the folder is what removes them.
 | `requirements.lock` | With the app folder | Yes | No — Sim Coach does not start without it |
 | Files inside a drive's folder | No | — | No |
 
-Two rules cover everything in that table: back up `sessions\`, and leave files inside a drive's folder
+Two rules cover everything in that table: back up `sessions\` (or everything at once, chapter 13), and leave files inside a drive's folder
 alone. Everything else either belongs to Sim Coach or can be built again.
 
 ## When Windows will not let go of a file

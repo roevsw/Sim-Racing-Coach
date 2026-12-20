@@ -1839,6 +1839,7 @@ def sweep_stamp_path(pool: str | Path | None = None) -> Path:
 
 def _sweep_digest(order: Sequence[Path], flags: Sequence[Any]) -> str:
     """What a complete sweep was a sweep **of**: the pool as it stood, and the rules it used."""
+    from core import driver as _driver
     from core import serve as _serve
     from core.session import _folder_key
     from analysis import theory as _theory
@@ -1853,9 +1854,15 @@ def _sweep_digest(order: Sequence[Path], flags: Sequence[Any]) -> str:
     rules = (_facts.FACTS_VERSION, _facts.RULES_VERSION, _facts.DRIVE_VERSION, _facts.DRIVE_RULES,
              _theory.RULES, _theory.IDEAL_VERSION, _theory.STORE_VERSION,
              _serve.IDEAL_CHUNK_VERSION, _serve.IDEAL_ANSWER_VERSION, _serve.IDEAL_RULES_GENERATION)
-    body = (rules, tuple(flags),
-            tuple((Path(folder).name, _folder_key(Path(folder)), _laps(Path(folder)))
-                  for folder in sorted(order, key=lambda path: Path(path).name)))
+    folders = sorted(order, key=lambda path: Path(path).name)
+    body: tuple[Any, ...] = (rules, tuple(flags),
+                             tuple((Path(folder).name, _folder_key(Path(folder)), _laps(Path(folder)))
+                                   for folder in folders))
+    # whose drives they are, and only when one has a name: a pool with none keeps the stamp it has
+    named = tuple((Path(folder).name, _driver.stamp(folder)) for folder in folders
+                  if _driver.stamp(folder) is not None)
+    if named:
+        body += (named,)
     return hashlib.sha1(repr(body).encode("utf-8", "replace")).hexdigest()
 
 

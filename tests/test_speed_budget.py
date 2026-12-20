@@ -178,7 +178,10 @@ BUDGET: dict[str, dict[str, Any]] = {
     "warm history": {
         "measured_cpu_s": 0.0078,
         "budget_cpu_s": 0.0188,
-        "work": {"stat_calls": 28},
+        #: v0.4.3: 28 → **31**, 30 → **33**, 139 → **142**, 16 → **19** — one `stat` a drive for the
+        #: optional `driver.json` sidecar (`core.driver.stamp`, asked once per folder per request
+        #: inside `one_walk`). Three drives, three stats; CPU did not move.
+        "work": {"stat_calls": 31},
         "fixture": "the 3-drive pool with every answer the sweep builds",
         "command": "GET /history, 30 times, least CPU",
         "fix": "core.session.list_session_folders — a render asks the pool once (one walk); a second "
@@ -187,7 +190,7 @@ BUDGET: dict[str, dict[str, Any]] = {
     "a 28-lap report": {
         "measured_cpu_s": 0.0078,
         "budget_cpu_s": 0.0188,
-        "work": {"stat_calls": 30},
+        "work": {"stat_calls": 33},
         "fixture": "the 28-lap Ringside drive, after the warm-up",
         "command": "GET /session/<28-lap drive>?tab=report, 20 times, least CPU",
         "fix": "core.serve.analysis_report / laps.facts.read_drive — a page reads the drive's record; "
@@ -203,7 +206,7 @@ BUDGET: dict[str, dict[str, Any]] = {
         #: yet answered in this process; on the rig that is one render after a start, and the alternative
         #: is 63.8 s every time. CPU moved 19.0 → 19.0 ms, so the budget rises with the count, not the
         #: time.
-        "work": {"stat_calls": 139},
+        "work": {"stat_calls": 142},
         "fixture": "a 4-lap Ringside drive, after the warm-up; the ideal is offered (`plan.open`)",
         "command": "GET /session/<drive>?tab=lines&withideal=1, 20 times, least CPU",
         "fix": "core.ideal_overlay / analysis.timeloss — the line's own builder. It costs 2.9-3.0 s "
@@ -221,7 +224,7 @@ BUDGET: dict[str, dict[str, Any]] = {
     "/api/sessions": {
         "measured_cpu_s": 0.0039,
         "budget_cpu_s": 0.0094,
-        "work": {"stat_calls": 16},
+        "work": {"stat_calls": 19},
         "fixture": "the 3-drive pool with every answer the sweep builds",
         "command": "GET /api/sessions, 30 times, least CPU",
         "fix": "core.serve.list_sessions — it renders inside `one_walk()` (4.20 s -> 0.06 s on the 90-"

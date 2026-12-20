@@ -36,7 +36,7 @@ You see that sentence on a fresh installation, and you see it when every drive o
 
 ## What every page of Sim Coach carries
 
-The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.4.2`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
+The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.4.5`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
 
 The body of History starts with the `Import session…` button, which the front page carries as well. What `Hide invalid` does on this page, and what `Import session…` does, are described below.
 
@@ -177,6 +177,16 @@ The first control in the body of the page, above the All-time bests table, is `I
 Clicking it opens the file picker of your browser, which shows zip files. While the app checks the file the page says ` importing <the file's name>…`, and when the check has passed it prints one sentence, for example `imported 2026-02-01_1000_ams2_test-ring_f-hit-g1 — 3 lap(s), 9 file(s), 12.6 MB; it is in History`, and then opens History. A file that fails the check is refused with a sentence that says why, and nothing is added.
 
 The whole list of what Import accepts and refuses is in chapter 13.
+
+### Whose drive it is
+
+The `driver` field beside the button is for a drive somebody else drove. Type their name before you import, and their laps stay out of your all-time bests, your ideal lap, your progress table and your career. Leave it empty for a drive of your own; a drive that was shared with a name on it keeps that name.
+
+Every drive's block has the same field with a **Save name** button, so you can name a drive later, or empty the field to make it your own again. When one drive was recorded twice, natively and through SimHub, the name goes on both recordings, and the page says so. The name is kept in a small file beside the drive, `driver.json`; the recording itself is not touched.
+
+## Career
+
+The `Career` link at the foot of the front page and of History opens a page about all your driving: the distance, time, laps and days, a calendar of the year with the driven days shaded, and your top tracks and cars with the best lap on each. It counts whole, valid, timed laps only, and a drive recorded twice counts once. Drives with another driver's name are left out, and the page says how many.
 
 ## When the page takes a while
 

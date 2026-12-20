@@ -110,7 +110,7 @@ What the console does, in order:
 4. It starts the app, which prints:
 
    ```
-   [Sim Coach] 0.4.2 · contract 1.9
+   [Sim Coach] 0.4.5 · contract 1.9
    [Sim Coach] source: AMS2 shared memory
    [Sim Coach] open http://127.0.0.1:8765/  (Ctrl+C to stop)
    ```
@@ -130,7 +130,7 @@ console prints the address it actually uses — read it there.
 
 AMS2 can be closed; the page still opens. With AMS2 closed you should see:
 
-- The heading **Sim Coach v0.4.2**.
+- The heading **Sim Coach v0.4.5**.
 - A grey dot and the word **checking…**, which within a second or two turns into a line that names AMS2
   and ends with an error code. Which code depends on the PC: **AMS2 · error: no-section** means AMS2's
   shared memory is not there at all; **AMS2 · paused · error: stale** means the memory is still there
@@ -269,11 +269,11 @@ first start. Your drives are not touched: they are in `sessions\`, not in `.venv
 
 Three places say it:
 
-- the version line in the console: `[Sim Coach] 0.4.2 · contract 1.9`;
-- the heading of every page: **Sim Coach v0.4.2**;
+- the version line in the console: `[Sim Coach] 0.4.5 · contract 1.9`;
+- the heading of every page: **Sim Coach v0.4.5**;
 - the foot of every page: **contract 1.9 · lap files v1**.
 
-This manual describes version 0.4.2. If the heading shows another number, you have another version of
+This manual describes version 0.4.5. If the heading shows another number, you have another version of
 the app, and some sentences here may not match what you see.
 
 ## Removing Sim Coach

@@ -140,7 +140,8 @@ their reason, and are shown greyed where the page is about pace: the Session tab
 
 ## Pauses are cut out of the lap time
 
-While the game is paused, the app writes no rows at all. A pause is
+While the game is paused, the app writes no rows at all. Going back to the pits from the menu counts as
+a pause too, for as long as you stay there; a pit stop you drive yourself is recorded. A pause is
 therefore a jump in the recorded clock with nothing in it, and the app has to decide which
 jumps were pauses and which were real driving it did not see. It does that from the rows on
 either side:

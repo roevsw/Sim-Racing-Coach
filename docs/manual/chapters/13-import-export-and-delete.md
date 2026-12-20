@@ -10,7 +10,7 @@ Every drive's block on History has a button marked `Export`. Click it.
 
 The page says `exporting…` beside the button while the app writes the file, and then one of two sentences:
 
-> exported 1253 kB to D:\sim-coach\exports\2026-02-01_1000_ams2_test-ring_f-hit-g1.zip
+> exported 1253 kB to `D:\sim-coach\exports\2026-02-01_1000_ams2_test-ring_f-hit-g1.zip`
 
 or, if it could not be done,
 
@@ -28,6 +28,7 @@ The zip holds one folder, named exactly like the drive's folder, and inside it t
 
 - `session.json`, the drive's own record of itself: car, track, layout, the list of laps;
 - `channels.json`, the record of which channels the drive carried;
+- `driver.json`, the driver's name, when the drive was given one. The name travels with the zip;
 - `raw.csv.gz`, the stream of frames, when the drive has one; not every drive does;
 - `laps\lap_001.csv`, `laps\lap_002.csv` and so on, one text file per lap, which a spreadsheet can open;
 - the app's own lap files beside them, `laps\lap_001.colz` and so on, which are what Sim Coach reads.
@@ -219,6 +220,28 @@ cleaned, the space freed, and any drive it left with the reason.
 A drive you deleted can only come back from a zip of it made before the delete. Export the drives you might want again, and keep the zips somewhere else — another disk, a cloud folder, a memory stick.
 
 To bring one back, press `Import session…` and pick the zip. Import refuses the name of a drive that is still on this PC, so to replace a drive with an older copy, delete it first, then import the zip. The copy you import is measured again from its own files, so its numbers are rebuilt rather than restored from anything stored on this PC.
+
+## Back up everything, and restore it on another PC
+
+The `Back up and restore` link at the foot of the front page and of History opens the page for it.
+
+**Back up everything** writes one file into the `backups` folder inside the Sim Coach folder, named after the moment, for example `sim-coach-backup-2026-12-19_071500.scbackup`. It holds every drive, the stored answers, the exports, your settings and the corner names you added. The file is read back and checked before the page says it is done. Plan for about the size of your drives on the disk. The file is on the same disk as Sim Coach, so copy it to another one: a backup on the disk that fails is lost with it.
+
+- While a drive is being recorded the backup is refused; end the session first.
+- A drive that was left unfinished is not in the backup, and the sentence names it. Start Sim Coach once, which repairs it, then back up again.
+- **Check** reads a backup again and says whether every file is whole.
+
+**Restore** puts everything back with each file's exact time, so nothing has to be worked out again. It needs an empty `sessions` folder: on a PC that already has drives it refuses and changes nothing. On a new PC, install Sim Coach, copy the file across and paste its full path under **Restore from another file**. Corner names that came with that Sim Coach stay as they are. Pair your phone or tablet again afterwards, because its token is never in a backup.
+
+Do not unpack the file with a zip program. The drives would be there, but their exact times would not, and Sim Coach would work out every answer again.
+
+The same three actions exist as commands, run in the Sim Coach folder:
+
+```
+.venv\Scripts\python.exe -m core.backup backup
+.venv\Scripts\python.exe -m core.backup verify <file>
+.venv\Scripts\python.exe -m core.backup restore <file>
+```
 
 ## If an import or a delete fails
 

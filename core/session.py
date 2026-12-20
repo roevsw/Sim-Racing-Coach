@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from core.contract import FORMAT_VERSION, SessionMeta, session_folder_name
+from core import driver
 from core import verdicts as verdict_cache
 
 SESSION_JSON = "session.json"
@@ -779,6 +780,12 @@ def _summary_on_disk(folder: Path) -> dict[str, Any]:
         # rather than a copy — the evidence two windows of one drive are recognised by
         "lap_clock": lap_clock(folder, laps_payload),
         **answer,
+        #: whose drive this is (`core.driver`): "" for the owner's own drive, the name a drive was
+        #: given, or a key of its own when its `driver.json` cannot be read. Read from the sidecar
+        #: beside the drive on every ask, after the stored answer, so a name changed on disk is
+        #: never answered from an older copy. It is not part of `_folder_key`: naming a drive must
+        #: not make the app read the drive again.
+        "driver": driver.key(folder),
     })
 
 
@@ -1068,6 +1075,7 @@ def _summary_from_claims(folder: Path) -> dict[str, Any]:
                          "conditions": lap.get("conditions") or {}}
                         for lap in laps_payload],
         "lap_source": "session.json",
+        "driver": driver.key(folder),
     }
 
 

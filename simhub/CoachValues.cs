@@ -71,15 +71,6 @@ namespace SimCoach
         public bool? BrakeZone;
         public int? GearHint;
 
-        // The strip's speed trace: one pixel row per column, the lap being driven in `TraceLive` and the
-        // reference lap in `TraceRef`, or null in a column that has no value there — a column ahead of
-        // the car has no speed of this lap's yet, and neither line has one past the end of a lap. Each
-        // number is the row of that column's mark inside the strip's trace box; nothing here decides
-        // where a mark goes, it only carries the pixel Sim Coach worked out.
-        public const int TraceColumns = 18;
-        public double?[] TraceLive = new double?[TraceColumns];
-        public double?[] TraceRef = new double?[TraceColumns];
-
         // What comes after it.
         public string NextCornerName;
         public double? NextCornerInM;
@@ -222,10 +213,6 @@ namespace SimCoach
             values.NextCornerName = next.Text("name");
             values.NextCornerInM = next.Number("to_entry_m");
 
-            var trace = new Source(OverlayJson.Table(top, "trace"), "trace.", missing);
-            values.TraceLive = trace.Numbers("live_", TraceColumns);
-            values.TraceRef = trace.Numbers("ref_", TraceColumns);
-
             values.SessionLaps = session.Whole("laps");
             values.SessionTimed = session.Whole("timed");
 
@@ -270,27 +257,6 @@ namespace SimCoach
             public string Text(string name)
             {
                 return OverlayJson.Text(Pick(name));
-            }
-
-            /// <summary>
-            /// A numbered run of values: <c>live_1</c> to <c>live_18</c>, as one table.
-            /// </summary>
-            /// <remarks>
-            /// Eighteen of anything is a table and not eighteen names, so the strip's trace is read in
-            /// one call and carried as an array. Every column still goes through <see cref="Pick"/>,
-            /// which is what reports a column Sim Coach did not send: the page then says
-            /// <c>trace.live_7</c> rather than only that the trace is incomplete. A reply with no
-            /// <c>trace</c> object at all reports the block once, as every other block does.
-            /// </remarks>
-            public double?[] Numbers(string prefix, int count)
-            {
-                var values = new double?[count];
-                for (int index = 0; index < count; index++)
-                {
-                    values[index] = Number(prefix
-                        + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
-                }
-                return values;
             }
 
             private object Pick(string name)

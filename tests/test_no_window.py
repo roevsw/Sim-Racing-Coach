@@ -106,6 +106,14 @@ TEST_PYTHON_SPAWNS: dict[str, str] = {
                                    "stand-in and the hogs are plain `Popen` with no flags, and a separate change owns "
                                    "the rest of the file's spawns",
     "tests/test_memory.py": "plain `run`, no flags: a child measures its own memory",
+    # v0.4.3: the overlay plugin's installer test runs `cmd /c install-overlays.bat` on Windows only —
+    # cmd is a console program like any other batch host, it inherits the console pytest already owns
+    # and it is never started with a window flag.
+    "tests/test_overlay_plugin.py": "plain `run` of cmd.exe, Windows only, no flags: the copy loop of "
+                                    "install-overlays.bat is the subject, and cmd inherits pytest's console",
+    # the overlay checker in a child whose stdout is cp1252: a console-encoding probe, not a window
+    "tests/test_windows_tools.py": "plain `run`, no flags: a child runs tools/overlay/ncalc.py --check "
+                                   "with PYTHONIOENCODING=cp1252 to prove the arrow prints on a cp1252 console",
     "tests/test_memprobe.py": "plain `run`, no flags: the same, through `tests/memprobe.py`",
     "tests/test_names.py": "plain `run`, no flags: one child per name question",
     # v0.3.34: the certificate tests run `openssl` — the app's own `make_certificate` command, made the
@@ -157,6 +165,10 @@ TEST_PYTHON_SPAWNS: dict[str, str] = {
                                 "that prove the orphan census finds, attributes and kills",
     "tests/test_parallel_claims.py": "through `children.spawn` (plain `Popen` on Windows): the two "
                                      "real `core.warm_worker` sweeps that must not steal a claim",
+    # v0.4.4: the tips test runs one child to prove that importing `analysis.tips` loads no server
+    # module; a plain `run` with no flags, so the child inherits pytest's console like the rest.
+    "tests/test_tips.py": "plain `run`, no flags: a child imports `analysis.tips` and prints "
+                             "whether `core.serve` is in `sys.modules`",
 }
 
 

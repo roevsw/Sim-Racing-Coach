@@ -6,6 +6,12 @@ lap you are on, the delta to your ideal lap, the sector you are in, your last la
 of this drive. It cannot change anything, and it needs no second program — it is opened by the same
 Sim Coach window that records the drive.
 
+## A finished drive on the phone
+
+The same address serves two more pages, for after the drive. **The drive report** (`/report`; click **Drive report on your phone** at the bottom of any page of the app and scan the code that opens) shows the newest finished drive: every lap with the best one marked, the ideal lap, the corners that cost most, and the speed, throttle and brake of the best lap. `other drives` at its foot opens an earlier one. **The tips** (`/tips`) are the Report tab's tips (chapter 08). Both work with the game closed.
+
+The first time you open a drive's report it says `the report is being prepared on this PC` and opens by itself a few seconds later. It is worked out beside the window that records, so you may look at a report while you drive.
+
 ## What it is for
 
 A tablet on your rig, or a small monitor you can see out of the corner of your eye, answers the three
@@ -61,7 +67,7 @@ firewall cannot be opened, or when you want nothing else listening on this PC.
 ## The pairing page and the QR code
 
 Every page of the app ends with a footer that reads `contract 1.9 · lap files v1` and, right after
-it, two things: a button **Second screen**, and an openable line that names the second screen with
+it, three things: a button **Second screen**, a link **Drive report on your phone**, and an openable line that names the second screen with
 this PC's address and port, `192.168.1.50:8787`. Open
 that line and the QR code appears under it; point the tablet's or phone's camera at it. This is why
 you never type an address.
@@ -77,9 +83,10 @@ own words:
 
 > **Second screen — read-only**
 > look again — this page re-reads this PC's address on every load, and every ten seconds while it is open, so a cable or Wi-Fi change shows up here without a restart.
-> Point the tablet's or phone's camera at the code, or open the address below. Both carry this run's token, and both open the small live page.
+> Point the tablet's or phone's camera at the code, or open the address below. Both carry this run's token, and both open the small live page; the finished drive is at the drive report.
 
-Below that are the address, the QR code, a button **Open a kiosk window** and, when the page is
+Below that are the address, the QR code, the section **The drive report on your phone** with a code of its own,
+a button **Open a kiosk window** and, when the page is
 opened on this PC, a section **Paired devices**. The page also explains how to make the connection
 secure — see "https and the certificate", below.
 
@@ -252,6 +259,40 @@ screen** box tells you which hold the device really has.
 
 *The pairing page with a certificate in place.*
 
+## On the home screen (Android and iPhone)
+
+The live page can be put on a phone's or tablet's home screen and opened like an app: one icon, the
+page in a window of its own without the browser's address bar. Nothing is downloaded and no store
+is involved — the phone loads the same page from this PC.
+
+* **Android:** open the https address above in Chrome. With the certificate in place Chrome offers
+  **Install app**; the ⋮ menu has **Add to Home screen** either way.
+* **iPhone and iPad:** open the address in Safari, tap **Share → Add to Home Screen**.
+
+The name and the icon come from a web app manifest (`/manifest.webmanifest`) and the three icons
+(`/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png`) that the second screen serves beside the
+live page, all behind the token like every other address. The icon is the app's own wheel mark. The
+manifest's theme colour follows the app's three colour modes through `&theme=white`, `&theme=grey`
+or `&theme=dark` on the address (dark, the live page's own palette, is what an address without one
+gets).
+
+**What https adds: the offline shell.** On an https listener the page also registers a service
+worker (`/sw.js`). The page shell, the manifest, the icons and the wake clip are kept in the
+browser's own storage on the device, so the page still opens when the PC is off or on another
+network. The lap numbers are never kept — they come from the PC on every poll, and a cached number
+would be a stale number shown as live. When the PC cannot be reached the page shows its empty
+values (`—`), and the last numbers stay on screen if the page was already open; an address that was
+never opened on the device answers with a plain sentence saying the PC is not reachable. On plain
+http the shortcut still works from the manifest and the icon, and the offline copy waits for the
+certificate.
+
+**A new token.** **Forget all devices** replaces the token. The next load of the live page
+registers the worker for the new token, and the worker deletes the old token's cached entries; the
+old address answers 401, as it did before. An installed icon still carries the old address: open
+the new address from the pairing page and add it to the home screen again (on Android Chrome a
+visit to the new address can also update the installed app, because its manifest `id` stays
+`/live`).
+
 ## A kiosk window on a second monitor
 
 The simplest second screen is the monitor you already own. The footer's **Second screen** button
@@ -280,14 +321,17 @@ The pairing page states the boundary itself, and the app keeps to it:
 
 * it shows the numbers the live page draws — the lap, last, best, the delta to your ideal, the
   sector, speed, and whether the recorder is writing;
+* for finished drives it shows the drive report, the tips, and the names of the newest drives;
 * there is no address there that deletes a lap, imports a zip or ends a session;
+* the home-screen files — the manifest, the three icons and the service worker `/sw.js` — are reads
+  like the rest, behind the same token, and the worker never keeps the lap numbers;
 * every address needs the token, and every peer outside your private network is refused.
 
 A device that tries anything else is answered with a sentence, not silence:
 
 | what the device did | what it is told |
 |---|---|
-| asked for an address that does not exist | `the second screen has no /nope. It serves the pairing page, /live, /api/live/state, /api/second-screen and /wake.mp4, and nothing else.` |
+| asked for an address that does not exist | `the second screen has no /nope. It serves the pairing page, /live, /report, /tips, /api/tips, /api/live/state, /api/second-screen, /wake.mp4, the home-screen manifest, its icons and /sw.js, and nothing else.` |
 | sent anything but a read | `the second screen is read-only: POST is not a method it answers. Nothing here deletes, imports or ends a session.` |
 | came from outside the private network | `the second screen answers private-network addresses only (this machine, 10/8, 172.16/12, 192.168/16, link-local), and 203.0.113.191 is not one of them` |
 | used an old token, or none | `this address needs the token the app printed and showed as a QR code (the address ends in ?t=…). Open the app's own page, and open "second screen" in its footer: the code is there.` |

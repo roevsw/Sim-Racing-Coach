@@ -17,6 +17,8 @@ older versions are not maintained.
   folder, and the app sends nothing to the internet while it runs. The one thing the app writes
   outside its folder by itself: the first automatic clean-up of old drives that removes anything
   keeps a copy of what it removes in `sim-coach-backups`, beside the app folder, on the same PC.
+  A backup you make on the **Back up and restore** page is written into `backups` in the app folder and
+  goes nowhere by itself.
   Only these go further, and each is something you start yourself:
   - **installing:** `start.bat` downloads the packages listed in `requirements.lock` from PyPI when
     they are not installed yet;
@@ -29,10 +31,14 @@ older versions are not maintained.
   session) only from its own page — another website open in your browser cannot trigger one.
 - **The second screen is read-only and paired.** It listens on your home network so a tablet can
   reach it, refuses any address outside private networks, needs the pairing token shown as a QR code
-  on the app's page. It uses https once a certificate has been made for it; until then it is plain
+  on the app's page. It shows the live numbers and, for finished drives, the report and the tips; none of
+  its addresses can change a drive. It uses https once a certificate has been made for it; until then it is plain
   http on your home network.
 - **Imported zips are checked before anything is written:** no paths outside the drive's folder, no
-  links, and no more than 4 GB unpacked or 20,000 files.
+  links, and no more than 4 GB unpacked or 20,000 files. A driver's name in a zip is treated as text.
+- **A restore checks the whole backup first:** every file's size and checksum, and that no path leaves the
+  app's folders. It refuses to write over drives that are already there. The phone's pairing token and the
+  certificate are never in a backup.
 - **Installs use exact versions with checksums.** `start.bat` installs `requirements.lock` with
   pip's `--require-hashes`, so a package file that is not the one the app was tested with is refused.
 - **The SimHub plugin** only sends telemetry to `127.0.0.1` on your own PC.

@@ -423,7 +423,7 @@ one by hand. The two windows are not being inconsistent; they are reading differ
 | what it reads | AMS2's shared memory (`ingest/ams2/native.py`) | one UDP socket (CONTRACT §11) |
 | what "connected" means | the game's section is open, i.e. **the game is running** | **the bridge is alive** — SimHub, not the game |
 | when the game exits | `OpenFileMappingW` starts failing; `connected` false; `_reap_idle` closes after five idle polls | nothing. The socket is silent or, worse, still busy |
-| what a pause looks like | `game_state` ≠ 2, a frame every write, dropped one by one | `paused`/`in_menu` true, and a **pause menu stops the plugin's datagrams entirely** |
+| what a pause looks like | `game_state` ≠ 2, a frame every write, dropped one by one | `paused`/`in_menu` true, and a **pause menu stops the plugin's datagrams entirely**; since 0.4.5 `in_menu` is also true in the pit menu (`mGameState` 4), where SimHub's own two flags are both false |
 
 The bridge's `DataUpdate` returns before sending anything when `data.GameRunning` is false
 (`simhub/SimCoachBridge.cs`, first line of the method — the hello included), so a dead game *should*

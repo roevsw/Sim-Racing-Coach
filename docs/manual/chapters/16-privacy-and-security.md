@@ -78,6 +78,7 @@ own:
 | private networks only | a request from an address outside the private ranges (10/8, 172.16/12, 192.168/16, link-local) — the internet, a router forwarding the port — is refused with a 403 that names the address and the rule |
 | two controls, on this PC | only two things are not a read, and both answer this PC only: **forget all devices** replaces the token, and a click on the pairing page's address or kiosk button opens the live page in a window of its own on this PC. A tablet that sends either is refused |
 | https once a certificate is made | with a certificate the second screen is served over https; until then it is plain http on your home network. https is the one to aim for — chapter 11 says how |
+| cached shell on the device | on an https address the phone or tablet keeps the live page's shell, manifest, icons and wake clip in its own browser storage (a service worker, `/sw.js`), so the page opens without the PC. The lap numbers are never cached: every number comes from the PC on each poll. **Forget all devices** replaces the token, and the next load clears the old token's entries |
 
 The token is a secret in a small way, and it is treated like one. It is kept in
 `.cache\second_screen\token`, written whole or not at all so a power cut cannot leave half of it
@@ -86,7 +87,8 @@ protected the way every other file in the app's folder is, by your own Windows a
 
 Two honest limits. The token travels in the address, because a QR code has to carry it, so anyone who
 can read the address on your home network has the token. And the pairing page says plainly what the
-second screen exposes — the numbers the live page draws, and nothing else.
+second screen exposes: the numbers the live page draws and, for finished drives, the report, the tips and
+the names of the newest drives.
 
 ## What an import is checked for
 

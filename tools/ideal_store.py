@@ -45,7 +45,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis import theory  # noqa: E402
-from core import ideal_overlay, serve  # noqa: E402
+from core import driver, ideal_overlay, serve  # noqa: E402
 from core import session as session_mod  # noqa: E402
 from laps import facts as lap_facts  # noqa: E402
 
@@ -81,7 +81,7 @@ def _record_state(folder: Path, digest: str | None) -> tuple[str, dict | None, s
     stamp, record = loose
     if stamp != serve.ideal_answer_stamp(folder):
         return "stale", record, "the identity moved (this drive's recording, a lap or a rule file)"
-    if not serve._contributors_stand(record.get("contributors") or []):
+    if not serve._contributors_stand(record.get("contributors") or [], driver.key(folder)):
         return "stale", record, "a lap the ideal was drawn from is not the file the record names"
     return "stale", record, "the record is not this build's (its `lean` flag or its shape)"
 

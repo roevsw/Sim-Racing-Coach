@@ -17,6 +17,14 @@ is removed with the same function the page's own "delete single laps" uses (`cor
 so a lap the clean-up takes is one the driver could have deleted by hand, and the drive stays readable.
 A drive's age is the date and time its folder is named after; a folder whose name carries no date is
 left alone and counted.
+
+**Whose drive it is**: a drive imported from somebody else is a drive to the clean-up like any
+other — its own invalid laps go by the same rule and the first run backs them up the same way. What the
+driver's name keeps out is the *other driver*: History's answer for a drive folds its native twin's
+validity (`laps.pb.record_answers`), and two windows are one drive only when the same driver drove
+them, so another person's recording of the same car and track can neither make this drive's laps look
+invalid nor have this drive's laps judged against it. Nothing here writes or removes a `driver.json`
+(`core.driver` keeps the name beside the drive), and the clean-up never reads a drive again for a name.
 """
 
 from __future__ import annotations

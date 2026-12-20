@@ -1,5 +1,144 @@
 # Changelog
 
+## 0.4.5 — the phone report beside a big history, one name for a whole drive, and a fuller backup
+
+*Version note: 0.4.5 follows 0.4.4 and corrects what its first check on the rig found. No stored record is
+rebuilt and no version constant moves: all 161 drives of the rig give the answer they gave on 0.4.2.*
+
+**The phone report is worked out in seconds, and outside the window that records.** It summed the ideal
+lap without the one look at the disk the other pages take: on the rig's 161 drives it was not finished
+after 70 s. It takes that look now (`core.session.one_walk`), and the app's own listener has the report
+built in a process of its own (`core/phone_report_worker.py`), as the ideal line already is while a game
+runs. Measured with every drive in the pool: 2.85 s for the newest drive and 4.41 s for the largest, and
+a 16 ms loop beside it was never late by more than 1 ms; built in the window, the same loop had been
+held up for 348 ms.
+
+**It follows the history, and it tries again.** A kept phone report knew only its own drive's files, so it
+went on showing 7:22.497 as the ideal lap after newer drives had made it 7:13.657. It is worked out again
+when any finished drive is added, changed, deleted or named. A report that failed once stayed failed until
+Sim Coach was restarted; the page now tries again by itself. Its lap rows no longer run into each other at
+375 px.
+
+**A driver's name is the whole drive's.** A PC with SimHub records one drive in two folders. **Save name**
+wrote the name on the one you clicked, and the other went on counting as your own best lap. It names every
+recording of the drive now, or none when one cannot be written. A friend's drive from the same online
+session as yours is told apart by its laps, so the name never lands on your own drive. A name counts at
+once in both windows, an ideal line drawn from a drive that turned out to be somebody else's is not shown
+any more, and naming a drive reads none again. A name file that cannot be read is said on the page and can
+be put right with **Save name**. The career page counts your own drives only, and says how many it left
+out; its list of drives recorded through two windows is folded.
+
+**The backup holds the corner names you added**, from `analysis/data`. A restore never replaces a table this
+install already has. A drive that was left unfinished no longer stops the whole backup: it is left out, and
+the sentence names it. While a drive is being recorded no backup is made, and one that has begun stops. A
+restore that cannot finish takes away what it had put in place, and a damaged backup is always answered
+with a sentence.
+
+**The tips on the phone are the newest finished drive's**, also while the next one is being recorded.
+
+**The phone report has a link you can see.** It was one word inside the closed second-screen line of the
+footer. **Drive report on your phone** stands at the bottom of every page now, and opens a code of its own
+to scan. The driver box beside **Import session** is wide enough for its hint.
+
+**A car left in the pits is no longer recorded by the SimHub window.** Going back to the pits puts AMS2 in
+a state of its own, "in the menu, clock running", which SimHub reports as neither paused nor in a menu. The
+bridge passed that on, so a car parked for 13 hours became one lap of 2,264,288 rows and 708 MB. The bridge
+now reads the game's own state as well, with the rule the native window already had: anything but "playing"
+is not driving. A pit stop made at the wheel is still recorded. This is in `SimCoachBridge.dll`, so it needs
+the new plugin in SimHub. Drives recorded before are not changed.
+
+## 0.4.4 — the phone app on the home screen, tips in plain words, the career page, backup and restore
+
+*Version note: 0.4.4 follows 0.4.3 and adds the phone web app, the tips, the career page and backup
+and restore. No stored record is rebuilt and no version constant moves; every existing drive answers
+as it did.*
+
+**The phone pages as an installable app (Android and iPhone).** The second-screen listener serves a
+web app manifest (`/manifest.webmanifest`), three home-screen icons drawn from the app's own wheel
+mark (`/icon-192.png`, `/icon-512.png`, `/apple-touch-icon.png`) and a service worker (`/sw.js`).
+Open the https address on the phone and choose **Install app** (Android Chrome) or **Share → Add to
+Home Screen** (iPhone/iPad Safari): the page opens standalone from the home screen. With the https
+certificate the page shell, manifest, icons and wake clip are kept on the device, so the page opens
+when the PC is unreachable; the lap numbers are never cached and always come from the PC. On plain
+http the shortcut still works and the offline copy waits for the certificate. Every new route is a
+read behind the token and the private-network rule; the pairing page and manual chapter 11 say how,
+and chapter 16 adds the cached shell to the second screen's rules.
+
+**Tips in plain words.** The Report tab opens with the drive's top three tips — the main mistake at
+a corner in one sentence, what it cost and the laps it rests on — and clicking a corner name in
+"every corner on this lap" shows one sentence for that corner. The same tips are on the phone at
+`/tips` (read-only, same token) and at `GET /api/sessions/<id>/tips` (`?corner=` optional). Every
+tip comes from the findings already stored in the drive's report: medium or high confidence and more
+than 0.02 s lost; a drive with nothing that clears the bar gets no tips at all, and the page says
+so. The text is a fixed phrase book (`analysis/tips.py`), the order is total and deterministic, and
+no stored record changes.
+
+**The career page.** `/career` totals distance, time, laps, days driven, tracks and cars from the
+stored answers of every drive, shows a calendar year with each driven day shaded by its share of the
+year's busiest day, the top tracks and cars, and links the best lap of each track to its report. Only
+whole, valid, timed laps count (out-laps, in-laps, `link` roads and invalid laps are left out), a
+lap is measured with the drive's own `lap_length_m`, and one drive recorded through two windows
+(native and SimHub) counts once. A drive whose folder cannot say its car, track and layout is named
+on the page rather than counted blind; a drive with no recorded length counts its laps and time and
+is named under unknown length. The Run and History pages link to it.
+
+**Backup and restore.** `/backup` (and `python -m core.backup backup|verify|restore`) copies the
+driver's folder — every drive, the stored answers under `.cache/`, the exports and the overlay
+settings — into one archive whose manifest carries each file's exact size, modification time in
+nanoseconds and SHA-256, and each folder's time. Restoring writes those exact times back and checks
+every drive's stored record against its files, so a restored PC reads the drives again instead of
+rebuilding them. The archive leaves out the running process's lock and claim, temporary writes, the
+warm sweep's claim and the phone pairing token and certificate (pair the phone again after a
+restore), and names them in the manifest; a drive still marked `session.inprogress` is refused
+rather than half-copied. Restore refuses to overwrite drives already there unless the command is
+given `--replace`, and answers 409 while a background sweep is reading the folder. `backups/` is ignored by
+git.
+
+## 0.4.3 — a driver's name, the drive report on the phone, the track sheet, the progress chart
+
+*Version note: 0.4.3 follows 0.4.2. No stored record is rebuilt and no
+version constant moves; every existing drive answers as it did.*
+
+**A driver's name on every drive.** A drive somebody shared is no longer part of the owner's pool: the
+name lives in a `driver.json` beside the drive (never inside `session.json`, so no stored record is
+invalidated), Import asks whose drive it is and keeps a name the archive already carries, and History
+has a small *Save name* control to name or correct one afterwards. The all-time best, the ideal lap,
+the progress table, the "new best" badge and the clean-up follow the drive's own driver, and a
+SimHub window is only paired with a native recording of the same driver. A sidecar that cannot be read
+is never silently treated as the owner's. A drive with no name belongs to the owner.
+
+**The finished drive on the phone.** The second-screen listener serves a read-only `GET /report` (same
+token, private addresses, no write route reachable): every lap with the best lap ★, the ideal lap
+labelled estimated, the five costliest corners of a chosen lap against the best, and the best lap's
+speed, throttle and brake as one inline SVG. `?s=` picks a drive, `?lap=` a lap. It is built off the
+request path on one background thread and cached under the state root (cold 1.58 s on the 25 km
+Nordschleife drive, warm 4 ms, cached request 0.50 ms median); it works with the game closed and has
+the app's three colour modes. The pairing page and the app footer link to it.
+
+**A printable track sheet.** `GET /session/<id>/sheet?lap=<n>` (a *Track sheet* link in the session
+tabs) prints one A4 page per chosen lap: an inline SVG map (the lap's own x/z line, SimHub's map file
+with z turned into the game's frame, or the OpenStreetMap relation anchored by the corner-name table,
+with its attribution), every corner's name, brake point, gear and lowest speed — the Report's own
+measurements — and the full-throttle stretches with a distance bar. Black on white under `@page`,
+the three colour modes on screen. The Nürburgring 24 h layout (57 detected corners) prints on two
+pages, 19 + 38 rows; `link` and in-laps are refused by the lap-type rule.
+
+**A progress chart.** The Session tab's Progress table has a chart under it: one dot per drive, best
+lap over time, **one line per set of conditions** (weather by colour, temperature band by dash, a
+legend with counts), the quickest lap ringed and labelled ★. Every colour is one of the page's theme
+variables; a checkbox hides the drawing and remembers the choice and never hides the table. A drive
+with no readable date is named under the chart rather than placed at a guessed date.
+
+**Overlay tools and tests.** The pit limiter's word now flashes while the limiter is on
+(`BlinkEnabled` from SimHub's `PitLimiterOn`; `LIMITER OFF` holds still). The 18-column `trace` block
+no longer drawn by any dashboard is removed from the overlay feed, the plugin's published names and
+the tests, and the overlay payload is re-measured at 2 613 B widest. The overlay renderer resolves
+SimHub's own Consolas and Segoe UI when the machine has them (`SIMCOACH_FONTS`, `%WINDIR%\Fonts`, …),
+falls back to DejaVu and says which face it used. `python -m tools.overlay.make` writes the strip
+through `tools/overlay/strip.py`, the overlay test decks match the designs that ship now (one
+following map, rev-limit LED steps, the 640×64 strip with `ReferenceSpeedKmh`), and the list pictures
+are regenerated.
+
 ## 0.4.2 — the map's LEDs, the strip's trace, and what the rig's check found
 
 *Version note: 0.4.2 follows 0.4.1 and carries the three fixes the rig made to it. The recording is

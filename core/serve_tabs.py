@@ -196,6 +196,12 @@ def tabs_bar(active: str, session_id: str, lap: int | None,
         rest = "" if key == active else " data-prefetch=\"tab\""
         items.append(f"<a class='{css}' href='/session/{_esc(session_id)}{tail}{sep}tab={key}'{rest}>"
                      f"{label}</a>")
+    # the printable A4 track sheet of the lap in view (`core/track_sheet.py`), one click from
+    # the page the driver is reading. Its own class, so the four tab links stay the four tabs.
+    lap_query = f"?lap={int(lap)}" if lap is not None else ""
+    items.append(f"<a class='sheetlink' style='margin-left:auto;padding:.35rem .5rem' "
+                 f"href='/session/{_esc(session_id)}/sheet{lap_query}' "
+                 f"title='printable A4 track sheet of this lap'>Track sheet</a>")
     return "<nav class='tabs'>" + "".join(items) + "</nav>"
 
 
@@ -4056,6 +4062,7 @@ def session_body(report: dict, folder: str, selected: list[int],
     parts.append("".join(rows) + "</table>")
     parts.append(_sector_grid(folder, invalid if hide_invalid else set()))
     parts.append(_progress(folder))
+    parts.append(_progress_chart(folder))
     parts.append(_grip_circle(folder))
     parts.append(_shift_table(folder))
     parts.append(_tyre_table(folder))
@@ -4133,7 +4140,13 @@ def _lap_strip(report: dict, hide_invalid: bool = False) -> str:
 
 
 def _pool_stamp(sessions: Path) -> tuple:
-    """Every drive of a sessions folder by its `session.json`'s size and time."""
+    """Every drive of a sessions folder by its `session.json`'s size and time — and its driver name.
+
+    The driver sidecar (`core.driver.DRIVER_JSON`) is part of the stamp: naming or renaming a
+    drive changes whose progress table it belongs to, and the table must not answer from the pool
+    as it was under the old name.
+    """
+    from core.driver import DRIVER_JSON
     from core.session import SESSION_JSON
 
     out = []
@@ -4142,7 +4155,12 @@ def _pool_stamp(sessions: Path) -> tuple:
             stat = (path / SESSION_JSON).stat()
         except OSError:                    # not a drive
             continue
-        out.append((path.name, stat.st_size, stat.st_mtime_ns))
+        try:
+            whose = (path / DRIVER_JSON).stat()
+            driver_stamp: tuple[str, int, int] | None = (path.name, whose.st_size, whose.st_mtime_ns)
+        except OSError:
+            driver_stamp = None
+        out.append((path.name, stat.st_size, stat.st_mtime_ns, driver_stamp))
     return tuple(out)
 
 
@@ -4350,6 +4368,22 @@ def _progress(folder: str) -> str:
             "first</p><table id='progress'>"
             "<tr><th>session</th><th>best lap</th><th>vs best</th><th>laps</th>"
             "<th>folder</th></tr>" + "".join(rows) + "</table>")
+
+
+def _progress_chart(folder: str) -> str:
+    """Graph 11 drawn as a chart: the progress table's own rows, best lap over time.
+
+    The table above is untouched; this panel reads the same `progress` series out of the cache
+    (`_series_cached`) and `core.progress_chart` draws it: one dot per row, a line per set of
+    conditions, in the page's colour variables. A folder whose progress series is unavailable — or
+    whose drives carry no readable date — renders no chart panel (§13 D3).
+    """
+    data = _series_cached(folder, "progress")
+    if not data or not data.get("available"):
+        return ""
+    from core import progress_chart
+
+    return progress_chart.panel(data)
 
 
 def _session_motion_script() -> str:

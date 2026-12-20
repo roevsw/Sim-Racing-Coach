@@ -59,6 +59,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from analysis import timeloss
+from core import driver as core_driver
 from core import memory
 from core.session import lap_length_m, one_walk, read_json, stored_only, summary
 from laps import classify
@@ -1283,6 +1284,17 @@ def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = Non
     minute apart — and the table counted it as two drives (rig G2b(7): "14:37 SimHub and 14:38
     native").  A pair like that is folded by `_one_row_per_drive`, which says in `notes` which two
     folders became one row; the recording's own `source` is on every mark either way.
+
+    Each row also states the conditions of its best lap (`laps.pb.condition_key`: weather and
+    temperature band, Appendix C) and that lap's number and count, so the chart beside the table
+    (`core.progress_chart`) draws each set of conditions apart without measuring anything again.
+    The table's own numbers — the best lap History states and the laps driven — are unchanged.
+
+    **One driver's table**: only drives of `folder`'s own driver are rows — a friend's drive of
+    the same car and track is not a point on the owner's progress, and the owner's drives are not
+    points on the friend's. The driver key is `core.driver.key`, the one `laps.pb` keeps the
+    all-time best within.
+
     """
     folder = Path(folder)
     # LOCAL FIX L36 (rig 2026-12-10): only this drive's track and car are needed here, and both
@@ -1299,6 +1311,7 @@ def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = Non
     track = track or own.get("track")
     car = car or own.get("car")
     layout = layout or own.get("layout")
+    wanted_driver = core_driver.key(folder)
     base = Path(sessions_dir) if sessions_dir is not None else folder.parent
     points: list[dict[str, Any]] = []
     skipped: list[str] = []
@@ -1313,11 +1326,13 @@ def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = Non
             meta = read_json(meta_path) or {}
         except (OSError, ValueError):
             continue
-        if (meta.get("track"), meta.get("car"), meta.get("layout")) == (track, car, layout):
+        if ((meta.get("track"), meta.get("car"), meta.get("layout")) == (track, car, layout)
+                and core_driver.key(path) == wanted_driver):
             drives.append((path, meta))
     with stored_only("the progress table"), one_walk():
         answers = [summary(path) for path, _meta in drives]
     updating = sum(1 for answer in answers if answer.get("updating"))
+    from laps.pb import condition_key as conditions_key
     for (path, meta), answer in zip(drives, answers):
         best_s = _r(answer.get("best_lap_s"), 4)
         if best_s is None:
@@ -1325,14 +1340,22 @@ def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = Non
             continue
         rows_of = [row for row in answer.get("lap_details") or [] if row.get("type") != "link"]
         best = next((row for row in rows_of if _r(row.get("time_s"), 4) == best_s), {})
+        # The best lap's own conditions, by the contract's comparison key (`laps.pb.condition_key`:
+        # `label/temp_band`, Appendix C). Additive: the table's numbers and identity rules are
+        # unchanged; the chart beside it (`core.progress_chart`) draws each condition apart.
+        weather = best.get("conditions")
+        weather = dict(weather) if isinstance(weather, Mapping) else {}
         points.append({
             "session": path.name,
             "date_utc": meta.get("date_utc"),
             "started": _started_at(meta),
             "source": meta.get("source"),
+            "driver": wanted_driver,
             "best_s": best_s,
             "lap": int(best.get("number") or 0),
             "laps": len(rows_of),
+            "conditions": weather,
+            "condition_key": conditions_key(weather),
         })
     if not points:
         return _unavailable("progress", "Progress across sessions", "line",
@@ -1343,7 +1366,7 @@ def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = Non
         id="progress", title="Progress across sessions", kind="line",
         x=_axis("session", None, [row["session"] for row in rows]),
         meta={"track": track, "car": car, "layout": layout, "updating": updating,
-              "sessions": len(rows), "recordings": len(points),
+              "sessions": len(rows), "recordings": len(points), "driver": wanted_driver,
               "sources": sorted({str(point.get("source") or "unknown") for point in points}),
               "one_row_per_drive": True, "sessions_dir": str(base)},
         notes=fold_notes + ([f"{len(skipped)} session(s) of this car, track and layout have no valid "
@@ -1353,9 +1376,12 @@ def progress_series(folder: str | Path, *, sessions_dir: str | Path | None = Non
     series.add("laps driven", None, [row["laps"] for row in rows])
     series.marks = [{"type": "session", "session": row["session"],
                      "date_utc": row["date_utc"], "time_s": row["best_s"],
-                     "source": row.get("source"), "sources": row["sources"],
+                     "source": row.get("source"), "driver": row.get("driver"),
+                     "sources": row["sources"],
                      "recordings": [member["session"] for member in row["recordings"]],
-                     "merged": row["merged"]} for row in rows]
+                     "merged": row["merged"], "lap": row["lap"], "laps": row["laps"],
+                     "conditions": dict(row["conditions"]),
+                     "condition_key": row["condition_key"]} for row in rows]
     return series
 
 
@@ -1396,6 +1422,8 @@ def _same_drive(row: dict[str, Any], point: dict[str, Any]) -> bool:
     same afternoon is a second drive until something better than a timestamp says otherwise.
     """
     previous = row["recordings"][-1]
+    if row.get("driver") != point.get("driver"):
+        return False
     left, right = _source_of(previous), _source_of(point)
     if not left or not right or left == right:
         return False

@@ -55,7 +55,7 @@ a receiver-side counterpart, so an **old plugin with a new app** still records c
 | `lat_g` (`AccelerationSway`) | m/s², sign correct | divided by 9.81 |
 | `long_g` (`AccelerationSurge`) | m/s², **inverted** | divided by −9.81 |
 | `gear` | text: `"N"`, `"R"`, `"1"`…`"6"` | number: `0`, `−1`, `1`…`6` |
-| `paused`, `in_menu` (top level) | `GameData.GamePaused`, `GameData.GameInMenu` | booleans, on every frame; `hello.flags` says whether the two properties resolved at all |
+| `paused`, `in_menu` (top level) | `GameData.GamePaused`, `GameData.GameInMenu`, and the raw `mGameState` of AMS2 and the Project CARS games | booleans, on every frame; `in_menu` is also true when the game's state is not 2 ("playing"), because SimHub names neither flag for a car sent back to the pits; `hello.flags` says whether each could be read |
 
 Values go on the wire as six **significant** digits (`G6`), which is what §11 asks for, and `t` has
 sub-millisecond resolution so two updates inside one millisecond stay two frames.
@@ -76,9 +76,11 @@ sub-millisecond resolution so two updates inside one millisecond stay two frames
 
 ### What it does not do
 
-- It does not read SimHub's game-specific *raw* data. That is where world position and the inner/mid/
-  outer tyre temperatures would come from if the normalised channels turn out to be absent; the
-  capability list in `hello` is the evidence needed before writing that code.
+- It reads no channel from SimHub's game-specific *raw* data; the one raw value it reads is the game's
+  state (above).
+  Raw data is where world position and the inner/mid/outer tyre temperatures would come from if the
+  normalised channels turn out to be absent; the capability list in `hello` is the evidence needed
+  before writing that code.
 - It does not provide `x_m`/`y_m`/`z_m` for AMS2: `CarCoordinates` is empty through SimHub for that
   game (measured), so a track map for AMS2 must come from the native reader.
 - Lap validity is sent only if SimHub exposes `IsLapValid`/`LapValid` (C3: native marked four laps
@@ -134,12 +136,13 @@ says in plain words whether Sim Coach is answering.
 One `GET` to the address on the page — `http://127.0.0.1:8765/api/overlay/state` unless the driver
 changes it — at most one at a time, **four times a second by default** (250 ms; the page's period box
 takes anything from 200 ms to 5000 ms), waiting at most 1000 ms for an answer.
-The reply is Sim Coach's own JSON table (`schema` `"simcoach.overlay/1"`): **2 031 B** on the rig's
-12 December drive, as the v0.4.1 check measured it, plus **574 B** for the strip's speed trace when
-that window is full (measured in `tests/test_overlay_trace.py`), so about 2.6 kB. Anything the plugin
-does not recognise is ignored, and a name that is absent, null or unreadable is *unknown* — never a
-default. This is Sim Coach's contract, not the plugin's; the plugin reads it out of one file
-(`CoachValues.cs`), and the page names every path it expected and did not find.
+The reply is Sim Coach's own JSON table (`schema` `"simcoach.overlay/1"`): **2 073 B** on the rig's
+12 December drive with the map outline in it, and **2 613 B** with every string at its widest
+(`tests/test_overlay_pit_and_reference.py`). The 18-column speed trace was removed from the feed and
+the plugin, so no `trace` block is sent. Anything the plugin does not recognise is ignored, and a
+name that is absent, null or unreadable is *unknown* — never a default. This is Sim Coach's contract,
+not the plugin's; the plugin reads it out of one file (`CoachValues.cs`), and the page names every
+path it expected and did not find.
 
 | Path in the reply | Unit | Means |
 | --- | --- | --- |
@@ -179,11 +182,6 @@ default. This is Sim Coach's contract, not the plugin's; the plugin reads it out
 | `map` `ghost_finished` | yes/no | the reference lap is past its own clock: the ghost stands on the line |
 | `map` `dots` | text | the current track's outline as `x,y x,y …` in the map overlay's pixels, up to 216 pairs: the one map overlay places its dots from it |
 | `map` `note` | — | why there is no dot, when there is none |
-| `trace` `live_1`…`live_18`, `trace` `ref_1`…`ref_18` | the strip element's pixels | the row of each of the strip's trace columns, left to right: this lap's speed and the reference lap's at the same place on the road; empty in a column that has no value there |
-| `trace` `scale_kmh` | km/h | the speed at the top of the trace's box: the window's own fastest, rounded up to 25 km/h |
-| `trace` `from_m`, `trace` `to_m` | m | the window of road the trace covers: 250 m behind the car and 60 m ahead of it |
-| `trace` `lap` | — | which lap the reference line is |
-| `trace` `note` | — | why a line is missing, when it is |
 
 One value the plugin works out itself: **metres to the braking point** is `corner` `reference`
 `brake_m` minus `lap` `dist_m`, negative once past it. It is a subtraction of two numbers Sim Coach
@@ -242,17 +240,6 @@ speed element can use SimHub's own speed next to `[SimCoachOverlay.CornerEntryKm
 
 An overlay fires its gear hint on `GearHint` alone. `CornerGear` is the reference lap's gear for the
 corner and is safe to *display*; it is not the warning.
-
-The speed trace is one number per column per line, and eighteen of anything is a list rather than
-eighteen table rows. The shipped strip no longer draws it (it draws SimHub's own charts, below), but the
-plugin still publishes it for a dashboard of your own: the names are `TraceLive1`, `TraceLive2`, `TraceLive3`, `TraceLive4`,
-`TraceLive5`, `TraceLive6`, `TraceLive7`, `TraceLive8`, `TraceLive9`, `TraceLive10`, `TraceLive11`,
-`TraceLive12`, `TraceLive13`, `TraceLive14`, `TraceLive15`, `TraceLive16`, `TraceLive17`,
-`TraceLive18` for the lap being driven, and `TraceRef1`, `TraceRef2`, `TraceRef3`, `TraceRef4`,
-`TraceRef5`, `TraceRef6`, `TraceRef7`, `TraceRef8`, `TraceRef9`, `TraceRef10`, `TraceRef11`,
-`TraceRef12`, `TraceRef13`, `TraceRef14`, `TraceRef15`, `TraceRef16`, `TraceRef17`, `TraceRef18` for
-the reference lap. Each is a pixel row in the strip's own coordinates, and empty where that column has
-nothing to draw.
 
 ## The three overlays
 
@@ -328,17 +315,23 @@ drive's outline` when there was no map file for the layout.
     python -m tools.overlay.render                        # draw every dashboard's two pictures
 
 The renderer draws each dashboard at its `BaseWidth` × `BaseHeight` and writes both names — the same
-program that the two corner layouts are generated and measured by (`tools/overlay/render.py`, with
+program the overlays are generated and measured by (`tools/overlay/render.py`, with
 `tools/overlay/expr.py` evaluating each binding), so a picture cannot say something the file does not.
 The sizes and the two names are SimHub's own: its *SimHub - Live map* dashboard ships
 `SimHub - Live map.djson.png` and `SimHub - Live map.djson.00.png`, both 300 × 310 — that dashboard's
-size — and the same bytes. The drawing is this repository's, with PIL, and not SimHub's renderer: the
-fonts are DejaVu's rather than Consolas and Segoe UI, and SimHub's shadow is approximated. What it gets
-right is what a list picture is for — the dashboard's size, where every item sits, its colours and its
-wording, taken from the same JSON SimHub reads. A dashboard whose `.djson` has changed and whose
-picture has not is what `tests/test_overlay_plugin.py` fails on, with the command above in the message.
-The renderer draws text and rectangles; it does not draw SimHub's chart, gauge and LED items, so it
-cannot draw the strip's lines or the map's dots.
+size — and the same bytes. The drawing is this repository's, with PIL, and not SimHub's renderer.
+**The faces are resolved, not assumed**: Consolas and Segoe UI come from `SIMCOACH_FONTS`, then
+`%WINDIR%\Fonts`, `%SystemRoot%\Fonts`, `C:\Windows\Fonts` and
+`%LOCALAPPDATA%\Microsoft\Windows\Fonts`; where none of those has them the renderer falls back to
+DejaVu Sans Mono and DejaVu Sans and **says so**, face by face, on stdout and at the top of
+`tools/overlay/contrast.md`. SimHub's shadow is approximated. What it gets right is what a list
+picture is for — the dashboard's size, where every item sits, its colours and its wording, taken from
+the same JSON SimHub reads — and it draws the strip's pedal bars and chart lines and the map's two
+dot markers from the sample state. Each picture carries two PNG text tags: the digest of the
+`.djson` it was drawn from, and the faces that drew it — so a dashboard whose `.djson` has changed
+and whose picture has not is what `tests/test_overlay_plugin.py` fails on, with the command above in
+the message, while a PC whose own Consolas and Segoe UI differ from the faces in the tag is not
+called stale.
 
 ### Cost and limits
 

@@ -55,6 +55,9 @@ recorded frames — the game does not have to be running:
 * **Session** — lap times over the session with the reason on every greyed row, a sector grid every 200 m,
   the grip circle, the rpm you actually shifted at in each gear, and tyre temperatures per lap.
 
+From any drive you can also print a **track sheet** (chapter 07). The **Career** page adds up all your driving
+(chapter 06), and the **drive report** opens on your phone (chapter 11).
+
 There is also a **second screen**: a read-only page for a tablet, a phone or a second monitor standing next
 to your rig. It shows the lap you are on, the last lap, your best, the gap to your ideal lap, the sector
 and whether the recorder is writing; the speed and a few other items can be switched on. [Chapter 11](11-the-second-screen.md) covers it.
@@ -77,8 +80,9 @@ Stated plainly, because a manual that oversells is worse than a short one:
 * **It does not change the game.** Sim Coach only *reads* AMS2's shared memory: it opens the game's section
   for reading and never writes to it, and it never creates that section (a game that starts after Sim Coach
   finds the name free). It sends no inputs and installs nothing into the game.
-* **It does not coach you yet.** It tells you where the time went, corner by corner and in metres and
-  seconds. Written coaching advice — which corner to brake later into, and by how much — is not in this version.
+* **It is not a coach beside you.** After a drive the Report gives up to three short tips — what to do
+  differently, at which corner, and what it cost (chapter 08). They come from fixed rules over your own laps.
+  Nothing is spoken while you drive, and no tip is given where the recording does not show a clear mistake.
 * **It does not draw over the game by itself.** The in-game overlay is drawn by SimHub, through a
   second plugin and three dashboards that come with the app (chapter 12); without SimHub there is no
   overlay, and the pages are a browser away, on the PC or on the second screen.

@@ -8,7 +8,7 @@ It reads Automobilista 2 directly and any game SimHub supports through a small S
 drive stays on your own PC: no account, no cloud, no network beyond your own machine (and, if you
 want one, a tablet on your home Wi-Fi as a second screen).
 
-**Version 0.4.2** (2026-12-14). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
+**Version 0.4.5** (2026-12-19). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
 the Nordschleife 24h layout, Monza, Imola, Sebring and Laguna Seca.
 
 ---
@@ -53,7 +53,10 @@ Click a drive to open it. Every page works with the game closed, from what was r
 **Report** — every lap with its delta to your best and one line of "what happened"; the corners that
 cost the most, then every corner with its braking, apex and exit; each corner's loss adds up to the lap,
 nothing is lost in the arithmetic. Corners carry their real names where the track is known
-(Hatzenbach, Flugplatz, Karussell, Parabolica …) and `T<n>` where it is not. The ideal lap — your best
+(Hatzenbach, Flugplatz, Karussell, Parabolica …) and `T<n>` where it is not. Above the laps stand up to
+three **tips** in plain words — what to do differently, where, what it cost and on which laps — and a
+click on a corner's name gives one sentence for that corner. The tips come from fixed rules over the
+recorded laps: the same drive always gives the same sentences, and a drive with no clear mistake gets none. The ideal lap — your best
 sector of every 200 m, in the same conditions — is quoted on every Report page.
 
 <p align="center"><img src="docs/media/report.png" width="760" alt="Report tab"></p>
@@ -77,17 +80,27 @@ the **replay** shown above plays the two laps round it.
 
 **Session** — lap times over the session with the reason on every greyed row, a sector grid every 200 m
 (purple fastest, green faster than your best, yellow slower), the grip circle, the rpm you actually
-shifted at in each gear, and tyre temperatures per lap.
+shifted at in each gear, and tyre temperatures per lap. A table and a chart show your best lap in every
+drive on that track and car, with dry and wet kept apart.
 
 <p align="center"><img src="docs/media/session.png" width="760" alt="Session tab"></p>
+
+**Track sheet** — a page to print from any drive: the map, every corner's brake point, gear and lowest
+speed, and the full-throttle stretches. Most tracks fit one A4 page; the Nordschleife takes two.
 
 **History** — every drive, newest first, with its all-time best per track and car; export a drive as a
 zip, import one back, delete a drive or single laps (it asks on the page, says how much space is freed,
 and refuses while a drive is recording). Its last line says what the drives, the stored answers and the
 exports take on the disk, and how much is free. Old drives lose their invalid laps by themselves: those
-older than six months, or older than 7 days once the drives take 5 GB.
+older than six months, or older than 7 days once the drives take 5 GB. Put a **driver's name** on a drive
+somebody shared and it stays out of your best laps, ideal lap and progress.
 
 <p align="center"><img src="docs/media/history.png" width="760" alt="History page"></p>
+
+**Career** — distance, time, laps and days driven, a calendar of the year, and your top tracks and cars.
+
+**Back up and restore** — one file with everything Sim Coach keeps, checked after it is written. It keeps
+each file's exact time, so a restore on a new PC has nothing to work out again.
 
 **On every page** — three colour modes (white, light grey, dark), **Hide invalid** (the analysis never
 changes; one click brings the laps back), and a motion switch for the page animations (full, calm or
@@ -100,6 +113,10 @@ to your ideal lap, the sector, speed, and whether the recorder is writing. Pair 
 QR code on the app's page; it answers only devices on your own home network that hold the pairing
 token, over https, and asks the tablet to keep its screen on. From your first timed lap the delta is measured
 against the ideal lap of your stored history for that car and track.
+
+On the same address a phone shows the **report of a finished drive** (its laps, the ideal lap, the corners
+that cost most, and speed, throttle and brake of the best lap) and its **tips**. On Android and iPhone the
+page can be put on the home screen like an app.
 
 ### In-game overlay
 
@@ -196,5 +213,5 @@ read-only and needs its pairing token. Installs use exact package versions with 
 
 ## Still to come
 
-From the plan: coaching tips (top three priorities per session), optional voice cues, and Assetto
-Corsa EVO and Le Mans Ultimate.
+From the plan: optional voice cues, a satellite picture under the line, and Assetto Corsa EVO and Le Mans
+Ultimate.

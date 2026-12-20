@@ -1,10 +1,12 @@
-"""What the two overlays say, how big they say it, and what they are worth over a bright frame.
+"""What the corner overlay says, how big it says it, and what it is worth over a bright frame.
 
-The overlay files are generated from `tools/overlay/design.py`, so most of this test is about the
-design rather than about JSON: that the files in the tree are the ones the generator writes, byte for
-byte; that nothing is drawn behind the words; that every type size is three quarters of the size the
-delivered v0.4.0 files carried; that every run is read with the outline that makes it readable; and
-that each expression draws what it is meant to draw when its value is present and when it is not.
+The corner card is generated from `tools/overlay/design.py`; the strip and the map have their own
+generators (`tools/overlay/strip.py`, `tools/overlay/make_map_overlay.py --follow`) and their own
+decks. So most of this test is about the design rather than about JSON: that the file in the tree is
+the one the generator writes, byte for byte; that nothing is drawn behind the words; that every type
+size is three quarters of the size the shipped v0.4.0 file carried; that every run is read with the
+outline that makes it readable; and that each expression draws what it is meant to draw when its
+value is present and when it is not.
 
 The expressions are judged by evaluating them (`tools/overlay/expr.py`), not by looking for a name:
 an overlay that binds `BrakeInM` and then shows `0 m` when Sim Coach has no brake point looks correct
@@ -30,25 +32,19 @@ OVERLAYS = REPO / "simhub" / "overlay"
 SHIPPED = {spec["NAME"]: OVERLAYS / (spec.get("FILE", spec["NAME"]) + ".djson")
            for spec in design.LAYOUTS}
 
-#: The size every run had in the delivered v0.4.0 overlays, by the file it was in. This is the table
+#: The size every run had in the shipped v0.4.0 corner overlay, by element name. This is the table
 #: the quarter-smaller change is checked against; it is written out here so a change to the design
-#: cannot quietly move the reference as well.
+#: cannot quietly move the reference as well. The strip and the map are not in it: they are different
+#: dashboards with their own generators and their own decks (`tests/test_overlay_trace.py`,
+#: `tests/test_simhub_leds.py`, `tests/test_simhub_map.py`).
 V040 = {
-    #: `speed label` (`KM/H`) and `gear label` (`GEAR`) were in the tower's row and are gone: the driver
-    #: asked for the two words to come off both layouts and the numbers to stay.
+    #: `speed label` (`KM/H`) and `gear label` (`GEAR`) were in this row and are gone: the driver
+    #: asked for the two words to come off the corner card and the numbers to stay.
     "Sim Coach overlay": {"speed": 64.0, "gear": 64.0,
                           "gear cue": 22.0, "corner arrow": 17.0, "corner name": 17.0,
                           "corner distance": 19.0, "corner speed": 19.0, "delta label": 10.5,
                           "delta": 30.0, "brake label": 10.5, "brake distance": 15.0,
                           "state": 12.0},
-    #: the strip's `speed` and `gear` are not here any more: the strip draws no speed number and no
-    #: gear number — the left of it is the speed trace and the three pedal bars, and
-    #: `tests/test_overlay_trace.py` pins them. The tower still carries both, and its rows are above.
-    "Sim Coach overlay (strip)": {"gear cue": 18.0, "corner arrow": 20.0,
-                                  "corner name": 20.0, "corner distance": 24.0,
-                                  "corner speed": 24.0, "corner note": 13.0, "delta label": 10.5,
-                                  "delta": 38.0, "brake label": 10.5, "brake distance": 34.0,
-                                  "state": 13.0},
 }
 
 
@@ -141,9 +137,9 @@ def test_no_item_is_drawn_behind_the_words(spec) -> None:
 
     The rule the driver paid for is that nothing is *behind the words*: the road is the backdrop. So
     there are two things to check and one length that decides the first — a filled item more than eight
-    pixels tall is a plate — and then that no filled item covers a text run's box. The strip's marks
-    are its rails (two or three pixels), its three pedal tracks and bars (five) and its trace (three
-    and five), and the tallest of them is eight pixels of nothing but the bar it is.
+    pixels tall is a plate — and then that no filled item covers a text run's box. The card's marks are
+    its two rails (two and three pixels) and the brake bar, and the tallest of them is eight pixels of
+    nothing but the bar it is.
     """
     drawn = items(spec["NAME"])
     blocks = [one for one in drawn if one.get("IsRectangleItem")]
@@ -341,6 +337,30 @@ def test_the_pit_line_says_the_lane_the_box_and_the_limiter() -> None:
     assert render.text_colour(limiter, state(**in_lane)) == render.colour(design.RED)
 
 
+def test_the_pit_limiter_word_flashes_while_the_limiter_is_on_and_holds_still_when_it_is_off() -> None:
+    """SimHub's own `BlinkEnabled` switch, from the game's own `PitLimiterOn`: 1 on, 0 off.
+
+    The flag is 0 out of the lane, so `LIMITER OFF` holds still while `LIMITER ON` flashes — the
+    warning is the one that blinks. The eight outline copies inherit the binding, because they
+    inherit the item's bindings; a copy that did not blink would stay drawn through the dark half.
+    """
+    limiter = named("Sim Coach overlay", "pit limiter")
+    blink = expression(limiter, "BlinkEnabled")
+    lane = state(**{"DataCorePlugin.GameData.NewData.IsInPitLane": 1})
+    on = state(**{"DataCorePlugin.GameData.NewData.IsInPitLane": 1,
+                  "DataCorePlugin.GameData.NewData.PitLimiterOn": 1})
+    assert expr.value(blink, on) == 1, "the limiter is on: the word flashes"
+    assert expr.value(blink, lane) == 0, "in the lane with the limiter off: the mistake holds still"
+    assert expr.value(blink, state()) == 0, "a closed game does not flash"
+    assert expr.value(blink, state(**{"DataCorePlugin.GameData.NewData.PitLimiterOn": 1})) == 1, (
+        "the limiter can be switched on before the line and the driver asked to see it")
+    copies = [one for one in items("Sim Coach overlay")
+              if one["Name"].startswith("pit limiter outline ")]
+    assert len(copies) == len(dash.NEIGHBOURS)
+    for copy in copies:
+        assert expression(copy, "BlinkEnabled") == blink, copy["Name"]
+
+
 def test_the_line_of_words_appears_only_when_there_is_news() -> None:
     notice = named("Sim Coach overlay", "state")
     text = expression(notice, "Text")
@@ -368,41 +388,188 @@ def test_every_shipped_expression_is_one_the_checker_can_read() -> None:
 
 # ------------------------------------------------------------------ what the text is worth
 def test_every_run_reaches_the_contrast_it_needs_over_a_bright_frame_and_a_dark_one() -> None:
-    """The measurement, run again on the shipped files: 188 runs over five frames of a drive.
+    """The measurement, run again on the shipped files: 106 runs over six frames of a drive.
 
     The ratio is the run's words against the one-pixel band around them (the outline) — see
     `tools/overlay/contrast.py` for why that band is the number and why the backdrop is photographed
-    pixels rather than a colour. The floor is the table's own size less a margin: the strip's speed and
-    gear numbers and their two labels are gone (its left side is the speed trace and the pedals now), so
-    188 runs is the shipped design, and a number near zero would be a measurement that found nothing.
+    pixels rather than a colour. The strip draws no text any more (three pedal bars and five SimHub
+    charts), so the corner card is the only layout with runs, and the six states of the world leave
+    about a hundred measured runs across the two photographed backdrops. The floor is that count less a margin,
+    and the first lines of `contrast.md` name the faces the runs were drawn with.
     """
     rows = contrast.run(OVERLAYS)
-    assert len(rows) >= 180, f"only {len(rows)} runs measured"
+    # 98 with the faces SimHub uses on Windows, 106 with the substitute faces
+    assert len(rows) >= 90, f"only {len(rows)} runs measured"
     short = [(row["layout"], row["item"], row["backdrop"], round(row["text_outline"], 2))
              for row in rows if row["text_outline"] < row["needs"]]
     assert not short, short
 
 
-@pytest.mark.parametrize("name", sorted(V040), ids=sorted(V040))
-def test_the_preview_picture_is_shipped_and_is_the_dashboard(name) -> None:
-    picture = Path(str(SHIPPED[name]) + ".png")
+@pytest.mark.parametrize("path", sorted(OVERLAYS.glob("*.djson")), ids=lambda p: p.stem)
+def test_the_preview_picture_is_shipped_and_is_the_dashboard(path: Path) -> None:
+    """Every shipped dashboard has both picture names beside it, at its own size, and each is the
+    renderer's drawing of the file as it stands now (SimHub's own two names: `.djson.png` and
+    `.djson.00.png`)."""
+    picture = path.with_name(path.name + ".png")
+    twin = path.with_name(path.name + ".00.png")
     assert picture.exists(), f"{picture.name} is missing: SimHub's list shows an empty space"
+    assert twin.exists() and twin.read_bytes() == picture.read_bytes()
     from PIL import Image
 
+    document = json.loads(path.read_text(encoding="utf-8-sig"))
+    tags = render.picture_tags(picture)
+    assert tags["dashboard"] == render.dashboard_digest(path), (
+        f"{path.name} has changed and its picture has not: run `python -m tools.overlay.render`")
     with Image.open(picture) as image:
         assert image.mode == "RGBA"
-        assert image.size == (int(dashboard(name)["BaseWidth"]),
-                              int(dashboard(name)["BaseHeight"]))
-        alpha = image.getchannel("A")
-        assert sum(1 for value in alpha.getdata() if value > 8) > 2000, "the picture is empty"
+        assert image.size == (int(document["BaseWidth"]), int(document["BaseHeight"]))
+        if path.stem == "Sim Coach overlay":
+            alpha = image.getchannel("A")
+            assert sum(1 for value in alpha.getdata() if value > 8) > 2000, "the picture is empty"
+        if tags["faces"] == render.faces_tag():
+            fresh = render.draw(document)
+            assert image.convert("RGBA").tobytes() == fresh.tobytes(), (
+                f"{path.name} has changed and its picture has not: "
+                f"run `python -m tools.overlay.render`")
 
 
 def test_nothing_the_driver_reads_mentions_how_the_work_was_done() -> None:
     banned = re.compile(r"\b(round|TODO|FIXME|hack)\b", re.IGNORECASE)
-    for name in V040:
-        text = SHIPPED[name].read_text(encoding="utf-8-sig")
+    for path in sorted(OVERLAYS.glob("*.djson")):
+        text = path.read_text(encoding="utf-8-sig")
         literals = re.findall(r"'([^']*)'", text)
         found = [word for word in banned.findall(" ".join(literals))]
-        assert not found, (SHIPPED[name].name, found)
-        for item in items(name):
-            assert not banned.search(item["Name"]), (SHIPPED[name].name, item["Name"])
+        assert not found, (path.name, found)
+        for item in json.loads(text)["Screens"][0]["Items"]:
+            assert not banned.search(item["Name"]), (path.name, item["Name"])
+
+
+# ------------------------------------------------------------------- the faces the renderer draws with
+def _fake_faces(folder: Path, names: tuple[str, ...]) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (folder / name).write_bytes(b"")
+    return folder
+
+
+def test_the_renderer_finds_windows_own_faces_when_the_machine_has_them(tmp_path, monkeypatch) -> None:
+    """`SIMCOACH_FONTS` is searched first, and the report says the faces are SimHub's own."""
+    folder = _fake_faces(tmp_path / "fonts",
+                         ("consola.ttf", "consolab.ttf", "segoeui.ttf", "segoeuib.ttf"))
+    monkeypatch.setenv("SIMCOACH_FONTS", str(folder))
+    monkeypatch.setenv("WINDIR", str(tmp_path / "no-windows"))
+    monkeypatch.setenv("SystemRoot", str(tmp_path / "no-windows"))
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    render.forget_fonts()
+    try:
+        resolved = render.resolve_fonts()
+        for key in (("Consolas", True), ("Consolas", False), ("Segoe UI", True), ("Segoe UI", False)):
+            found = resolved[key]
+            assert found.file == folder / render.WINDOWS_FACES[key][0]
+            assert found.real is True and found.source == "SIMCOACH_FONTS"
+        sentences = render.describe_fonts()
+        assert len(sentences) == 4
+        assert all("SimHub's own face" in sentence for sentence in sentences), sentences
+    finally:
+        render.forget_fonts()
+
+
+def test_the_renderer_finds_windows_fonts_in_the_windows_folder(tmp_path, monkeypatch) -> None:
+    """With `SIMCOACH_FONTS` unset, `%WINDIR%\\Fonts` is where Windows keeps Consolas and Segoe UI."""
+    windir = tmp_path / "Windows"
+    _fake_faces(windir / "Fonts", ("consola.ttf", "consolab.ttf", "segoeui.ttf", "segoeuib.ttf"))
+    monkeypatch.delenv("SIMCOACH_FONTS", raising=False)
+    monkeypatch.setenv("WINDIR", str(windir))
+    monkeypatch.setenv("SystemRoot", str(tmp_path / "other-windows"))
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    render.forget_fonts()
+    try:
+        resolved = render.resolve_fonts()
+        assert all(found.real and found.source == "%WINDIR%\\Fonts" for found in resolved.values())
+        assert all(found.file.parent == windir / "Fonts" for found in resolved.values())
+    finally:
+        render.forget_fonts()
+
+
+def test_the_renderer_falls_back_to_dejavu_and_says_which_it_used(tmp_path, monkeypatch) -> None:
+    """No Windows face anywhere: DejaVu is used and every sentence says it is a substitute."""
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    dejavu = _fake_faces(tmp_path / "dejavu",
+                         ("DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf",
+                          "DejaVuSans.ttf", "DejaVuSans-Bold.ttf"))
+    monkeypatch.setenv("SIMCOACH_FONTS", str(empty))
+    monkeypatch.setenv("WINDIR", str(tmp_path / "no-windows"))
+    monkeypatch.setenv("SystemRoot", str(tmp_path / "no-windows"))
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    monkeypatch.setattr(render, "windows_folders", lambda: [(tmp_path / "no-windows", "no Windows")])
+    monkeypatch.setattr(render, "dejavu_folders", lambda: [(dejavu, "DejaVu test folder")])
+    render.forget_fonts()
+    try:
+        resolved = render.resolve_fonts()
+        for key in (("Consolas", True), ("Consolas", False), ("Segoe UI", True), ("Segoe UI", False)):
+            found = resolved[key]
+            assert found.real is False
+            assert found.source == "DejaVu test folder"
+            assert found.file.parent == dejavu
+        assert all("substitute, not SimHub's face" in sentence for sentence in render.describe_fonts())
+    finally:
+        render.forget_fonts()
+
+
+def test_a_face_no_folder_has_is_an_error_naming_the_folders(tmp_path, monkeypatch) -> None:
+    """No silent fallback: a machine with neither SimHub's faces nor DejaVu is told what was searched."""
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    monkeypatch.setenv("SIMCOACH_FONTS", str(empty))
+    monkeypatch.setenv("WINDIR", str(tmp_path / "no-windows"))
+    monkeypatch.setenv("SystemRoot", str(tmp_path / "no-windows"))
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    monkeypatch.setattr(render, "windows_folders", lambda: [(tmp_path / "no-windows", "no Windows")])
+    monkeypatch.setattr(render, "dejavu_folders", lambda: [(tmp_path / "no-dejavu", "no dejavu")])
+    render.forget_fonts()
+    try:
+        with pytest.raises(FileNotFoundError) as raised:
+            render.resolve_fonts()
+        said = str(raised.value)
+        assert "SIMCOACH_FONTS" in said and ("consolab.ttf" in said or "consola.ttf" in said)
+        assert str(empty) in said
+    finally:
+        render.forget_fonts()
+
+
+def test_the_renderer_prints_the_faces_it_used(tmp_path, capsys) -> None:
+    """`python -m tools.overlay.render` says which face each of the four came from."""
+    assert render.main(["--overlays", str(OVERLAYS), "--out", str(tmp_path)]) == 0
+    printed = capsys.readouterr().out
+    for family in ("Consolas Regular", "Consolas Bold", "Segoe UI Regular", "Segoe UI Bold"):
+        assert family in printed, printed[:400]
+    assert "SimHub's own face" in printed or "substitute, not SimHub's face" in printed
+
+
+def test_the_contrast_table_names_the_faces_it_was_measured_with() -> None:
+    """The table's first lines are the resolved faces, so a measured ratio says what drew the glyphs."""
+    report = (Path(render.__file__).resolve().parent / "contrast.md").read_text(encoding="utf-8")
+    head = "\n".join(report.splitlines()[:14])
+    assert "Consolas" in head and "Segoe UI" in head, head
+    assert "SimHub's own face" in head or "substitute, not SimHub's face" in head, head
+
+
+# ------------------------------------------------------------------- the one command that writes them
+def test_the_make_command_writes_both_corner_overlays_and_not_the_old_strip(tmp_path) -> None:
+    """`python -m tools.overlay.make` writes the corner card and `strip.py`'s strip, byte for byte.
+
+    `make` used to write `design.py`'s old strip over `Sim Coach overlay-2.djson` under the same file
+    name; the shipped strip is eight items (three pedal bars and five charts), so the command now
+    calls `tools/overlay/strip.py` for it and the two generators cannot disagree about the file.
+    """
+    from tools.overlay import make, strip
+
+    assert make.main(["--out", str(tmp_path)]) == 0
+    written = {path.name: path.read_bytes() for path in tmp_path.glob("*.djson")}
+    assert sorted(written) == ["Sim Coach overlay-2.djson", "Sim Coach overlay.djson"]
+    for name in written:
+        assert written[name] == (OVERLAYS / name).read_bytes(), name
+        assert (tmp_path / (name + ".metadata")).read_bytes() == \
+            (OVERLAYS / (name + ".metadata")).read_bytes(), name
+    assert json.loads(written["Sim Coach overlay-2.djson"])["BaseWidth"] == strip.WIDTH == 640

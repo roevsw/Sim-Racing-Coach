@@ -145,6 +145,15 @@ same gain — under the sentence that says why there is no line.
   against its measured 482.1996 s.
 - **Progress** (graph 11): `analysis.series.progress` — best lap per drive for this car, track
   and layout, from the sibling folders: the best lap `core.session.summary` states, as on History.
+  Each mark also carries the best lap's own conditions (`conditions`, `condition_key` from
+  `laps.pb.condition_key`), its `lap` number and its `laps` count.
+- **Progress chart** (graph 11 drawn): `core.progress_chart` turns the same series into one inline
+  SVG beside the table — one dot per row at the table's best lap, one polyline per condition key
+  (a key with one drive is one dot), a legend with each key's drive count, and the quickest lap
+  ringed and labelled `★`. Every colour is a page theme variable, so white, grey and dark need no
+  redraw. The checkbox `progresschartswitch` hides `#progresschartdraw` and stores its answer in
+  `localStorage['simcoach.progress_chart']`. The table above is unchanged; rows without a readable
+  date stay in it and are named under the chart, and a series with no dated row draws no panel.
 - **Grip circle** (graph 12), **shift rpm** (graph 13), **tyre temperatures** (graph 14):
   `analysis.charts`. Tyre columns are read from the lap CSV because the traces do not carry them;
   `tyre_temp_*_mid_c` is empty in every recorded row and is named missing, never drawn as 0 °C.

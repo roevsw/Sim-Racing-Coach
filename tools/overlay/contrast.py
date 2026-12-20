@@ -1,4 +1,4 @@
-"""Measure what every text run in the two overlays is worth over a bright frame and a dark one.
+"""Measure what every text run in the corner overlay is worth over a bright frame and a dark one.
 
     python -m tools.overlay.contrast            # print, and rewrite tools/overlay/contrast.md
 
@@ -10,8 +10,9 @@ The two backdrops are photographed pixels from the rig, not a colour:
 * `backdrops/dark.png` — the darkest: screenshot 05, the overlay in edit mode over a dusk frame. The
   crop is x 100..405, y 650..880 (305x230, mean relative luminance 0.018).
 
-The overlay is 305x335 and 1010x136, larger than either crop, so a backdrop is repeated to fill it:
-every pixel behind a run is still a photographed pixel, at a known place in the frame.
+The corner card is 305x335, larger than either crop; the strip draws no text and is not measured
+here. A backdrop is repeated to fill the card: every pixel behind a run is still a photographed
+pixel, at a known place in the frame.
 
 A run is a group of nine items — the eight outline copies and the run itself — so the measurement
 follows the drawing: backdrop, then the shadow, then the outline, then the words. What a number means:
@@ -167,7 +168,10 @@ def write_report(rows: list[dict], path: Path = REPORT) -> Path:
              "Written by `python -m tools.overlay.contrast`; the two backdrops and the method are",
              "described at the top of `tools/overlay/contrast.py`. Every number below was measured,",
              "not chosen.", "",
-             f"* runs measured: **{len(rows)}** (two layouts, {len(render.STATES)} frames of a drive,",
+             "The faces the runs were drawn with, resolved by `tools/overlay/render.py`:", ""]
+    lines += [f"* {sentence}" for sentence in render.describe_fonts()]
+    lines += ["",
+             f"* runs measured: **{len(rows)}** (the corner card, {len(render.STATES)} frames of a drive,",
              "  two backdrops)",
              f"* lowest text : outline: **{worst['text_outline']:.2f}:1** "
              f"(`{worst['item']}` in {worst['layout']}, over {worst['backdrop']})",
@@ -205,6 +209,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--overlays", default=str(OVERLAYS), help="where the dashboard files are")
     args = parser.parse_args(argv)
     rows = run(Path(args.overlays))
+    for sentence in render.describe_fonts():
+        print(sentence)
     path = write_report(rows)
     for row in failures(rows):
         print(f"under {row['needs']:g}:1  {row['layout']} {row['backdrop']} "

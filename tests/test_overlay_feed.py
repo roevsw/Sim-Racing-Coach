@@ -100,6 +100,36 @@ def test_the_delta_is_the_ground_packs_own_table_at_eight_distances() -> None:
         assert answer["reference"]["delta_s"] == pytest.approx(stated, abs=0.002), (distance, answer)
 
 
+def test_the_reference_speed_at_the_cars_own_metre_is_published() -> None:
+    """The strip's violet line: the reference lap's speed at the metre the car is on, per request.
+
+    A SimHub `ChartItem` plots one live value against time, so the reference line is the reference
+    lap's speed at the car's own `lap_dist_m` — `reference.speed_here_kmh`, which the plugin carries
+    as `ReferenceSpeedKmh`. It is the reference lap's own speed there, rounded to a tenth; without a
+    reference lap or a distance there is nothing, never a zero.
+    """
+    folder = _drive(NATIVE)
+    feed = _feed(folder)
+    state = _state(folder, lap=5, dist=10480.0, clock=_clock_at(folder, 5, 10480.0))
+    feed._read_state = lambda: state
+    feed.refresh()
+    answer = feed.answer()
+    curve = feed._plan.reference
+    assert curve is not None and answer["reference"]["lap"] == 2
+    expected = curve.value_at("speed_kmh", 10480.0)
+    assert expected is not None
+    assert answer["reference"]["speed_here_kmh"] == pytest.approx(round(expected, 1))
+    # no distance on the lap is not a speed: nothing, not the last value that was true
+    feed._read_state = lambda: _state(folder, lap=5, dist=None, clock=None)
+    feed.refresh()
+    assert feed.answer()["reference"]["speed_here_kmh"] is None
+    # and a car that is not on a recorded drive has no reference block to carry it
+    feed._read_state = lambda: {**_state(folder, dist=10480.0), "session_id": None}
+    feed.refresh()
+    assert feed.answer()["reference"] is None
+    assert feed_module.nothing_yet(why="nothing yet")["reference"] is None
+
+
 def test_kallenhard_1_is_the_corner_the_laps_measure() -> None:
     """The corner is where the car turns, not where the name stands on the map.
 
@@ -467,14 +497,14 @@ def test_a_drive_whose_laps_cannot_be_read_says_that_rather_than_that_they_are_s
 
 
 def test_the_payload_is_plain_json_and_small() -> None:
-    """Nothing an overlay has to interpret: numbers, strings, booleans, None — and under 2.9 kB.
+    """Nothing an overlay has to interpret: numbers, strings, booleans, None — and under 6 kB.
 
-    It was pinned under 2 kB when the answer was the lap, the delta and the corner. Three blocks the
-    driver asked for since — the map's two dots (`map`), the pits (`pit`) and the strip's speed trace
-    (`trace`) — took it over that line at 2 009, so the line is a round number above all three and well
-    below anything that matters: the plugin reads 64 kB, and this is a four-a-second request on
-    loopback. The trace is the largest of the three and it is measured, not guessed: 574 B for a full
-    window and 698 B for an empty one (`tests/test_overlay_trace.py`, which also pins that number).
+    It was pinned under 2 kB when the answer was the lap, the delta and the corner. Two blocks the
+    driver asked for since — the map's dots and the outline (`map`) and the pits (`pit`) — took it
+    over that line, so the line is a round number above the measured answer and well below anything
+    that matters: the plugin reads 64 kB, and this is a four-a-second request on loopback. The
+    widest answer is measured in `tests/test_overlay_pit_and_reference.py` (2 613 B); the 18-column
+    speed trace the strip used to draw was removed from the answer and from the plugin.
     """
     folder = _drive(NATIVE)
     feed = _feed(folder, _state(folder, dist=10480.0))

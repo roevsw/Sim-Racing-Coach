@@ -77,7 +77,7 @@ The first is a normal start. The second is the SimHub window: it records through
 | `recover.bat <folder>` | `python -m ingest.recover <folder>` | Rebuilds a drive's laps from its recorded rows after a crash. It prints `recovered <n> rows into <m> lap(s)` |
 | `dump.bat [out.bin]` | `python -m ingest.dump_shm <out> --seconds 5` | Copies five seconds of AMS2's raw shared memory to `shm_dump_ams2.bin` when no name is given, and prints `wrote <n> snapshots x 20700 bytes to <file>` |
 
-One tool has no helper file: `.venv\Scripts\python.exe -m ingest.links` lists the drives recorded on a layout whose finish is not its start before Sim Coach knew such layouts, and `--apply <backup folder>` corrects them. Chapter 17 says when you need it.
+Two tools have no helper file. `.venv\Scripts\python.exe -m core.backup` backs up, checks and restores everything; chapter 13 shows its three commands. `.venv\Scripts\python.exe -m ingest.links` lists the drives recorded on a layout whose finish is not its start before Sim Coach knew such layouts, and `--apply <backup folder>` corrects them. Chapter 17 says when you need it.
 
 All four refuse to start before `.venv` exists: `[Sim Coach] The Python environment is not built yet. Run start.bat once, then try again.` Chapter 14 describes each one in full.
 
@@ -106,6 +106,10 @@ The app's own page is at the address the console prints. The addresses below the
 | --- | --- |
 | `/history` | The History page |
 | `/session/<drive>` | One drive's page, with its four tabs |
+| `/session/<drive>/sheet` | The drive's track sheet, for printing; `?lap=` picks a lap (chapter 07) |
+| `/career` | The career page (chapter 06) |
+| `/backup` | Back up and restore (chapter 13) |
+| `/api/sessions/<drive>/tips` | The drive's tips; `?corner=` for one corner (chapter 08) |
 | `/api/live/state` | The recorder's state as a short document, including the sentence that goes with an error code |
 | `/api/health` | `ok`, `app_version`, `contract_version`, `format_version`, `uptime_s` |
 | `/api/session/end` | The answer to **End session** (POST only) |
@@ -114,7 +118,7 @@ The app's own page is at the address the console prints. The addresses below the
 | `/api/overlay/state` | The overlay's values, read by the overlay plugin in SimHub. Read-only (chapter 12) |
 | `/api/overlay/settings` | Which lap the overlay's gap is measured against: read with GET, saved by the page's **Save** with POST |
 
-The second screen answers only these: the pairing page `/` and `/pair`, the live page `/live`, `/api/live/state`, `/api/second-screen`, the clip `/wake.mp4`, and — only when there is a certificate — `/setup.crt`, `/setup.cer` and `/setup.mobileconfig`; and `/forget`, the **forget all devices** button, and `/window`, which opens the live page in a window of its own on this PC — each takes a POST from this PC only. Everything else answers `the second screen has no <path>. It serves the pairing page, /live, /api/live/state, /api/second-screen and /wake.mp4, and nothing else.`.
+The second screen answers only these: the pairing page `/` and `/pair`, the live page `/live`, the drive report `/report`, the tips `/tips` and `/api/tips`, `/api/live/state`, `/api/second-screen`, the clip `/wake.mp4`, the home-screen files `/manifest.webmanifest`, `/sw.js` and three icons, and — only when there is a certificate — `/setup.crt`, `/setup.cer` and `/setup.mobileconfig`; and `/forget`, the **forget all devices** button, and `/window`, which opens the live page in a window of its own on this PC — each takes a POST from this PC only. Everything else answers `the second screen has no <path>. It serves the pairing page, /live, /report, /tips, /api/tips, /api/live/state, /api/second-screen, /wake.mp4, the home-screen manifest, its icons and /sw.js, and nothing else.`.
 
 ## File names
 
@@ -126,6 +130,7 @@ The second screen answers only these: the pairing page `/` and `/pair`, the live
 | `replay.bat`, `check.bat`, `recover.bat`, `dump.bat` | The helper files (above) |
 | `sessions\` | One folder per drive. Chapter 15 |
 | `exports\` | One zip per exported drive, written by **Export** |
+| `backups\` | The files **Back up everything** writes. Chapter 13 |
 | `.venv\` | The private Python environment the app installed for itself, on top of the Python 3.12 you installed. The first start builds it |
 | `.cache\` | The store: the app's own stored answers, rebuilt when needed (except `second_screen\`). Never your drives |
 | `.scratch\` | A scratch folder the app uses while an import is checked. Nothing to keep |
@@ -151,6 +156,7 @@ The folder's name is the drive's name, and it is what History shows: `<date>_<ti
 | `raw.csv.gz` | Every recorded row as one stream. A drive recorded by this build keeps its rows in its lap files instead |
 | `channels.json` | What the source promised about its channels — units, and whether it knows a lap's validity |
 | `session.inprogress` | Present only while the drive is being recorded. If it is left behind by a crash, the next start repairs the drive |
+| `driver.json` | Whose drive it is, when you gave it a driver's name |
 | `session.lock` | The claim a repairing or recording Sim Coach holds on the folder, so two of them never repair one drive at once |
 | `session.discard` | A folder that recorded nothing and that Windows would not let the close delete. The next start deletes it, after checking again that it holds no lap and fewer than five rows |
 
@@ -162,6 +168,7 @@ The folder's name is the drive's name, and it is what History shows: `<date>_<ti
 | --- | --- |
 | `.cache\` | The store's root, inside the app's folder |
 | `.cache\facts\` | One folder per drive: the stored answers about that drive's laps |
+| `.cache\phone-report\` | The phone's drive reports, kept so they open at once |
 | `.cache\second_screen\token` | The pairing token, kept so a tablet that has paired survives a restart |
 | `.cache\second_screen\tls\cert.pem` and `key.pem` | The certificate that makes the second screen https, and its key |
 | `.cache\second_screen\tls\simcoach.cnf` | The configuration file the certificate is made with, written beside it |
@@ -185,9 +192,9 @@ Four places show the version.
 
 | Place | What it reads |
 | --- | --- |
-| The page's title line | `Sim Coach v0.4.2` |
+| The page's title line | `Sim Coach v0.4.5` |
 | The footer of every page | `contract 1.9 · lap files v1` |
-| The console window, at every start | `[Sim Coach] 0.4.2 · contract 1.9` |
+| The console window, at every start | `[Sim Coach] 0.4.5 · contract 1.9` |
 | `/api/health` | `app_version`, `contract_version`, `format_version` |
 
 So a screenshot of the page's title line, or the console's version line, always names the version you are running.

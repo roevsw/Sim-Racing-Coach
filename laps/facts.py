@@ -2290,11 +2290,11 @@ def record_state(payload: dict[str, Any], folder: str | Path) -> tuple[bool, str
             return False, f"the recording it used ({twin}) is not beside it any more"
         return True, ""
     if natives is not None:
-        # a record that used **no** twin: a native window of its car/track/layout that appeared or
-        # went may be its twin, so only these few records follow the count (a native drive's own
-        # count is always 0). A record with a twin never does.
+        # a record that used **no** twin: a native window of its car/track/layout that appeared may be
+        # its twin, so only these few records follow the count (a native drive's own count is always
+        # 0). A record with a twin never does.
         now = drive_twins(folder)
-        if int(natives) != now:
+        if now > int(natives):             # one that left was not the twin of a record without one
             return False, (f"{_recording_count(now)} of this car and track now, and its record was "
                            f"built beside {_recording_count(int(natives))}")
     return True, ""
@@ -2350,21 +2350,26 @@ def forget_drive(folder: str | Path) -> None:
         pass
 
 
-def forget_twins_of(folder: str | Path, *, appeared: bool = False) -> list[str]:
+def forget_twins_of(folder: str | Path, *, appeared: bool = False,
+                    keep: Iterable[str] = ()) -> list[str]:
     """Drop the page records that depend on `folder` as their twin. LOCAL FIX L26 (rig 2026-12-10).
 
     Called where a drive is deleted, loses laps, or is imported — the only moments a twin changes.
     A record that **names** `folder` as its twin is dropped (its merged validity came from there).
     With `appeared=True` (an import) the records of the same car/track/layout in the same sessions
     folder that used **no** twin are dropped too, because the new drive may now be theirs. A dropped
-    record is one drive built again, by the sweep or by the page that asks. Returns the drive names.
+    record is one drive built again, by the sweep or by the page that asks. `keep` names drives whose
+    record stays: the other recordings of a drive that was just named as a whole. Returns the drive names.
     Never raises.
     """
+    from core import driver as core_driver
     from core.session import read_json
 
     folder = Path(folder)
     dropped: list[str] = []
+    keep = set(keep)
     wanted = None
+    wanted_driver = core_driver.key(folder)
     if appeared:
         try:
             from laps import pb
@@ -2380,11 +2385,12 @@ def forget_twins_of(folder: str | Path, *, appeared: bool = False) -> list[str]:
         try:
             payload = read_json(path)
             other = Path(str(payload.get("folder") or ""))
-            if other == folder or other.parent != folder.parent:
+            if other == folder or other.parent != folder.parent or other.name in keep:
                 continue
             twin = payload.get("twin")
             drop = twin is not None and str(twin) == folder.name
-            if not drop and appeared and twin is None and wanted is not None and all(wanted):
+            if (not drop and appeared and twin is None and wanted is not None and all(wanted)
+                    and core_driver.key(other) == wanted_driver):
                 from laps import pb
 
                 mine = read_json(other / "session.json")

@@ -65,6 +65,10 @@ Copied unchanged from the project specification, section 12. Nothing in this sec
 `lap_length_m` is optional: how far a **timed lap** runs on a layout whose finish is not its start (§6).
 A drive without it has laps as long as `track_length_m`.
 
+**`driver.json`** (optional, beside `session.json`): `{"v": 1, "driver": "Name"}` says whose drive it is
+(`core.driver`). Without it the drive is the owner's. Laps are compared within one driver, as within one car,
+track and layout. It is not part of `format_version`, and no stored record is keyed on it.
+
 **Lap CSV columns** (header row, comma separator, decimal point, UTF-8, ~60 rows per second):
 
 | Column | Unit | Notes |
@@ -390,6 +394,10 @@ The overlay consumes only `live.*`; it never calls analysis directly.
     is paused — measured, a 79.4 s out-lap against native's 2.0 s — so a pause is a flag, not a gap.
     The receiver copies it to `status().paused`, which is the gate the service already applies to
     the native adapter (§4 A2).
+  - `in_menu` is also true whenever the game's own state (`mGameState`, AMS2 and the Project CARS
+    games) is anything but 2, "playing". SimHub's two flags are both false in AMS2's state 4, "in the
+    menu, clock running", which is where a car sent back to the pits stands: measured, 13 hours of it
+    were recorded as one lap. `hello.flags.game_state` says whether the state could be read.
 - `{"v":1,"hello":{game, track, layout, car, car_class, hz, units,
   capabilities:{channel:bool}, track_length_m, compound_codes}}`, on connect, immediately on a
   change of game, and every second.

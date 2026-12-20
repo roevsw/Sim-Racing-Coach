@@ -118,9 +118,9 @@ def bar(name: str, *, left: float, top: float, width: float, height: float, colo
     """A mark, not a plate: a thin line, drawn where a formula says and as wide as one says.
 
     Two formulas and no third: `Width` for a rail whose length is a reading (the gap, the brake
-    countdown, a pedal) and `Top` for a mark whose *place* is the reading (one column of the strip's
-    speed trace). A mark that moves has no static top of its own: `top` is then the row it would sit at
-    if nothing moved it, which is the box the mark belongs to.
+    countdown) and `Top` for a mark whose *place* is the reading. A mark that moves has no static top
+    of its own: `top` is then the row it would sit at if nothing moved it, which is the box the mark
+    belongs to.
     """
     item = {
         "$type": RECT,

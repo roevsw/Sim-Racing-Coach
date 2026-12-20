@@ -102,6 +102,10 @@ written out by hand:
 GET  /                    the pairing page: the address, the QR code, the kiosk button, and what is exposed
 GET  /pair                the same page, and it re-reads the address on every load
 GET  /live                the small-screen live page               (core/live_page.py)
+GET  /report              a finished drive's report               (core/phone_report.py, 0.4.3)
+GET  /tips, /api/tips     a finished drive's tips, as a page and as JSON (core/tips_page.py, 0.4.4)
+GET  /manifest.webmanifest, /sw.js, /icon-192.png, /icon-512.png, /apple-touch-icon.png
+                          the home-screen files                   (core/phone_app.py, 0.4.4)
 GET  /api/live/state      the poll: the live numbers, trimmed      (never the heavy tabs)
                           and `?hold=` — what the page says holds its screen (v0.3.34)
 GET  /api/second-screen   the address, the port, the poll's own cost (v0.3.31) and `hold` (v0.3.34)
@@ -416,8 +420,13 @@ The poll also carries its own cost (v0.3.31, item 2d): `poll_last_s`, `poll_tota
 listener's own wall clock — from the end of the request head to the answer being built — and not the
 tablet's round trip.
 
-**Not exposed**, by construction: the laps' rows, the map's outline, any other session's name, the
-pool's size, any file path, the warm-up's state — and **nothing writable**, with one deliberate
+**Two pages about finished drives** (0.4.4): `/report` and `/tips` (`/api/tips` as JSON). They show a drive's
+car, track, date, laps, ideal lap, costliest corners, the best lap's speed, throttle and brake, and its tips,
+and they list the newest finished drives by name. The report is built in a process of its own
+(`core.phone_report_worker`) and kept in `.cache/phone-report/`. The home-screen files (`/manifest.webmanifest`,
+`/sw.js`, three icons) carry no drive data.
+
+**Not exposed**, by construction: the laps' rows, the map's outline, any file path, the warm-up's state — and **nothing writable**, with one deliberate
 exception. There is no address here that deletes a lap, imports a zip, ends a session or changes a
 setting. The token is in the address on purpose (a QR code has to carry it); anyone on the private
 network who has the pairing page has it, and that is the trust boundary — the driver's final

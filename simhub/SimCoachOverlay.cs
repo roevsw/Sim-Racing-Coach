@@ -56,13 +56,7 @@ namespace SimCoach
             + "CornerName, CornerDirection, CornerPhase, CornerToEntryM, CornerToExitM, "
             + "CornerEntryKmh, CornerSlowestKmh, CornerGear, BrakeInM, CornerNote, "
             + "GearClean, RawGear, Neutral, NeutralS, BrakeZone, GearHint, "
-            + "NextCornerName, NextCornerInM, SessionLaps, SessionTimed, "
-            + "TraceLive1, TraceLive2, TraceLive3, TraceLive4, TraceLive5, TraceLive6, "
-            + "TraceLive7, TraceLive8, TraceLive9, TraceLive10, TraceLive11, TraceLive12, "
-            + "TraceLive13, TraceLive14, TraceLive15, TraceLive16, TraceLive17, TraceLive18, "
-            + "TraceRef1, TraceRef2, TraceRef3, TraceRef4, TraceRef5, TraceRef6, "
-            + "TraceRef7, TraceRef8, TraceRef9, TraceRef10, TraceRef11, TraceRef12, "
-            + "TraceRef13, TraceRef14, TraceRef15, TraceRef16, TraceRef17, TraceRef18";
+            + "NextCornerName, NextCornerInM, SessionLaps, SessionTimed";
 
         /// <summary>The icon in SimHub's left menu: 24 by 24, one colour, drawn here so the plugin
         /// needs no picture resource.</summary>
@@ -320,46 +314,6 @@ namespace SimCoach
 
             Attach("SessionLaps", () => Current().Whole(Current().Values.SessionLaps));
             Attach("SessionTimed", () => Current().Whole(Current().Values.SessionTimed));
-
-            // The strip's speed trace: one row per column, for the lap being driven and for the
-            // reference lap. `TraceLive1` is the left of the window and `TraceLive18` the right; an
-            // empty one is a column with no value, and the mark it belongs to hides itself.
-            Attach("TraceLive1", () => Current().Number(Current().Values.TraceLive[0]));
-            Attach("TraceLive2", () => Current().Number(Current().Values.TraceLive[1]));
-            Attach("TraceLive3", () => Current().Number(Current().Values.TraceLive[2]));
-            Attach("TraceLive4", () => Current().Number(Current().Values.TraceLive[3]));
-            Attach("TraceLive5", () => Current().Number(Current().Values.TraceLive[4]));
-            Attach("TraceLive6", () => Current().Number(Current().Values.TraceLive[5]));
-            Attach("TraceLive7", () => Current().Number(Current().Values.TraceLive[6]));
-            Attach("TraceLive8", () => Current().Number(Current().Values.TraceLive[7]));
-            Attach("TraceLive9", () => Current().Number(Current().Values.TraceLive[8]));
-            Attach("TraceLive10", () => Current().Number(Current().Values.TraceLive[9]));
-            Attach("TraceLive11", () => Current().Number(Current().Values.TraceLive[10]));
-            Attach("TraceLive12", () => Current().Number(Current().Values.TraceLive[11]));
-            Attach("TraceLive13", () => Current().Number(Current().Values.TraceLive[12]));
-            Attach("TraceLive14", () => Current().Number(Current().Values.TraceLive[13]));
-            Attach("TraceLive15", () => Current().Number(Current().Values.TraceLive[14]));
-            Attach("TraceLive16", () => Current().Number(Current().Values.TraceLive[15]));
-            Attach("TraceLive17", () => Current().Number(Current().Values.TraceLive[16]));
-            Attach("TraceLive18", () => Current().Number(Current().Values.TraceLive[17]));
-            Attach("TraceRef1", () => Current().Number(Current().Values.TraceRef[0]));
-            Attach("TraceRef2", () => Current().Number(Current().Values.TraceRef[1]));
-            Attach("TraceRef3", () => Current().Number(Current().Values.TraceRef[2]));
-            Attach("TraceRef4", () => Current().Number(Current().Values.TraceRef[3]));
-            Attach("TraceRef5", () => Current().Number(Current().Values.TraceRef[4]));
-            Attach("TraceRef6", () => Current().Number(Current().Values.TraceRef[5]));
-            Attach("TraceRef7", () => Current().Number(Current().Values.TraceRef[6]));
-            Attach("TraceRef8", () => Current().Number(Current().Values.TraceRef[7]));
-            Attach("TraceRef9", () => Current().Number(Current().Values.TraceRef[8]));
-            Attach("TraceRef10", () => Current().Number(Current().Values.TraceRef[9]));
-            Attach("TraceRef11", () => Current().Number(Current().Values.TraceRef[10]));
-            Attach("TraceRef12", () => Current().Number(Current().Values.TraceRef[11]));
-            Attach("TraceRef13", () => Current().Number(Current().Values.TraceRef[12]));
-            Attach("TraceRef14", () => Current().Number(Current().Values.TraceRef[13]));
-            Attach("TraceRef15", () => Current().Number(Current().Values.TraceRef[14]));
-            Attach("TraceRef16", () => Current().Number(Current().Values.TraceRef[15]));
-            Attach("TraceRef17", () => Current().Number(Current().Values.TraceRef[16]));
-            Attach("TraceRef18", () => Current().Number(Current().Values.TraceRef[17]));
         }
 
         private void Attach<T>(string name, Func<T> value)

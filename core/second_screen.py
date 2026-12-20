@@ -15,9 +15,14 @@ The one program it ever starts is the driver's own browser, on the driver's clic
 (`open_app_window`, 2026-12-15, below): never for a poll, a page or a tablet.
 
 **What it can do, and what it cannot.** The route table is written out below by hand — `/`, `/pair`,
-`/live`, `/api/live/state`, `/api/second-screen`, `/wake.mp4` and a favicon — and every one of them is
-a **read**; the two routes that are not are named next. There is no route that deletes a lap, imports a zip or ends a session, and there
-cannot be: those are POSTs of `core.serve.app`, and this listener never sees that app object. A method
+`/live`, `/report`, `/tips`, `/api/tips`, `/api/live/state`, `/api/second-screen`, `/wake.mp4`, the
+home-screen install files (`/manifest.webmanifest`, `/sw.js`, the three icons) — and every one of them is
+a **read**; the two routes that are not are named next. `/report` is the drive report on a
+phone or tablet (`core/phone_report.py`): a finished drive, every lap with the best lap marked, the
+ideal lap, the corners that cost most and the speed, throttle and brake of the best lap, built off
+this listener's request path and cached, so it reads the same with the game closed. There is no route
+that deletes a lap, imports a zip or ends a session, and there cannot be: those are POSTs of
+`core.serve.app`, and this listener never sees that app object. A method
 that is not GET or HEAD is answered **405 with a sentence**, not with the app's table, so the refusal
 says what happened. `tests/test_second_screen.py` walks every POST route of `core.serve.app` and proves
 this listener does not answer it.
@@ -87,7 +92,7 @@ from pathlib import Path
 from typing import Any, Callable, Sequence
 from urllib.parse import parse_qs, unquote
 
-from core import live_page, no_window
+from core import live_page, no_window, phone_app, phone_report
 
 #: The second port: the app's own port plus 20 (8765 live -> 8787, 8766 replay -> 8788), above the
 #: twenty `core.serve._free_port` scans, so two app instances never fight over the second screen.
@@ -943,6 +948,15 @@ ROUTES: dict[str, str] = {
     "/": "pairing",
     "/pair": "pairing",
     "/live": "live",
+    # the finished drive's report (`core/phone_report.py`): read-only like the rest, one drive named by
+    # `?s=<session>` or the newest finished one, and another lap's corners by `?lap=<number>`
+    "/report": "report",
+    # the tips of a finished drive, in plain words — the top three and one sentence for a corner
+    # the driver picks, read from the drive's stored report (CONTRACT §8). A read like the rest: it
+    # opens no drive for writing, builds no report, and answers the newest finished drive (or the
+    # `session` it names).
+    "/tips": "tips",
+    "/api/tips": "tips_json",
     "/api/live/state": "state",
     "/api/second-screen": "facts",
     "/wake.mp4": "wake",
@@ -960,6 +974,17 @@ ROUTES: dict[str, str] = {
     "/setup.crt": "certificate",
     "/setup.cer": "certificate_der",
     "/setup.mobileconfig": "certificate_profile",
+    # **The home-screen install files**: the web app manifest, the three icons drawn from the
+    # app's own wheel mark and the service worker that keeps the page shell on the device. They are
+    # reads like the rest — a file the device fetches — and every one still takes the token, which
+    # is why the pages' links and the manifest's own `start_url` and `src` carry `?t=`. Built by
+    # `core/phone_app.py`; the manifest and the service worker are served for every listener, and
+    # the offline shell registers only where the browser has a secure context (an https listener).
+    "/manifest.webmanifest": "manifest",
+    "/sw.js": "service_worker",
+    "/icon-192.png": "icon",
+    "/icon-512.png": "icon",
+    "/apple-touch-icon.png": "icon",
 }
 
 #: The two routes that are not a read, and the three things each requires: POST (so no link, prefetch
@@ -1604,6 +1629,7 @@ class SecondScreen:
                  token: str | None = None, state: Callable[[], dict[str, Any]] | None = None,
                  sessions_dir: str | Path | None = None,
                  ideal: IdealCache | None = None,
+                 report_cache: "phone_report.PhoneReportCache | None" = None,
                  token_file: str | Path | None = None,
                  certificate: tuple[str | Path, str | Path] | None = None) -> None:
         #: `token_file` is None for a measurement, a kiosk and every test: a token in memory, gone with
@@ -1680,6 +1706,11 @@ class SecondScreen:
         self._state = state or _default_state
         self._sessions_dir = Path(sessions_dir) if sessions_dir is not None else None
         self._ideal = ideal or IdealCache()
+        #: The drive report's built payloads (`core/phone_report.py`). Its worker thread is started by
+        #: the first report request and never by `start()`, so a listener nobody asks for a report still
+        #: adds the three threads `test_the_listener_adds_three_threads_and_no_process` counts.
+        self._report_cache = (report_cache if report_cache is not None
+                              else phone_report.PhoneReportCache(sessions_dir=self._sessions_dir))
         self._loop: asyncio.AbstractEventLoop | None = None
         self._server: asyncio.AbstractServer | None = None
         self._stop_event: asyncio.Event | None = None
@@ -1700,7 +1731,8 @@ class SecondScreen:
     def urls(self, host: str) -> dict[str, str]:
         base = f"{self.scheme}://{host}:{self.port}"
         return {"pair": f"{base}/pair?t={self.token}",
-                "live": f"{base}/live?t={self.token}"}
+                "live": f"{base}/live?t={self.token}",
+                "report": f"{base}/report?t={self.token}"}
 
     def qr_markup(self) -> str:
         """The live address as a QR symbol, as SVG — or `""` when no tablet could use an address.
@@ -1872,6 +1904,7 @@ class SecondScreen:
 
     def stop(self) -> None:
         self._stop_readers()
+        self._report_cache.stop()
         loop, stop, thread = self._loop, self._stop_event, self._thread
         if loop is not None and stop is not None:
             loop.call_soon_threadsafe(stop.set)
@@ -2139,7 +2172,9 @@ class SecondScreen:
         if route is None:
             return _text_page("second screen",
                               f"the second screen has no {path}. It serves the pairing page, /live, "
-                              f"/api/live/state, /api/second-screen and /wake.mp4, and nothing else.",
+                              f"/report, /tips, /api/tips, /api/live/state, /api/second-screen, "
+                              f"/wake.mp4, the home-screen manifest, its icons and /sw.js, and "
+                              f"nothing else.",
                               status=404)
         if route == "pairing":
             return Response(200, self.pairing_html(
@@ -2147,11 +2182,34 @@ class SecondScreen:
         if route == "live":
             hidden = live_page.hidden_from((params.get("hide") or [None])[0])
             pinned = (params.get("hide") or [None])[0] is not None
-            return Response(200, live_page.render(hide=hidden if pinned else None).encode("utf-8"))
+            theme = (params.get("theme") or [phone_app.DEFAULT_THEME])[0]
+            wrong = phone_app.theme_error(theme)
+            if wrong:
+                return Response(400, wrong.encode("utf-8"), "text/plain")
+            return Response(200, live_page.render(hide=hidden if pinned else None,
+                                                  token=self.token, theme=theme).encode("utf-8"))
+        if route == "manifest":
+            theme = (params.get("theme") or [phone_app.DEFAULT_THEME])[0]
+            wrong = phone_app.theme_error(theme)
+            if wrong:
+                return Response(400, wrong.encode("utf-8"), "text/plain")
+            return Response(200, phone_app.manifest_json(self.token, theme=theme),
+                            "application/manifest+json; charset=utf-8")
+        if route == "service_worker":
+            return Response(200, phone_app.service_worker().encode("utf-8"),
+                            "text/javascript; charset=utf-8")
+        if route == "icon":
+            size = phone_app.ICON_ROUTES[path]
+            return Response(200, phone_app.icon(size), "image/png",
+                            extra=(("Cache-Control", "private, max-age=86400"),))
+        if route in ("tips", "tips_json"):
+            return self.tips_answer(params, as_json=(route == "tips_json"))
         if route == "facts":
             fresh = (params.get("fresh") or [""])[0] not in ("", "0")
             return Response(200, json.dumps(self.facts(fresh=fresh)).encode("utf-8"),
                             "application/json")
+        if route == "report":
+            return self.report_response(params, token=given)
         if route == "wake":
             # the NoSleep clip: constant bytes, so it is cacheable (the token in the address is stable
             # across a restart now), and 1 619 B once per page load rather than in every page
@@ -2198,6 +2256,107 @@ class SecondScreen:
         # reporting the state costs no extra request and can be no older than one poll.
         self.note_hold((params.get("hold") or [""])[0], peer=peer)
         return Response(200, json.dumps(self.state_payload()).encode("utf-8"), "application/json")
+
+    def report_response(self, params: dict[str, list[str]], *, token: str) -> Response:
+        """The drive report on a phone or tablet (`core/phone_report.py`) — a finished drive, read
+        only, and never built on this listener's thread.
+
+        `?s=<session>` picks a drive; without it the newest finished drive is served, so the page a
+        phone keeps open is the drive that just ended (and a drive still being recorded says so and
+        refreshes until it closes). `?lap=<n>` picks the lap whose corners are shown. The payload is
+        answered from `PhoneReportCache` — memory or the cache folder under the state root — and a
+        miss starts one background build and answers a short page that refreshes itself; the
+        listener's thread never runs the report build.
+        """
+        sessions = self._report_cache.sessions_folder()
+        wanted = (params.get("s") or [""])[0]
+        if wanted:
+            folder = _session_folder(sessions, wanted)
+            if folder is None:
+                return Response(404, phone_report.render_notice(
+                    "drive report",
+                    "there is no drive by that name on this PC. Open the report without a drive "
+                    "name for the newest finished one.",
+                    token=token, back="/report").encode("utf-8"))
+        else:
+            folder = phone_report.latest_finished(sessions)
+            if folder is None:
+                return Response(200, phone_report.render_notice(
+                    "drive report",
+                    "no finished drive yet: record a drive and its report appears here. This "
+                    "page works with the game closed.",
+                    token=token).encode("utf-8"))
+        if (folder / "session.inprogress").exists():
+            return Response(200, phone_report.render_notice(
+                "drive report",
+                "this drive is still being recorded: the report is for a finished drive, and this "
+                "page refreshes itself once the drive has closed.",
+                token=token, refresh_s=5).encode("utf-8"))
+        lap_text = (params.get("lap") or [""])[0]
+        lap = int(lap_text) if lap_text.isascii() and lap_text.isdigit() and len(lap_text) < 6 else None
+        payload, state = self._report_cache.status(folder, lap)
+        if payload is not None:
+            recent = self._report_cache.recent()
+            return Response(200, phone_report.render(payload, token=token, recent=recent)
+                            .encode("utf-8"))
+        if state == "failed":
+            detail = self._report_cache.failure(folder, lap) or "unknown error"
+            return Response(200, phone_report.render_notice(
+                "drive report",
+                "the report could not be built for this drive: " + detail
+                + ". This page tries again by itself.",
+                token=token, refresh_s=15, back="/report").encode("utf-8"))
+        return Response(200, phone_report.render_notice(
+            "drive report",
+            "the report is being prepared on this PC; this page refreshes itself in a moment.",
+            token=token, refresh_s=2).encode("utf-8"))
+
+    def tips_answer(self, params: dict[str, list[str]], *, as_json: bool = False) -> Response:
+        """A finished drive's tips in plain words, read from the drive's stored report.
+
+        Read-only like every other GET here: it names a drive (the newest finished one, or the
+        `session` the address carries), reads that drive's stored record (`analysis.tips`) and
+        answers the page (`core.tips_page`) or the same payload as JSON. It never builds a report
+        — a drive whose record is not ready says so — and the tokens and private-peer rules are
+        the ones every route already went through in `handle()`.
+        """
+        from analysis import tips as tips_mod
+        from core import tips_page
+
+        sessions_dir = self._sessions_dir
+        if sessions_dir is None:
+            from core import serve
+
+            sessions_dir = serve.SESSIONS_DIR
+        # `session` is this route's own name; `s` is the shorter one the phone pages use
+        wanted = ((params.get("session") or params.get("s") or [""])[0]).strip()
+        corner = (params.get("corner") or [""])[0].strip() or None
+        if wanted:
+            folder = _session_folder(sessions_dir, wanted)
+            if folder is None:
+                return _text_page("tips", "there is no finished drive with that name on this PC.",
+                                  status=404)
+        else:
+            folder = tips_mod.newest_drive(sessions_dir)
+        if folder is None:
+            payload: dict[str, Any] = {
+                "ready": False, "session_id": None, "track": None, "layout": None, "car": None,
+                "date_utc": None, "tips": [], "corners": [], "corner": None, "unsupported": [],
+                "note": "no finished drive yet",
+            }
+        else:
+            payload = dict(tips_mod.drive_tips(folder, corner=corner))
+        if as_json:
+            return Response(200, json.dumps(payload).encode("utf-8"), "application/json",
+                            extra=(("Cache-Control", "no-store"),))
+        recent = tips_mod.recent_drives(sessions_dir, limit=5) if folder is not None else []
+        session_id = str(payload.get("session_id") or "")
+        # the full drive report, when this listener serves one (`/report`); nothing when it does not
+        report_href = (f"/report?t={self.token}&s={session_id}"
+                       if session_id and "/report" in ROUTES else "")
+        page = tips_page.render(payload, token=self.token, sessions=recent, report_href=report_href)
+        return Response(200, page.encode("utf-8"), "text/html; charset=utf-8",
+                        extra=(("Cache-Control", "no-store"),))
 
     def open_window(self) -> dict:
         """This listener's live page in a window of its own on this PC (`open_app_window`).
@@ -2285,6 +2444,22 @@ class SecondScreen:
                          f'<p class="note">The <a href="{html.escape(pair, quote=True)}">look again</a> '
                          f'link at the top of this page re-reads the address; so does this page every '
                          f'ten seconds while it is open.</p>')
+        # The drive report has a code of its own: it was one word in a sentence here and one more inside
+        # the closed line of the footer, and the driver could not find it.
+        report_here = html.escape(self.urls("127.0.0.1")["report"] if local
+                                  else f"/report?t={self.token}", quote=True)
+        report_code = ""
+        if addresses:
+            report = self.urls(addresses[0])["report"]
+            report_code = (f'<p class="address"><a href="{html.escape(report, quote=True)}">'
+                           f'{html.escape(report)}</a></p><div class="qr">{qr_svg(report)}</div>')
+        report_part = (
+            '<h2 id="report">The drive report on your phone</h2>'
+            '<p>Your newest finished drive: the laps, your ideal lap, the corners that cost most, and the '
+            'best lap\u2019s speed, throttle and brake. The game may be closed. '
+            + ('Point the phone\u2019s camera at <strong>this</strong> code, with the phone on the same '
+               'Wi-Fi as this PC, or ' if addresses else 'On this PC, ')
+            + f'<a href="{report_here}">open it here</a>.</p>' + report_code)
         forget = ""
         if is_loopback_peer(peer):
             forget = f"""
@@ -2385,6 +2560,7 @@ The address, the code and every control here are read-only from a device.</p>"""
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sim Coach · second screen</title>
+{phone_app.head_tags(self.token)}
 <style>
  body {{ font: 15px/1.5 system-ui, sans-serif; margin: 1.5rem; color: #1d1d1f; background: #fff;
         max-width: 44rem; }}
@@ -2403,16 +2579,23 @@ every load, and every ten seconds while it is open, so a cable or Wi-Fi change s
 restart.</p>
 {banner}
 {keep}
+{phone_app.install_note(secure=bool(self._certificate))}
 <p>Point the tablet's or phone's camera at the code, or open the address below. Both carry this
-run's token, and both open the <a{own} href="{html.escape(live_local, quote=True)}">small live page</a>.</p>
+run's token, and both open the <a{own} href="{html.escape(live_local, quote=True)}">small live page</a>;
+the finished drive is at <a href="/report?t={token_q}">the drive report</a>.</p>
 {own_note}
 {''.join(cards)}
+{report_part}
+<h2>On this PC</h2>
 <p><button id="kiosk" data-url="{html.escape(live_local, quote=True)}">Open a kiosk window</button>
 <span class="note">— for the second monitor on the rig; the same window can be opened as
 <code>msedge --app=&lt;address&gt;</code>. It uses 127.0.0.1, which is this PC and not a tablet.</span></p>
 {forget}
 <p class="note">What this exposes: the numbers the small page draws — the lap, last, best, the delta to
-your ideal, the sector, speed, and whether the recorder is writing. What it does not: there is no
+your ideal, the sector, speed, and whether the recorder is writing — and the drive report: a finished
+drive's laps, its ideal lap, its costliest corners and the best lap's speed, throttle and brake, its tips,
+and the names of the newest drives.
+What it does not: there is no
 address here that deletes a lap, imports a zip or ends a session — those are POSTs of the app's own
 window, and this listener answers GET and HEAD only. There are two exceptions, both POSTs that answer
 this computer only: the forget button above, and all it does is replace the token; and opening the
@@ -2486,8 +2669,10 @@ def start_in_process(*, port: int = DEFAULT_PORT,
         token_file = token_path()
     if certificate is None and persist_token:
         certificate = find_certificate()
+    # this listener lives in the window that records: the drive report is built in a process of its own
+    reports = phone_report.PhoneReportCache(sessions_dir=sessions_dir, own_process=True)
     screen = SecondScreen(port=port, state=state, sessions_dir=sessions_dir, token_file=token_file,
-                          certificate=certificate)
+                          certificate=certificate, report_cache=reports)
     try:
         screen.start()
     except Exception as exc:
@@ -2530,9 +2715,13 @@ def chrome() -> str:
         return ""
     live = html.escape(screen.urls("127.0.0.1")["live"], quote=True)
     pair = html.escape(screen.urls("127.0.0.1")["pair"], quote=True)
+    report = html.escape(screen.urls("127.0.0.1")["report"], quote=True)
     button = (f' · <button id="secondscreen" data-url="{live}"'
               ' title="a read-only live page on a second screen: a tablet, a phone or a DDU">'
-              'Second screen</button><span id="secondscreensaid" role="status"></span>')
+              'Second screen</button><span id="secondscreensaid" role="status"></span>'
+              f' · <a href="{pair}#report" target="_blank" rel="noopener"'
+              ' title="the newest finished drive on your phone: opens the QR code to scan">'
+              'Drive report on your phone</a>')
     tablet = screen.tablet_address()
     if tablet is None:
         sentence = html.escape(no_tablet_address_sentence())
@@ -2545,6 +2734,7 @@ def chrome() -> str:
                 f'<span style="display:block;max-width:22rem;margin:.4rem 0;font-size:.85rem">'
                 f'{sentence}</span>'
                 f'<a href="{pair}" target="_blank" rel="noopener">look again</a>'
+                f' · <a href="{report}">drive report</a>'
                 '</details>')
     # The address is the footer's own text and the QR code is right behind it: the driver's browser
     # window shows both, so a tablet's camera reads the code without them typing an IP. It is a
@@ -2561,6 +2751,7 @@ def chrome() -> str:
             f'second screen {address}</summary>'
             f'<span style="display:block;width:9rem;height:9rem">{qr}</span>'
             f'<a href="{pair}" target="_blank" rel="noopener">look again · what it exposes</a>'
+            f' · <a href="{report}">drive report</a>'
             '</details>')
 
 

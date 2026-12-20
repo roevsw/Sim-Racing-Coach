@@ -47,6 +47,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+from core import driver as core_driver
 from core.contract import check_columns
 from core.session import LAPS_DIR, RAW_CSV, SESSION_JSON, meta_from_dict, read_json
 from ingest.lifecycle import MARKER
@@ -356,17 +357,26 @@ def _move_into_place(source: Path, target: Path, *, attempts: int = 20,
 
 
 def import_session(archive: Path, sessions_dir: Path, *,
-                   staging_dir: Path | None = None) -> dict[str, Any]:
+                   staging_dir: Path | None = None, driver: str = "") -> dict[str, Any]:
     """Validate `archive` and install its one session into `sessions_dir`. Raises `Refused`.
 
     The order is the promise: read the whole archive (the CRC of every member), refuse a name that is
     already in History, rebuild the folder in `staging_dir`, check the rebuilt copy, and only then
     rename it into place. A refusal leaves `sessions_dir` exactly as it was and removes its staging.
+
+    `driver` is whose drive the person importing says it is: recorded beside the drive in
+    `driver.json` (`core.driver`) — never in `session.json`, so the drive's stored records stay this
+    build's answer. Empty keeps a name the archive itself carries; a named archive and no name given
+    stays that driver's; an archive that carries a `driver.json` which cannot be read is refused
+    rather than imported as the owner's.
     """
     archive = Path(archive)
     sessions_dir = Path(sessions_dir)
     if not archive.is_file():
         raise Refused(f"no such file: {archive}", DAMAGED)
+    name_problem = core_driver.problem(driver)
+    if name_problem is not None:
+        raise _for(archive, f"{name_problem}; nothing was imported")
     size = archive.stat().st_size
     if size == 0:
         raise _for(archive, "the file is empty; nothing was imported")
@@ -413,6 +423,24 @@ def import_session(archive: Path, sessions_dir: Path, *,
         payload = check_session_folder(work / root, archive)
         if not written:
             raise _for(archive, "the zip holds no files for its session; nothing was imported")
+        # the name the driver gave is recorded beside the drive, in `driver.json` — never in
+        # `session.json`. An empty name keeps the one the archive carried (a shared drive keeps its
+        # driver) and leaves an owner's own drive without a sidecar; a name file the archive carried
+        # but that cannot be read is refused instead of becoming the owner's.
+        chosen_driver = core_driver.clean(driver)
+        if chosen_driver:
+            had_driver_file = (work / root / core_driver.DRIVER_JSON).is_file()
+            try:
+                core_driver.write(work / root, chosen_driver)
+            except OSError as exc:
+                raise _for(archive, f"the driver name could not be written beside the session ({exc}); "
+                                    f"nothing was imported") from exc
+            if not had_driver_file:
+                written += 1
+        else:
+            chosen_driver, why = core_driver.read(work / root)
+            if why:
+                raise _for(archive, f"{why}; nothing was imported")
         target = sessions_dir / root
         try:
             _move_into_place(work / root, target)
@@ -430,12 +458,14 @@ def import_session(archive: Path, sessions_dir: Path, *,
 
     laps = [lap for lap in payload.get("laps") or [] if isinstance(lap, dict)]
     total = sum(path.stat().st_size for path in target.rglob("*") if path.is_file())
+    whose = f", driver {chosen_driver}" if chosen_driver else ""
     sentence = (f"imported {root} — {len(laps)} lap(s), {written} file(s), "
-                f"{total / 1048576:.1f} MB; it is in History")
+                f"{total / 1048576:.1f} MB{whose}; it is in History")
     if dropped:
         sentence += f" ({', '.join(sorted(dropped))} left out)"
     return {"session": root, "path": str(target), "files": written, "bytes": total,
-            "laps": len(laps), "dropped": sorted(dropped), "sentence": sentence}
+            "laps": len(laps), "driver": chosen_driver, "dropped": sorted(dropped),
+            "sentence": sentence}
 
 
 def main(argv: list[str]) -> int:
@@ -444,6 +474,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("archive", type=Path)
     parser.add_argument("--sessions", type=Path, default=None,
                         help="where the sessions live (default sessions/)")
+    parser.add_argument("--driver", default="",
+                        help="whose drive it is (empty: keep the name the zip carries, or the owner)")
     args = parser.parse_args(argv)
     sessions_dir = args.sessions
     if sessions_dir is None:
@@ -451,7 +483,7 @@ def main(argv: list[str]) -> int:
 
         sessions_dir = default_sessions_dir()
     try:
-        result = import_session(args.archive, sessions_dir)
+        result = import_session(args.archive, sessions_dir, driver=args.driver)
     except Refused as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1

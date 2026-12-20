@@ -249,7 +249,7 @@ def _bodies(items) -> list[dict]:
 
 
 def _one(items, suffix: str) -> dict:
-    return next(item for item in items if item["Name"] == "Track000" + suffix)
+    return next(item for item in items if item["Name"] == "Track001" + suffix)
 
 
 def _formula(item: dict, property_name: str) -> str:
@@ -320,29 +320,34 @@ def test_the_body_fades_from_white_through_azure_to_yellow(square):
     assert led.gradient(binding, 9.0) == led.YELLOW
 
 
-def test_the_led_follows_the_cars_own_shift_lights(square):
-    """The file's own colour expression, evaluated where the car's shift lights put the car.
+def test_the_led_steps_with_the_rev_limit() -> None:
+    """White below 80 % of the rev limit, blue from 80 %, yellow from 88 %: solid steps, not a blend.
 
-    The numbers are the sample car's: first light 7 400 rpm, second 8 300, red line 8 600. Below the
-    first light the dots are white, at it azure, between the two they climb to yellow, and the answer
-    does not depend on the gear: an upshift drops the revs, so it drops the colour with them.
+    The limit is the game's own `MaxRpm` (12 600 on the sample car); a car the game reports none for
+    uses the car's SimHub red line, and a car with neither keeps the dots white. The numbers are read
+    out of the shipped map's own `FillColor` expression, evaluated where the revs put the car.
     """
-    body = _one(led.map_items(_projection(square)), led.BODY)
+    body = _one(_shipped()["Screens"][0]["Items"], led.BODY)
     expression = _formula(body, "FillColor")
-    expected = ((3000.0, formulas.LED_WHITE), (7400.0, formulas.LED_BLUE),
-                (8300.0, formulas.LED_YELLOW), (8600.0, formulas.LED_YELLOW))
-    for rpm, stage in expected:
-        assert ncalc.evaluate(expression, _state(Rpms=rpm)) == pytest.approx(stage), rpm
-    climbing = ncalc.evaluate(expression, _state(Rpms=7850.0))
-    assert formulas.LED_BLUE < climbing < formulas.LED_YELLOW
-    # a car SimHub says nothing about draws white LEDs, not a colour invented from nothing
+
+    def stage(rpm: float, **extra) -> float:
+        return ncalc.evaluate(expression, _state(Rpms=rpm, **extra))
+
+    assert stage(3000.0) == pytest.approx(formulas.LED_WHITE)
+    assert stage(10079.0) == pytest.approx(formulas.LED_WHITE)
+    assert stage(10080.0) == pytest.approx(formulas.LED_BLUE)       # 80 % of the limit
+    assert stage(11087.0) == pytest.approx(formulas.LED_BLUE)
+    assert stage(11088.0) == pytest.approx(formulas.LED_YELLOW)     # 88 % of the limit
+    assert stage(11970.0) == pytest.approx(formulas.LED_YELLOW)     # 95 %: the red LED comes on top
+    assert stage(12600.0) == pytest.approx(formulas.LED_YELLOW)
+    # a car the game reports no MaxRpm for falls back to the car's SimHub red line (8 600)
+    assert stage(6880.0, MaxRpm=0.0) == pytest.approx(formulas.LED_BLUE)
+    assert stage(7568.0, MaxRpm=0.0) == pytest.approx(formulas.LED_YELLOW)
+    assert stage(6880.0, MaxRpm=500.0) == pytest.approx(formulas.LED_BLUE), (
+        "a MaxRpm below 1 000 is not reported, not a 500 rpm engine")
+    # a car with no limit known at all draws white LEDs, not a colour invented from nothing
     assert ncalc.evaluate(expression, samples.scenario("absent", "stopped")) == formulas.LED_WHITE
-    # a car with no shift points at all falls back to SimHub's displayed rev percentage (64 % here),
-    # and to nothing when that is missing too
-    no_lights = dict(CarSettings_RPMShiftLight1=None, CarSettings_RPMShiftLight2=None, Rpms=None)
-    assert ncalc.evaluate(expression, _state(**no_lights)) == pytest.approx(2 * 0.64)
-    assert ncalc.evaluate(expression, _state(CarSettings_CurrentDisplayedRPMPercent=None,
-                                             **no_lights)) == formulas.LED_WHITE
+    assert stage(9000.0, MaxRpm=0.0, CarSettings_RedLineRPM=0.0) == formulas.LED_WHITE
 
 
 def test_the_pit_lane_alternates_between_the_ramps_own_blue_and_yellow(square):
@@ -357,24 +362,35 @@ def test_the_pit_lane_alternates_between_the_ramps_own_blue_and_yellow(square):
     assert ncalc.evaluate("0.4 + if(false, 1, 0)", in_pit) == pytest.approx(formulas.LED_BLUE)
 
 
-def test_the_red_led_is_shown_only_when_the_driver_should_have_shifted(square):
-    """Shown at the second shift light or at the red line, hidden in the pit lane and when unknown.
+def test_the_red_led_is_shown_from_95_percent_and_flashes_at_the_limit() -> None:
+    """The red LED comes on steady from 95 % of the rev limit and flashes at the limit and above.
 
-    It flashes because SimHub's own `BlinkEnabled` is on, which is how the installed dashboards flash
-    an element: a stored `true`, not a binding, because an item that is hidden cannot flash.
+    Its `Visible` is the slot's own rule (`!isnull(MapDot1X)` and the rev rule), so an unused slot
+    stays empty; its `BlinkEnabled` is a binding on SimHub's own flash switch, not a stored `true`:
+    below the limit the switch is zero, so the red LED is steady.
     """
-    shift = _one(led.map_items(_projection(square)), led.SHIFT)
-    expression = _formula(shift, "Visible")
-    assert shift["BlinkEnabled"] is True
-    assert set(shift["Bindings"]) == {"Visible"}
-    shown = lambda **values: ncalc.shows(expression, _state(**values), "Visible") == "shown"
-    assert not shown(Rpms=8299.0)
-    assert shown(Rpms=8300.0)
-    assert shown(Rpms=8600.0)
-    assert shown(Rpms=3000.0, CarSettings_RPMRedLineReached=1.0)
-    assert not shown(Rpms=8300.0, IsInPitLane=True)
-    assert not shown(Rpms=None, CarSettings_RPMShiftLight1=None, CarSettings_RPMShiftLight2=None,
-                     CarSettings_RPMRedLineReached=None, IsInPitLane=None)
+    shift = _one(_shipped()["Screens"][0]["Items"], led.SHIFT)
+    visible, blink = _formula(shift, "Visible"), _formula(shift, "BlinkEnabled")
+    assert set(shift["Bindings"]) == {"Left", "Top", "Visible", "BlinkEnabled"}
+    assert "BlinkEnabled" not in shift, "the flash is a binding on the item, not a stored flag"
+
+    def shown(**values) -> bool:
+        return ncalc.shows(visible, _state(**values), "Visible") == "shown"
+
+    assert not shown(Rpms=11969.0), "below 95 % there is no red LED"
+    assert shown(Rpms=11970.0), "steady red from 95 %"
+    assert shown(Rpms=12600.0)
+    assert shown(Rpms=12600.0, MaxRpm=0.0), "the fallback red line carries the same steps"
+    assert not shown(Rpms=12600.0, IsInPitLane=True), "the pit lane alternation replaces the red LED"
+    assert not shown(Rpms=12600.0, **{"SimCoachOverlay.MapDot1X": None}), "an unused slot is not drawn"
+    assert not shown(Rpms=None, MaxRpm=None, CarSettings_RedLineRPM=None, IsInPitLane=None)
+
+    assert ncalc.evaluate(blink, _state(Rpms=11970.0)) == 0, "95 %: steady, not flashing"
+    assert ncalc.evaluate(blink, _state(Rpms=12599.0)) == 0
+    assert ncalc.evaluate(blink, _state(Rpms=12600.0)) == 1, "at the limit the red LED flashes"
+    assert ncalc.evaluate(blink, _state(Rpms=13000.0)) == 1
+    assert ncalc.evaluate(blink, _state(Rpms=12600.0, IsInPitLane=True)) == 0
+    assert ncalc.evaluate(blink, samples.scenario("absent", "stopped")) == 0
 
 
 def test_the_two_dots_that_move_are_readable_over_every_colour_the_leds_take(square):
@@ -475,57 +491,58 @@ def _generator():
 
 
 def _shipped() -> dict:
-    """The shipped map dashboard: one per track, so the one the repository carries is found by pattern."""
-    paths = sorted((REPO / "simhub" / "overlay").glob("Sim Coach map - *.djson"))
-    assert paths, "no map dashboard is shipped"
-    return json.loads(paths[0].read_text(encoding="utf-8"))
+    """The shipped map dashboard: the one map that follows the track the game is on."""
+    path = REPO / "simhub" / "overlay" / "Sim Coach map.djson"
+    assert path.is_file(), "Sim Coach map.djson is not shipped"
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_the_shipped_map_overlay_is_what_the_generator_writes():
-    """The `.djson` in `simhub/overlay/` is the generator's own file, item for item.
+def test_the_shipped_map_overlay_is_what_the_generator_writes(tmp_path: Path) -> None:
+    """`Sim Coach map.djson` is the follow generator's own file, byte for byte, metadata and all.
 
-    Two things are being pinned. The shipped overlay is not hand-edited: its 174 LED dots are the fit
-    this module makes of the rig's map file, in the box the feed answers in. And the two moving dots
-    bind to the four names the plugin publishes, with the expressions `led` writes — the ones the
-    expression catalogue reads.
+    One dashboard for every track: 216 LED slots of three items each (the body, the red shift LED
+    and the gloss), then the ghost and the car on top — 650 items, and every slot's place and colour
+    a formula Sim Coach feeds. `tests/test_simhub_map.py` pins the outline and the generator's other
+    routes; this is the shipped file itself.
     """
-    shipped = _shipped()
-    #: SimHub reads these two as integers and refuses the whole file otherwise (`Input string '200.0'
-    #: is not a valid integer`), which is what the rig saw of v0.4.1: a float is not an integer here
-    assert isinstance(shipped["BaseWidth"], int) and not isinstance(shipped["BaseWidth"], bool)
-    assert isinstance(shipped["BaseHeight"], int) and not isinstance(shipped["BaseHeight"], bool)
-    assert (shipped["BaseWidth"], shipped["BaseHeight"]) == (200, 200)
-    assert shipped["Screens"][0]["BackgroundColor"] == "#00FFFFFF"
-    items = shipped["Screens"][0]["Items"]
+    generator = _generator()
+    written, beside = generator.write_follow(tmp_path)
+    shipped = REPO / "simhub" / "overlay" / "Sim Coach map.djson"
+    assert written.name == "Sim Coach map.djson"
+    assert shipped.read_bytes() == written.read_bytes(), (
+        "Sim Coach map.djson is not what tools/overlay/make_map_overlay.py --follow writes")
+    assert Path(str(shipped) + ".metadata").read_bytes() == beside.read_bytes()
+    document = _shipped()
+    #: SimHub reads these two as integers and refuses the whole file otherwise
+    assert isinstance(document["BaseWidth"], int) and not isinstance(document["BaseWidth"], bool)
+    assert isinstance(document["BaseHeight"], int) and not isinstance(document["BaseHeight"], bool)
+    assert (document["BaseWidth"], document["BaseHeight"]) == (200, 200)
+    assert document["Screens"][0]["BackgroundColor"] == "#00FFFFFF"
+    items = document["Screens"][0]["Items"]
     assert [item["Name"] for item in items][-2:] == ["Ghost", "Live"]
-    assert len(_bodies(items)) == 174
-    assert len(items) == 3 * 174 + 2
+    assert len(_bodies(items)) == led.FOLLOW_SLOTS == 216
+    assert len(items) == 3 * 216 + 2
     for item in items:
         assert item["Visible"] in (True, False)
-        assert 0.0 <= item["Left"] <= map_view.MAP_SIZE[0]
-        assert 0.0 <= item["Top"] <= map_view.MAP_SIZE[1]
-    # every dot of the outline is inside the map's box
-    for item in items:
-        if re.fullmatch(r"Track\d{3}", item["Name"]):
-            assert map_view.MAP_BOX.left - 2.0 <= item["Left"] + item["Width"] / 2.0
-            assert item["Left"] + item["Width"] / 2.0 <= map_view.MAP_BOX.left + map_view.MAP_BOX.width
-    # and, when the machine has the rig's own file, the file is exactly what the generator makes again
-    try:
-        track = map_view.read_shtl(_real_map())
-    except Exception:                        # no rig file here: the shipped file is the only witness
-        return
-    generator = _generator()
-    again = generator.dashboard(track, led.map_items(map_view.project(track, map_view.MAP_BOX)))
-    assert json.loads(json.dumps(again, indent=1)) == shipped
+    # every slot is hidden until Sim Coach sends its pixel: an empty slot draws nothing
+    for item in items[:-2]:
+        assert item["Visible"] is False, item["Name"]
+        assert "Visible" in item["Bindings"], item["Name"]
+    # nothing about the element is bigger than it was: every item fits its 3.2 px or is a marker
+    led.check_items(items)
+    assert document["Metadata"] == json.loads(
+        Path(str(shipped) + ".metadata").read_text(encoding="utf-8"))
 
 
-def test_the_shipped_overlay_binds_the_two_dots_to_the_names_the_plugin_publishes():
-    """The four names, spelled as `simhub/SimCoachOverlay.cs` attaches them."""
+def test_the_shipped_overlay_binds_the_two_dots_to_the_names_the_plugin_publishes() -> None:
+    """The six names, spelled as `simhub/SimCoachOverlay.cs` attaches them, and the slot loop."""
     plugin = (REPO / "simhub" / "SimCoachOverlay.cs").read_text(encoding="utf-8")
-    shipped = _shipped()
     for name in ("MapLiveX", "MapLiveY", "MapGhostX", "MapGhostY"):
         assert f'Attach("{name}"' in plugin
-    moving = [item for item in shipped["Screens"][0]["Items"] if item["Name"] in ("Live", "Ghost")]
+    assert "public const int MapDotSlots = 216;" in plugin
+    assert 'Attach(name + "X"' in plugin and 'Attach(name + "Y"' in plugin
+    items = _shipped()["Screens"][0]["Items"]
+    moving = [item for item in items if item["Name"] in ("Live", "Ghost")]
     assert len(moving) == 2
     for item in moving:
         for binding in item["Bindings"].values():
@@ -533,17 +550,28 @@ def test_the_shipped_overlay_binds_the_two_dots_to_the_names_the_plugin_publishe
             for name in ("MapLiveX", "MapLiveY", "MapGhostX", "MapGhostY"):
                 if name in expression:
                     assert f"[SimCoachOverlay.{name}]" in expression
+    # each slot reads its own MapDot<n>X and MapDot<n>Y and no other slot's
+    slots = [item for item in items if item["Name"].startswith("Track")]
+    assert len(slots) == 3 * 216
+    for item in slots:
+        number = int(item["Name"][5:8])
+        used = {name for binding in item["Bindings"].values()
+                for name in re.findall(r"\[SimCoachOverlay\.([A-Za-z0-9_]+)\]",
+                                       binding["Formula"]["Expression"])}
+        assert used, item["Name"]
+        assert used <= {f"MapDot{number}X", f"MapDot{number}Y"}, (item["Name"], sorted(used))
 
 
-def test_the_shipped_leds_read_only_names_simhub_publishes():
-    """The five shift-light values and the pit flag, spelled as the driver's own HUD spells them."""
+def test_the_shipped_leds_read_only_names_simhub_publishes() -> None:
+    """The rev-limit values and the pit flag, spelled as SimHub publishes them."""
     expressions = " ".join(_formula(item, property_name)
                            for item in _shipped()["Screens"][0]["Items"]
                            for property_name in (item.get("Bindings") or {}))
-    for name in ("CarSettings_RPMShiftLight1", "CarSettings_RPMShiftLight2",
-                 "CarSettings_RPMRedLineReached", "CarSettings_RedLineRPM",
-                 "CarSettings_CurrentDisplayedRPMPercent", "Rpms", "IsInPitLane"):
-        assert f"[DataCorePlugin.GameData.NewData.{name}]" in expressions, name
+    used = set(re.findall(r"\[DataCorePlugin\.GameData\.NewData\.([A-Za-z0-9_]+)\]", expressions))
+    assert used == {"Rpms", "MaxRpm", "CarSettings_RedLineRPM", "IsInPitLane"}, sorted(used)
+    game_names = {key.rsplit(".", 1)[1] for key in samples.GAME_RUNNING
+                  if key.startswith("DataCorePlugin.GameData.NewData.")}
+    assert used <= game_names, sorted(used - game_names)
 
 
 # ------------------------------------------------------------------------------------- the mock-up
@@ -552,7 +580,8 @@ def test_the_mock_up_draws_the_shipped_file_and_measures_it(tmp_path: Path):
 
     The mock-up is not a second opinion about the map: it evaluates the expressions that are in the
     shipped `.djson` and draws the ramp those bindings describe, so this test asks it for the states
-    the driver named, and checks the pictures it wrote are the size the overlay is.
+    the driver named — the colour steps, the steady red, the two halves of the flash and the pit
+    lane's alternation — and checks the pictures it wrote are the size the overlay is.
     """
     import importlib.util
 
@@ -565,21 +594,25 @@ def test_the_mock_up_draws_the_shipped_file_and_measures_it(tmp_path: Path):
     #: a module loaded by path is not in `sys.modules`, and a dataclass inside it needs to be
     sys.modules["map_proof"] = module
     spec.loader.exec_module(module)
-    square = _write_shtl(tmp_path / "square-3000.shtl", SQUARE)
+    square_map = _write_shtl(tmp_path / "square-3000.shtl", SQUARE)
     out = tmp_path / "pictures"
-    assert module.main(["--out", str(out), "--map", str(square)]) == 0
+    assert module.main(["--out", str(out), "--map", str(square_map)]) == 0
     measured = json.loads((out / "measurements.json").read_text(encoding="utf-8"))
     shipped_items = _shipped()["Screens"][0]["Items"]
-    assert measured["items"] == len(shipped_items)
-    assert measured["leds"] == len(_bodies(shipped_items)) == 174
+    assert measured["file"] == "Sim Coach map.djson"
+    assert measured["items"] == len(shipped_items) == 650
+    assert measured["leds"] == measured["slots"] == len(_bodies(shipped_items)) == 216
     assert measured["led_size_px"] == pytest.approx(3.2)
     frames = measured["frames"]
-    assert frames["idle"]["stage"] == formulas.LED_WHITE
-    assert frames["first-light"]["stage"] == pytest.approx(formulas.LED_BLUE)
-    #: yellow an instant before the second shift light: at the light itself the red LED is shown
-    assert frames["second-light"]["stage"] == pytest.approx(formulas.LED_YELLOW, abs=0.01)
-    assert frames["shift-on"]["red"] is True and frames["shift-off"]["red"] is False
+    assert frames["idle"]["stage"] == formulas.LED_WHITE and frames["idle"]["red"] is False
+    assert frames["blue"]["stage"] == pytest.approx(formulas.LED_BLUE)
+    assert frames["yellow"]["stage"] == pytest.approx(formulas.LED_YELLOW)
+    assert frames["red-steady"]["stage"] == pytest.approx(formulas.LED_YELLOW)
+    assert frames["red-steady"]["red"] is True and frames["red-steady"]["blink"] is False
+    assert frames["red-flash-on"]["red"] is True and frames["red-flash-on"]["blink"] is True
+    assert frames["red-flash-off"]["red"] is False and frames["red-flash-off"]["blink"] is True
     assert frames["pit-yellow"]["colour"] == led.YELLOW and frames["pit-blue"]["colour"] == led.BLUE
+    assert frames["no-limit"]["stage"] == formulas.LED_WHITE and frames["no-limit"]["red"] is False
     for name in ("led-bright-100.png", "led-bright-200.png", "led-dark-100.png", "led-dark-200.png",
                  "led-detail-400.png", "led-markers.png"):
         assert (out / name).is_file(), name
@@ -590,4 +623,4 @@ def test_the_mock_up_draws_the_shipped_file_and_measures_it(tmp_path: Path):
     # the gloss is only visible on a lit colour: white on white is white
     pixels = measured["dot_pixels_at_400_percent"]
     assert pixels["idle"]["body"] == pixels["idle"]["gloss"] == led.WHITE
-    assert pixels["first-light"]["gloss"] != pixels["first-light"]["body"]
+    assert pixels["blue"]["gloss"] != pixels["blue"]["body"]

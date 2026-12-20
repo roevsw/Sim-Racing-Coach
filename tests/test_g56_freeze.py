@@ -2060,6 +2060,7 @@ def test_an_arm_whose_hog_file_is_still_held_skips_and_says_why(tmp_path: Path,
     said = ("linux-arm-held-hog.bin is still held after 20 tries over 1.00 s "
             "(PermissionError 32: the file is being used by another process); it was truncated to "
             "0 bytes")
+    free = _delete_hog              # the real one, for the file this test leaves behind
     monkeypatch.setattr(sys.modules[__name__], "_delete_hog", lambda path, **kwargs: said)
     result = _arm(tmp_path, "held-hog", extra=NO_PACE, hogs=1, rows=200)
     assert result["bytes"][0] > result["bytes"][1] > 0, "the arm did not measure before the cleanup"
@@ -2070,7 +2071,8 @@ def test_an_arm_whose_hog_file_is_still_held_skips_and_says_why(tmp_path: Path,
     # …and a clean arm goes straight through: the helper must not skip over a good cleanup
     _held_hog_skips(dict(result, leftover=None), "record 0 -> 0 bytes")
     for leftover in tmp_path.glob("*-hog.bin"):             # the file the fake delete did not free
-        leftover.unlink()
+        # another program (a scanner) can hold the new file for a moment, so the delete has to retry
+        assert free(leftover) is None, leftover
 
 
 def test_an_arm_that_times_out_still_stops_its_hogs(tmp_path: Path, monkeypatch) -> None:

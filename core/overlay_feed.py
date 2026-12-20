@@ -12,13 +12,11 @@ background thread into a snapshot — a plain dict of numbers, strings and `None
 (`/api/overlay/state` in `core.serve`) copies that dict and lets the server turn it into JSON. The
 three parts of the answer are built per request: the `car` block — gear, the neutral finding and the
 gear warning, because a warning that waits for the next half-second build arrives after the corner —
-the `map` block, two dots whose pixels a quarter of a second old would be 10 m of road behind the car,
-and the `trace` block, the strip's speed trace, which is the same distance problem for 36 marks (see
-`Feed.answer`). All three cost one read of the recorder's state per request — measured at 3.1 µs
-median, 5.0 µs at p95 on a recorder that is not writing a frame — plus, for the trace, 36 lookups on
-rows already in memory and one append to a rolling history of the lap. The read takes the lock the
-frame thread holds while it consumes a batch, so a request may wait for a frame but the recording pays
-only the read. That is the whole of what polling can add. Everything else stays on the thread's own
+the `map` block, two dots whose pixels a quarter of a second old would be 10 m of road behind the car
+(see `Feed.answer`). Both cost one read of the recorder's state per request — measured at 3.1 µs
+median, 5.0 µs at p95 on a recorder that is not writing a frame. The read takes the lock the frame
+thread holds while it consumes a batch, so a request may wait for a frame but the recording pays only
+the read. That is the whole of what polling can add. Everything else stays on the thread's own
 clock: how often an overlay polls cannot make a lap be re-read. The heaviest work — reading a finished
 lap's rows and naming the corners — happens once per lap, when the drive's lap files change, never per
 request.
@@ -42,12 +40,6 @@ Where the numbers come from, and what happens when they are not known
 * **what the last lap did there**: its clock at the corner's entry and at its exit, each against the
   reference's clock at the same distance. Two numbers, because the interesting one is usually the
   first: time is lost on the way in far more often than in the corner itself.
-* **the strip's speed trace**: this lap's speed and the reference's at the same place on the road, in
-  a window that moves with the car — `TRACE_BEHIND_M` metres behind it and `TRACE_AHEAD_M` ahead. The
-  reference's speed comes from the reference lap's own rows (`Curve.value_at`); this lap's comes from a
-  rolling history of the live state the feed reads anyway (`SpeedHistory`), because the recorder's rows
-  for the lap being driven are a file that grows to megabytes and a request must not read it. A place
-  this lap has not reached yet is absent, never a line drawn forward.
 * **the pits**: whether the car is on the pit lane, in its box, and whether the pit limiter is on —
   the game's own state (`mPitMode`, `mPitModes[]`, `mCarFlags` bit 3 in AMS2's shared memory, see
   `ingest/ams2/shm.py` and `docs/reference/ams2-shm.md` §9 S1), never inferred from a distance. A
@@ -73,8 +65,6 @@ Units, and how often each value can change
 | `car.*` (gear, neutral, brake zone, the gear hint) | gear, flag, km/h, s | **every request** | no live gear, or no distance on the lap |
 | `map.live.*` (x, y, fraction) | the map element's pixels, lap fraction | **every request** | no track length, no map file, no lap in progress |
 | `map.ghost.*` (x, y, fraction, lap) | the map element's pixels, lap fraction, count | **every request** | no reference lap or no reference rows |
-| `trace.live_1`…`live_18`, `trace.ref_1`…`ref_18` | the strip element's pixels | **every request** | no lap distance, no reference lap, or no speed in the window |
-| `trace.scale_kmh`, `trace.from_m`, `trace.to_m`, `trace.lap` | km/h, m, m, count | **every request** | the window's own fastest, rounded up; nothing when there is no window |
 | `next.*` | m | when the corner changes | past the last named corner |
 | `session.laps`, `session.timed` | count | when a lap is completed | `0` — nothing recorded yet |
 | `health.refreshes`, `health.last_ms` | count, ms | every refresh | — |
@@ -1240,209 +1230,6 @@ def _fraction(distance_m: Any, length_m: Any) -> float:
     return 0.0 if share < 0 else (1.0 if share > 1 else share)
 
 
-# ---------------------------------------------------------------------------------------- the trace
-#: **The strip's speed trace, and why it is drawn as columns.** SimHub's Dash Studio does have one item
-#: that draws a line — `ChartItem` — and the driver's own dashboard uses five of them for its throttle,
-#: brake, clutch, steering and handbrake traces. It plots **one** value against time: `CurrentValue`
-#: bound to a live number, `PointsCount` 150 deep, one `LineColor`, and its x axis is the count of
-#: updates it has seen. The strip's trace is two series against *distance* — this lap and the reference
-#: lap at the same place on the road — so a `ChartItem` can hold one of them and cannot hold the other
-#: at all, and two lines on different x axes would mean nothing drawn over each other. So the line is
-#: built from `TRACE_COLUMNS` thin marks, each a rectangle whose `Top` the overlay binds to a pixel Sim
-#: Coach publishes for that column. Sim Coach does the reading, once per request, because no formula in
-#: a dashboard can look a speed up in a lap of 12 696 rows.
-TRACE_COLUMNS = 18
-#: The window: this many metres behind the car, and this many ahead of it. Behind is where this lap's
-#: speed is known; ahead is where only the reference's is, which is the point of drawing it — the
-#: corner comes into view in the reference's line before the car is in it.
-TRACE_BEHIND_M = 250.0
-TRACE_AHEAD_M = 60.0
-#: The box the marks are placed in, in the strip's own pixels. `tools/overlay/design.py` draws items of
-#: exactly this size, and `tests/test_overlay_trace.py` keeps the two equal.
-TRACE_WIDTH_PX = 216
-TRACE_HEIGHT_PX = 62
-#: One mark: `TRACE_CORE_PX` of colour inside `TRACE_RIM_PX` of near-black — the outline the text uses,
-#: at the size a 3-px line can carry. The feed publishes the rim's top row.
-TRACE_CORE_PX = 3
-TRACE_RIM_PX = 5
-#: The speed at the top of the box: the window's own fastest, rounded up to a step, so the line does not
-#: jump with every request and a slow corner is not flattened against a fixed 300 km/h.
-TRACE_SCALE_STEP_KMH = 25.0
-TRACE_MIN_SCALE_KMH = 75.0
-TRACE_MAX_SCALE_KMH = 350.0
-#: The car must have moved this far for a new sample to be worth keeping. At 250 km/h and four asks a
-#: second the car covers 17 m between two of them, so this only decides what a crawling car costs.
-TRACE_SAMPLE_STEP_M = 2.0
-#: How far **backwards** the distance has to jump before the history is thrown away: a restart, or the
-#: car reversing over the line, moves hundreds of metres. A metre or two is not a new passage of the
-#: road — it is the request thread and the feed thread reading the recorder a moment apart, and
-#: throwing the line away for that would blank it once every few minutes.
-TRACE_BACKWARDS_M = 50.0
-#: How many samples are kept: one per `TRACE_SAMPLE_STEP_M` of a window `TRACE_BEHIND_M` long, with
-#: room for a source that asks much faster than an overlay does.
-TRACE_SAMPLES = 400
-
-
-class SpeedHistory:
-    """This lap's speed at the places behind the car, as the feed itself saw them.
-
-    The trace needs the speed **at a place on the road**, not the speed now, and nothing in the live
-    state has a history in it. The recorder's own rows are the other source and the wrong one: the lap
-    being recorded is a file that reaches megabytes, and reading it per request would put a file read on
-    the overlay's path. So the feed keeps the last few hundred metres itself, out of state it has
-    already read for the `car` block: one sample per request and one per refresh, appended only when
-    the car has moved `TRACE_SAMPLE_STEP_M`. At the default four asks a second that is a sample every
-    ~17 m at racing speed — finer than one column of the trace, which is 17 m wide at its 18 columns.
-
-    A new lap, or a distance that goes backwards by more than a few metres (a restart, or the car
-    reversing over a line), throws the history away: the places behind the car are then another
-    passage of the road, and a line drawn through them would be a line the car never drove.
-    """
-
-    __slots__ = ("lap", "distances", "speeds", "_keep", "_lock")
-
-    def __init__(self, keep: int = TRACE_SAMPLES) -> None:
-        self._keep = max(2, int(keep))
-        self._lock = threading.Lock()
-        #: the lap these samples belong to, as the recorder's live state numbers it
-        self.lap: int | None = None
-        self.distances: list[float] = []
-        self.speeds: list[float] = []
-
-    def take(self, live: Mapping[str, Any]) -> None:
-        """One reading of the live state, kept when it says something new."""
-        distance = live.get("lap_dist_m")
-        speed = live.get("speed_kmh")
-        if distance is None or speed is None:
-            return
-        try:
-            place, value = float(distance), float(speed)
-        except (TypeError, ValueError):
-            return
-        if not math.isfinite(place) or not math.isfinite(value):
-            return
-        number = live.get("lap")
-        number = None if number is None else int(number)
-        with self._lock:
-            if number != self.lap or (self.distances and place < self.distances[-1] - TRACE_BACKWARDS_M):
-                self.lap = number
-                self.distances.clear()
-                self.speeds.clear()
-            if self.distances:
-                if place < self.distances[-1]:
-                    #: out of order by less than a restart: two threads reading the clock a moment
-                    #: apart. The samples are sorted, so this one has no place to go
-                    return
-                if place - self.distances[-1] < TRACE_SAMPLE_STEP_M:
-                    #: the place has not moved enough to be a new sample, but the reading of it is
-                    #: newer: a car crawling through a corner updates one sample instead of hundreds
-                    self.speeds[-1] = value
-                    return
-            self.distances.append(place)
-            self.speeds.append(value)
-            extra = len(self.distances) - self._keep
-            if extra > 0:
-                del self.distances[:extra]
-                del self.speeds[:extra]
-
-    def speed_at(self, distance_m: float) -> float | None:
-        """The speed this lap had at `distance_m`, or None when it has not been there yet."""
-        place = float(distance_m)
-        with self._lock:
-            if len(self.distances) < 2:
-                return None
-            if place < self.distances[0] - 1.0 or place > self.distances[-1] + 1.0:
-                return None
-            return _interp(self.distances, self.speeds, place)
-
-    def clear(self) -> None:
-        with self._lock:
-            self.lap = None
-            self.distances.clear()
-            self.speeds.clear()
-
-    def state(self) -> dict[str, Any]:
-        """What the history holds, for the page and for a test: never the samples themselves."""
-        with self._lock:
-            return {"lap": self.lap, "samples": len(self.distances),
-                    "from_m": self.distances[0] if self.distances else None,
-                    "to_m": self.distances[-1] if self.distances else None}
-
-
-def _trace_pixel(speed_kmh: float, scale_kmh: float) -> int:
-    """Where one speed sits in the box: 0 for the top of the scale, the rim's height less for a standstill.
-
-    The number published is the **top row of the mark's rim**, because a dashboard can bind a pixel and
-    cannot subtract one: the design draws the rim at the number and the 3-px mark one pixel below it.
-    """
-    span = float(TRACE_HEIGHT_PX - TRACE_RIM_PX)
-    share = 1.0 - float(speed_kmh) / float(scale_kmh)
-    return int(max(0.0, min(span, round(share * span))))
-
-
-def trace_block(plan: Plan, live: Mapping[str, Any], history: "SpeedHistory | None") -> dict[str, Any]:
-    """The strip's speed trace: this lap over the reference lap's, in a window that moves with the car.
-
-    One number per column per line — `live_1`…`live_18` for the lap being driven and `ref_1`…`ref_18`
-    for the reference the driver chose on the page — each the pixel row of that column's mark inside a
-    box `TRACE_WIDTH_PX` by `TRACE_HEIGHT_PX` pixels of the strip. A column is `(behind + ahead) /
-    columns` metres of road wide and is read at its middle.
-
-    **Three things are absent and say so rather than drawing a line to nowhere:**
-    the columns ahead of the car for this lap (it has not driven them), a window that reaches past
-    either end of the reference lap's rows, and everything when there is no lap in progress. The scale
-    is the window's own fastest rounded up to `TRACE_SCALE_STEP_KMH`, and it is published so a reader
-    can check the mapping — it is not drawn.
-
-    Worked out per request and not per snapshot, like the `car` and `map` blocks: a trace a half second
-    old is 20 m of road behind where the car is, which is most of a corner. It costs 36 binary searches
-    and interpolations on rows already in memory — measured in `tests/test_overlay_trace.py`.
-    """
-    block: dict[str, Any] = {"lap": None, "scale_kmh": None, "from_m": None, "to_m": None, "note": ""}
-    for index in range(1, TRACE_COLUMNS + 1):
-        block[f"live_{index}"] = None
-        block[f"ref_{index}"] = None
-    distance = live.get("lap_dist_m")
-    if distance is None:
-        block["note"] = "no lap in progress: the car is not on track"
-        return block
-    distance = float(distance)
-    behind, ahead = float(TRACE_BEHIND_M), float(TRACE_AHEAD_M)
-    from_m = distance - behind
-    block["from_m"], block["to_m"] = _round(from_m, 1), _round(distance + ahead, 1)
-    width = (behind + ahead) / float(TRACE_COLUMNS)
-    reference = plan.reference
-    if reference is not None:
-        block["lap"] = (plan.reference_row or {}).get("number")
-    live_kmh: list[float | None] = []
-    ref_kmh: list[float | None] = []
-    for index in range(TRACE_COLUMNS):
-        at = from_m + (index + 0.5) * width
-        #: a column ahead of the car has no speed of this lap's: the car has not been there
-        live_kmh.append(None if at > distance or history is None else history.speed_at(at))
-        ref_kmh.append(None if reference is None else reference.value_at("speed_kmh", at))
-    known = [value for value in live_kmh + ref_kmh if value is not None]
-    if not known:
-        block["note"] = ("no reference lap to draw over this one yet" if reference is None
-                         else "no speed in this window yet: the lap has not reached it")
-        return block
-    scale = min(TRACE_MAX_SCALE_KMH, max(TRACE_MIN_SCALE_KMH,
-                                         math.ceil(max(known) / TRACE_SCALE_STEP_KMH)
-                                         * TRACE_SCALE_STEP_KMH))
-    block["scale_kmh"] = scale
-    for index, speed in enumerate(live_kmh, start=1):
-        if speed is not None:
-            block[f"live_{index}"] = _trace_pixel(speed, scale)
-    for index, speed in enumerate(ref_kmh, start=1):
-        if speed is not None:
-            block[f"ref_{index}"] = _trace_pixel(speed, scale)
-    if reference is None:
-        block["note"] = "no reference lap to draw over this one yet"
-    elif not any(value is not None for value in ref_kmh):
-        block["note"] = "the reference lap has no rows in this window"
-    return block
-
-
 def _pit_block(state: Mapping[str, Any], *, recording: bool) -> dict[str, Any]:
     """The pit lane, the pit box and the pit limiter, and the sentence when one is not known.
 
@@ -1602,7 +1389,6 @@ def nothing_yet(*, now_s: float | None = None, why: str = "") -> dict[str, Any]:
         "corner": None,
         "next": None,
         "map": None,
-        "trace": None,
         "car": {"gear": None, "raw_gear": None, "neutral": False, "neutral_s": 0.0,
                 "brake_zone": False, "gear_hint": None},
         "session": {"laps": 0, "timed": 0},
@@ -1659,9 +1445,6 @@ class Feed:
         self.last_build_ms: float | None = None
         #: whether the gear warning has shown during the current gear-0 run (see `answer`)
         self._hint_latched = False
-        #: this lap's last few hundred metres of speed, for the strip's trace: fed from the same live
-        #: state a request already reads, so it costs an append and not a file read (`SpeedHistory`)
-        self.history = SpeedHistory()
         self.last_error: str | None = None
 
     # -- the folder ----------------------------------------------------------------------------
@@ -1712,9 +1495,6 @@ class Feed:
         started = time.perf_counter()
         try:
             state = self._read_state() or {}
-            #: one sample of the trace's history per refresh, so the line is drawn from a lap the feed
-            #: has been watching even when no overlay asks between two of its own reads
-            self.history.take(state.get("live") or {})
             wanted = clean_settings(self._settings() or {})
             folder = self.folder_for(state)
             stamp = _stamp_of(folder) if folder is not None else None
@@ -1825,14 +1605,13 @@ class Feed:
     def answer(self, now_s: float | None = None) -> dict[str, Any]:
         """The snapshot as a request gets it: one copy, the age taken now, and the health block.
 
-        **The `car`, `map` and `trace` blocks are worked out here, from the live state, not taken
-        from the snapshot.** The snapshot is built twice a second, and a gear warning that waits for
-        the next build is a warning that arrives half a second late — 26 m at 190 km/h, which is the
-        difference between a hint before the corner and one after it; a dot on a map a quarter of a
-        second old is 10 m of road behind the car, and a speed trace half a second old starts that far
-        behind it. The rest of the payload stays cached, because the rest of it only changes when a lap
-        does: the car block is four numbers read from a dict, the map block is two bisects on the
-        reference lap's rows, and the trace is 36 lookups on rows already in memory.
+        **The `car` and `map` blocks are worked out here, from the live state, not taken from the
+        snapshot.** The snapshot is built twice a second, and a gear warning that waits for the next
+        build is a warning that arrives half a second late — 26 m at 190 km/h, which is the difference
+        between a hint before the corner and one after it; a dot on a map a quarter of a second old is
+        10 m of road behind the car. The rest of the payload stays cached, because the rest of it only
+        changes when a lap does: the car block is four numbers read from a dict, and the map block is
+        two bisects on the reference lap's rows.
         """
         snapshot = dict(self._snapshot)
         state = self._read_state() or {}
@@ -1855,10 +1634,6 @@ class Feed:
         #: reads would otherwise pair this lap's reference with the previous one's track length
         plan = self._plan                           # one plan for this whole answer: it can be replaced
         snapshot["map"] = map_block(plan, live, getattr(plan, "where", None) or {})
-        #: the trace is read from the same state and the history this request is already paying for:
-        #: a sample of where the car is now, then 36 lookups on rows already in memory
-        self.history.take(live)
-        snapshot["trace"] = trace_block(plan, live, self.history)
         #: the reference lap's speed **at the car's own metre**, worked out per request like the `car`
         #: block, so a SimHub chart sampling it beside the car's own speed draws the two lines aligned
         #: by place, the way the Graphs tab does. One lookup on rows already in memory; `None` when

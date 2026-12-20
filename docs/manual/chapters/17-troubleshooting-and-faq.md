@@ -325,7 +325,7 @@ Inside `sessions\` in the folder Sim Coach was unzipped into. Chapter 15 has the
 Yes. Every page works from what was recorded, so you can open a drive with AMS2 closed.
 
 **Which version do I have?**
-The page's title line reads `Sim Coach v0.4.2`, the console prints `[Sim Coach] 0.4.2 · contract 1.9` at every start (followed by the `source:` line), and the footer of every page reads `contract 1.9 · lap files v1`.
+The page's title line reads `Sim Coach v0.4.5`, the console prints `[Sim Coach] 0.4.5 · contract 1.9` at every start (followed by the `source:` line), and the footer of every page reads `contract 1.9 · lap files v1`.
 
 **Why does the time on the page differ from the time the game showed?**
 The game's own time is kept with every lap. It becomes the lap's time — the one every page shows — only when it agrees with the app's own measurement to within 0.5 s. When it does not, the app's measurement is used and the game's number is kept beside it. Chapter 05 explains when that happens.

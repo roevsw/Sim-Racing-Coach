@@ -9,20 +9,26 @@ bar's formula gives it, the row a bound mark is drawn at, and whether a run is s
 two by evaluating the `Width`, `Top` and `Visible` formulas with `expr.py` rather than guessing from the
 property names.
 
-What it does not get right, and must not be read as if it did: **the fonts are not the rig's.**
-Consolas and Segoe UI are Windows fonts; the closest fonts on this machine are used instead (DejaVu
-Sans Mono and DejaVu Sans), which are wider, so a picture drawn here needs slightly more room than the
-real one. SimHub's shadow is a WPF effect with a direction and a depth; here it is a centred blurred
-copy of the glyphs. The rig's screenshot is the only thing that shows the real thing.
+What it does not get right, and must not be read as if it did: **the fonts are the machine's.** The
+renderer looks for SimHub's own faces — Consolas and Segoe UI — first in `SIMCOACH_FONTS`, then in
+Windows' own font folder (`%WINDIR%\\Fonts`, `%SystemRoot%\\Fonts`, `C:\\Windows\\Fonts`,
+`%LOCALAPPDATA%\\Microsoft\\Windows\\Fonts`), and only where none of those has them falls back to
+DejaVu Sans Mono and DejaVu Sans, which are wider, so a picture drawn here then needs slightly more
+room than the real one. Which face each one came from is printed by `python -m tools.overlay.render`
+and written at the top of `contrast.md`; it is never guessed. SimHub's shadow is a WPF effect with a
+direction and a depth; here it is a centred blurred copy of the glyphs. The rig's screenshot is the
+only thing that shows the real thing.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-import math
+import os
+from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, PngImagePlugin
 
 try:                                          # `python -m tools.overlay.*`
     from . import expr
@@ -31,39 +37,131 @@ except ImportError:                            # run as a script
 
 OVERLAYS = Path("simhub") / "overlay"
 BACKDROPS = Path(__file__).resolve().parent / "backdrops"
-FONTS = {
-    ("Consolas", True): "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
-    ("Consolas", False): "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-    ("Segoe UI", True): "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ("Segoe UI", False): "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+
+#: The two faces SimHub draws with, and the file name Windows keeps each one under.
+WINDOWS_FACES = {
+    ("Consolas", True): ("consolab.ttf", "Consolas Bold"),
+    ("Consolas", False): ("consola.ttf", "Consolas"),
+    ("Segoe UI", True): ("segoeuib.ttf", "Segoe UI Bold"),
+    ("Segoe UI", False): ("segoeui.ttf", "Segoe UI"),
+}
+#: The faces the tree falls back to on a machine without SimHub's own. They are wider than Consolas
+#: and Segoe UI, so a picture drawn with them needs slightly more room than the real one.
+DEJAVU_FACES = {
+    ("Consolas", True): ("DejaVuSansMono-Bold.ttf", "DejaVu Sans Mono Bold"),
+    ("Consolas", False): ("DejaVuSansMono.ttf", "DejaVu Sans Mono"),
+    ("Segoe UI", True): ("DejaVuSans-Bold.ttf", "DejaVu Sans Bold"),
+    ("Segoe UI", False): ("DejaVuSans.ttf", "DejaVu Sans"),
 }
 
-#: The trace's sample window: the speed each column stands for, this lap's and the reference lap's, in
-#: km/h. A plausible Kallenhard — braking from 250 to 133 and driving out again — and not a measured
-#: one; the reference is quicker through the middle, which is what the two lines are for. The last
-#: three columns are ahead of the car, where this lap has no speed yet.
-TRACE_LIVE_KMH = (250, 248, 246, 241, 214, 168, 141, 133, 136, 150, 166, 179, 191, 206, 221, None,
-                  None, None)
-TRACE_REFERENCE_KMH = (252, 250, 247, 239, 205, 156, 137, 131, 134, 148, 165, 178, 190, 204, 218,
-                       231, 240, 246)
+
+@dataclass(frozen=True)
+class ResolvedFont:
+    """One face the renderer will draw with: which file, from where, and whether it is SimHub's own."""
+
+    family: str
+    bold: bool
+    file: Path
+    name: str
+    source: str
+    real: bool
+
+    def sentence(self) -> str:
+        kind = "SimHub's own face" if self.real else "substitute, not SimHub's face"
+        return f"{self.family} {'Bold' if self.bold else 'Regular'}: {self.file.name} ({self.name}) from {self.source} — {kind}"
 
 
-def _trace_sample() -> dict:
-    """The sample window as the pixels the dashboard binds, worked out the way the feed works them out.
+def _given_folders() -> list[tuple[Path, str]]:
+    """`SIMCOACH_FONTS`: one folder or a list separated the way this platform separates paths."""
+    given = os.environ.get("SIMCOACH_FONTS", "")
+    folders = []
+    for part in given.split(os.pathsep) if given else ():
+        if part.strip():
+            folders.append((Path(part.strip()), "SIMCOACH_FONTS"))
+    return folders
 
-    The scale is the window's own fastest rounded up to the feed's step, and a pixel is
-    `(1 - speed / scale) * (height - rim)`: the same arithmetic as
-    `core/overlay_feed.trace_block`, done here on made-up speeds so the preview shows a trace.
+
+def windows_folders() -> list[tuple[Path, str]]:
+    """Windows' own font folder, by every name this platform gives it."""
+    folders = []
+    for variable in ("WINDIR", "SystemRoot"):
+        root = os.environ.get(variable)
+        if root:
+            folders.append((Path(root) / "Fonts", f"%{variable}%\\Fonts"))
+    folders.append((Path(r"C:\Windows\Fonts"), "C:\\Windows\\Fonts"))
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        folders.append((Path(local) / "Microsoft" / "Windows" / "Fonts",
+                        "%LOCALAPPDATA%\\Microsoft\\Windows\\Fonts"))
+    seen, unique = set(), []
+    for folder, source in folders:
+        key = os.path.normcase(str(folder))
+        if key not in seen:
+            seen.add(key)
+            unique.append((folder, source))
+    return unique
+
+
+def dejavu_folders() -> list[tuple[Path, str]]:
+    """Where a machine without SimHub's own faces keeps DejaVu, on Linux and macOS."""
+    home = Path.home()
+    folders = [Path("/usr/share/fonts/truetype/dejavu"), Path("/usr/share/fonts/dejavu"),
+               Path("/usr/share/fonts/TTF"), Path("/usr/local/share/fonts"),
+               home / ".local" / "share" / "fonts", home / ".fonts",
+               Path("/Library/Fonts"), home / "Library" / "Fonts"]
+    return [(folder, str(folder)) for folder in folders]
+
+
+def resolve_fonts() -> dict[tuple[str, bool], ResolvedFont]:
+    """Find each face the overlays ask for: SimHub's own where the machine has them, else DejaVu.
+
+    The order is `SIMCOACH_FONTS`, then Windows' own font folder, and only then DejaVu. A face that
+    cannot be found at all is an error naming every folder searched: the renderer never draws with a
+    font nobody chose and never pretends a substitute is SimHub's.
     """
-    height, rim, step = 62, 5, 25.0
-    scale = math.ceil(max(TRACE_REFERENCE_KMH) / step) * step
-    span = float(height - rim)
-    sample = {}
-    for word, speeds in (("Live", TRACE_LIVE_KMH), ("Ref", TRACE_REFERENCE_KMH)):
-        for index, speed in enumerate(speeds, start=1):
-            sample[f"SimCoachOverlay.Trace{word}{index}"] = (
-                None if speed is None else int(round((1.0 - speed / scale) * span)))
-    return sample
+    resolved: dict[tuple[str, bool], ResolvedFont] = {}
+    order = _given_folders() + windows_folders() + _given_folders() + dejavu_folders()
+    for (family, bold), (windows_name, windows_label) in WINDOWS_FACES.items():
+        dejavu_name, dejavu_label = DEJAVU_FACES[(family, bold)]
+        found = None
+        for folder, source in order:
+            for file_name, label, real in ((windows_name, windows_label, True),
+                                           (dejavu_name, dejavu_label, False)):
+                candidate = folder / file_name
+                if candidate.is_file():
+                    found = ResolvedFont(family, bold, candidate, label, source, real)
+                    break
+            if found is not None:
+                break
+        if found is None:
+            searched = ", ".join(str(folder) for folder, _source in order)
+            raise FileNotFoundError(
+                f"no {family} ({'bold' if bold else 'regular'}) font: looked for {windows_name} and "
+                f"{dejavu_name} in {searched}; set SIMCOACH_FONTS to a folder that holds them")
+        resolved[(family, bold)] = found
+    return resolved
+
+
+_RESOLVED: dict[tuple[str, bool], ResolvedFont] | None = None
+
+
+def fonts() -> dict[tuple[str, bool], ResolvedFont]:
+    """The faces this process will draw with, resolved once and remembered."""
+    global _RESOLVED
+    if _RESOLVED is None:
+        _RESOLVED = resolve_fonts()
+    return _RESOLVED
+
+
+def forget_fonts() -> None:
+    """Forget the resolved faces, so a changed `SIMCOACH_FONTS` is read again."""
+    global _RESOLVED
+    _RESOLVED = None
+
+
+def describe_fonts() -> list[str]:
+    """One sentence per face: the file, where it came from, and whether it is SimHub's own."""
+    return [resolved.sentence() for _key, resolved in sorted(fonts().items())]
 
 
 #: A frame with every reading present: the corner and the numbers the rig's own screenshots show, and
@@ -96,17 +194,13 @@ DRIVING = {
     "SimCoachOverlay.MapGhostY": 33.4,
     "SimCoachOverlay.MapGhostLap": 1,
     "SimCoachOverlay.MapGhostFinished": False,
+    #: the reference lap's speed at the car's own metre, for the strip's violet line
+    "SimCoachOverlay.ReferenceSpeedKmh": 241.5,
     #: the three pedals as SimHub sends them — percentages, 0 to 100 — at the moment the corner is 95 m
     #: away: off the throttle, hard on the brake, the clutch out
     "DataCorePlugin.GameData.NewData.Throttle": 12.0,
     "DataCorePlugin.GameData.NewData.Brake": 84.0,
     "DataCorePlugin.GameData.NewData.Clutch": 0.0,
-    #: the trace: a window of 310 m around the car, this lap in `TraceLive*` and the reference in
-    #: `TraceRef*`, in the pixels `core/overlay_feed.trace_block` publishes for it. The shape is
-    #: Kallenhard's — 250 km/h down to 133 and out again — and the reference is a little quicker
-    #: through the middle, which is the picture the driver reads. Columns ahead of the car have no
-    #: value for this lap, which is what the feed sends and what the dashboard hides.
-    **_trace_sample(),
 }
 #: In the pit lane with the limiter off: the corner readings and the hint have nothing to say there.
 PIT_LANE = {"DataCorePlugin.GameData.NewData.IsInPitLane": 1,
@@ -140,7 +234,7 @@ def font(item: dict, size: float) -> ImageFont.FreeTypeFont:
     family = item.get("Font") if item.get("Font") in ("Consolas", "Segoe UI") else "Segoe UI"
     weight = str(item.get("FontWeight") or "Normal")
     bold = weight not in ("Normal", "None")
-    return ImageFont.truetype(FONTS[(family, bold)], max(6, int(round(size))))
+    return ImageFont.truetype(str(fonts()[(family, bold)].file), max(6, int(round(size))))
 
 
 def colour(text: str) -> tuple[int, int, int, int]:
@@ -257,6 +351,51 @@ def draw(dashboard: dict, state: dict | None = None,
                 radius=int(item.get("RadiusTopLeft", 0) or 0), fill=fill)
             image = Image.alpha_composite(image, layer)
             continue
+        if "LinearGaugeItem" in item.get("$type", ""):
+            #: the strip's pedal bars: a track the item's own `BackgroundColor`, and a fill the length
+            #: its `Value` formula gives for the sample state, from the bottom up (vertical, 0 to 100)
+            def bound_value(property_name: str, fallback: float) -> float:
+                entry = (item.get("Bindings") or {}).get(property_name)
+                if entry is None:
+                    return fallback
+                return float(expr.number(expr.value(entry["Formula"]["Expression"], state)))
+
+            low, high = float(item.get("Minimum", 0.0)), float(item.get("Maximum", 100.0))
+            value = max(low, min(high, bound_value("Value", float(item.get("Value", 0.0)))))
+            share = 0.0 if high <= low else (value - low) / (high - low)
+            left, top = float(item.get("Left", 0)), float(item.get("Top", 0))
+            box_width, box_height = float(item.get("Width", 0)), float(item.get("Height", 0))
+            layer = Image.new("RGBA", size, (0, 0, 0, 0))
+            pen = ImageDraw.Draw(layer)
+            pen.rounded_rectangle([left, top, left + box_width, top + box_height],
+                                  radius=int(box_width / 2), fill=colour(item.get("BackgroundColor", "#00000000")))
+            if int(item.get("GaugeOrientation", 0) or 0) == 1:
+                filled = [left, top + box_height * (1.0 - share), left + box_width, top + box_height]
+            else:
+                filled = [left, top, left + box_width * share, top + box_height]
+            if share > 0:
+                pen.rounded_rectangle(filled, radius=int(box_width / 2),
+                                      fill=colour(item.get("GaugeColor", "#FFFFFFFF")))
+            image = Image.alpha_composite(image, layer)
+            continue
+        if "ChartItem" in item.get("$type", ""):
+            #: the strip's lines: one value each in the file, drawn as a flat line at the height its
+            #: `CurrentValue` formula gives for the sample state; the history behind it is SimHub's
+            entry = (item.get("Bindings") or {}).get("CurrentValue")
+            current = float(expr.number(expr.value(entry["Formula"]["Expression"], state))) if entry else \
+                float(item.get("CurrentValue", 0.0))
+            low, high = float(item.get("Minimum", 0.0)), float(item.get("Maximum", 1.0))
+            share = 0.0 if high <= low else max(0.0, min(1.0, (current - low) / (high - low)))
+            left, top = float(item.get("Left", 0)), float(item.get("Top", 0))
+            box_width, box_height = float(item.get("Width", 0)), float(item.get("Height", 0))
+            row = top + box_height * (1.0 - share)
+            thickness = max(1, int(item.get("LineTickness", 1) or 1))
+            layer = Image.new("RGBA", size, (0, 0, 0, 0))
+            ImageDraw.Draw(layer).rectangle(
+                [left, row - thickness / 2.0, left + box_width, row + thickness / 2.0],
+                fill=colour(item.get("LineColor", "#FFFFFFFF")))
+            image = Image.alpha_composite(image, layer)
+            continue
         if "EllipseItem" in item.get("$type", ""):
             #: the map's two dots: an ellipse whose Left/Top are bound to the pixels Sim Coach sends,
             #: and whose fill is the item's own colour — the only ellipse in the shipped files
@@ -288,13 +427,43 @@ def draw(dashboard: dict, state: dict | None = None,
     return image
 
 
+#: The two PNG text tags written into every picture: the digest of the `.djson` it was drawn from,
+#: and the font files that drew it. A test that compares a fresh drawing with the shipped picture can
+#: then tell "the dashboard changed and the picture is stale" from "this PC's faces are not the ones
+#: that drew the picture" — a Windows PC's own Consolas and Segoe UI against a picture drawn here
+#: with DejaVu.
+PICTURE_DASHBOARD_TAG = "simcoach-dashboard"
+PICTURE_FACES_TAG = "simcoach-faces"
+
+
+def dashboard_digest(path: Path) -> str:
+    """The digest of a dashboard file, as `render` writes it into the picture beside it."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def faces_tag() -> str:
+    """The faces this process draws with, as one string for the picture's own tag."""
+    return "; ".join(resolved.file.name for _key, resolved in sorted(fonts().items()))
+
+
+def picture_tags(picture: str | Path) -> dict[str, str]:
+    """The dashboard digest and the faces recorded inside a preview picture."""
+    with Image.open(picture) as image:
+        return {"dashboard": image.info.get(PICTURE_DASHBOARD_TAG, ""),
+                "faces": image.info.get(PICTURE_FACES_TAG, "")}
+
+
 def render(path: Path, out: Path, state: dict | None = None,
            backdrop: Path | None = None) -> Path:
+    path = Path(path)
     dashboard = json.loads(path.read_text(encoding="utf-8-sig"))
     picture = draw(dashboard, state,
                    backdrop=Image.open(backdrop).convert("RGBA") if backdrop else None)
     out.parent.mkdir(parents=True, exist_ok=True)
-    picture.save(out)
+    tags = PngImagePlugin.PngInfo()
+    tags.add_text(PICTURE_DASHBOARD_TAG, dashboard_digest(path))
+    tags.add_text(PICTURE_FACES_TAG, faces_tag())
+    picture.save(out, pnginfo=tags)
     return out
 
 
@@ -310,11 +479,18 @@ def main(argv: list[str] | None = None) -> int:
     backdrop = BACKDROPS / (args.backdrop + ".png") if args.backdrop else None
     if backdrop and not backdrop.exists():
         parser.error(f"no backdrop {backdrop}")
+    for sentence in describe_fonts():
+        print(sentence)
     for path in sorted(overlay_dir.glob("*.djson")):
         # SimHub looks for `<file>.djson.png` beside the dashboard; a mock-up gets a suffix instead.
         name = path.name + ".png" if not args.suffix else path.stem + args.suffix + ".png"
         out = out_dir / name
-        print(f"{render(path, out, backdrop=backdrop)}")
+        written = render(path, out, backdrop=backdrop)
+        if not args.suffix:
+            #: SimHub's own dashboards carry both names for the same picture: `<name>.djson.png` and
+            #: `<name>.djson.00.png` for screen 0, the same bytes
+            (out_dir / (path.name + ".00.png")).write_bytes(written.read_bytes())
+        print(f"{written}")
     return 0
 
 

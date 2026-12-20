@@ -24,6 +24,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 from core.contract import CONTRACT_VERSION, FORMAT_VERSION
+from core import driver as core_driver
 from core import memory, map_view, overlay_feed, state
 from core import verdicts as verdict_cache
 from core.session import (forget_stored_answer, is_invalid_lap, list_session_folders, one_walk,
@@ -31,7 +32,7 @@ from core.session import (forget_stored_answer, is_invalid_lap, list_session_fol
                           summary)
 from laps import factstore
 
-APP_VERSION = "0.4.2"
+APP_VERSION = "0.4.5"
 DEFAULT_PORT = 8765
 REPLAY_PORT = 8766          # A5: a replay is a second instance by nature; it never wants the live port
 ROOT = Path(__file__).resolve().parent.parent
@@ -435,7 +436,7 @@ def export_one(session_id: str) -> dict:
 
 
 @app.post("/api/sessions/import")
-async def import_one(request: Request, filename: str = "") -> dict:
+async def import_one(request: Request, filename: str = "", driver: str = "") -> dict:
     """G17: the zip the driver picked in the Import box, added to `sessions/` — or refused.
 
     The upload is streamed to `IMPORT_STAGING` a chunk at a time, so a 79 MB session costs 79 MB on
@@ -446,9 +447,17 @@ async def import_one(request: Request, filename: str = "") -> dict:
 
     `filename` is only ever used in the refusal sentence. The folder name comes from the zip's own
     session directory, so a name the browser reports can never choose where the files land.
+
+    `driver` is whose drive the person importing says it is: recorded beside the drive in its
+    `driver.json` (`core.driver`), never inside `session.json`. Empty keeps a name the archive
+    carries, and an owner's own drive gets no sidecar at all.
     """
+    from core import driver as core_driver
     from ingest.importer import EXISTS, Refused, import_session, upload_name
 
+    name_problem = core_driver.problem(driver)
+    if name_problem is not None:
+        raise HTTPException(status_code=400, detail=f"{name_problem}; nothing was imported")
     IMPORT_STAGING.mkdir(parents=True, exist_ok=True)
     # one folder per upload: the file keeps the driver's own name while it is checked (so a refusal
     # quotes the file the driver picked), and removing the folder removes everything the import wrote
@@ -471,7 +480,7 @@ async def import_one(request: Request, filename: str = "") -> dict:
             raise HTTPException(status_code=400,
                                 detail="no file arrived — pick the session zip again")
         try:
-            result = import_session(upload, SESSIONS_DIR, staging_dir=work)
+            result = import_session(upload, SESSIONS_DIR, staging_dir=work, driver=driver)
         except Refused as exc:
             raise HTTPException(status_code=409 if exc.kind == EXISTS else 400,
                                 detail=str(exc)) from exc
@@ -487,6 +496,80 @@ async def import_one(request: Request, filename: str = "") -> dict:
     except ImportError:
         pass
     return result
+
+
+@app.post("/api/sessions/{session_id}/driver")
+def name_a_drive(session_id: str, body: dict = Body(...)) -> dict:
+    """Give a drive a driver's name, or clear it back to the owner's own drive.
+
+    The name is written beside the drive (`driver.json`, `core.driver`) — never into `session.json`,
+    so the drive's stored records keep their key and are not read again. Only the caches that
+    compare drives by driver are dropped. The drive's own report record stays, so naming a drive reads
+    none again: every recording of the drive gets the name, so its twin is the one it was. A record
+    whose twin did not get the name with it is dropped.
+
+    **One drive is two folders on a PC with SimHub** (`laps.pb.windows_of`), so every recording of the
+    drive gets the name: with it on one only, the other still counted as the owner's.
+    """
+    from laps import facts as lap_facts
+    from laps import pb as pb_mod
+
+    folder = _session_folder(session_id)
+    value = (body or {}).get("driver")
+    why = core_driver.problem(value)
+    if why is not None:
+        raise HTTPException(status_code=400, detail=f"{why}; nothing was changed")
+    windows = pb_mod.windows_of(folder)
+    before: list[tuple[Path, bytes | None]] = []
+    try:
+        for window in windows:
+            path = window / core_driver.DRIVER_JSON
+            held = path.read_bytes() if path.exists() else None       # as it was, readable or not
+            written = core_driver.write(window, value)
+            before.append((window, held))
+    except OSError as exc:
+        for window, held in before:        # one drive never stays half named
+            try:
+                core_driver.put_back(window, held)
+            except OSError:
+                raise HTTPException(status_code=500,
+                                    detail=f"the driver name could not be written ({exc}), and "
+                                           f"{window.name} could not be put back as it was") from exc
+        raise HTTPException(status_code=500,
+                            detail=f"the driver name could not be written ({exc}); nothing was "
+                                   f"changed") from exc
+    names = {window.name for window in windows}
+    for window in windows:
+        try:
+            held = lap_facts.drive_state(window, allow_stale=True)
+            native = str(pb_mod.summary(window).get("source") or "") in pb_mod.NATIVE_SOURCES
+            # a copy built without its twin while only one of the two had the name is built again
+            stands = held["twin"] in names or (held["twin"] is None and (native or len(names) == 1))
+            if held["stored"] and not stands:
+                lap_facts.forget_drive(window)
+            # and a drive that took this one for its twin, and is not part of it
+            for other in lap_facts.forget_twins_of(window, keep=names):
+                _forget_session(other)
+        except Exception:                  # a cache that cannot be dropped never keeps the name off
+            pass
+        _forget_session(window.name)
+    pb_mod.forget()
+    try:
+        from analysis import series, theory
+
+        theory.forget(memory_only=True)
+        series.clear_cache()
+    except Exception:
+        pass
+    _forget_session(session_id)
+    phrase = core_driver.phrase(core_driver.key(folder))
+    sentence = (f"{session_id} now says {phrase}" if written
+                else f"{session_id} is the owner's own drive again")
+    if len(windows) > 1:
+        sentence += f", and so is its other recording ({', '.join(w.name for w in windows[1:])})" \
+            if not written else f", and so does its other recording ({', '.join(w.name for w in windows[1:])})"
+    return {"session": session_id, "driver": written, "phrase": phrase, "sentence": sentence,
+            "recordings": [window.name for window in windows]}
 
 
 @app.post("/api/sessions/{session_id}/delete")
@@ -627,6 +710,20 @@ def session_detail(session_id: str) -> dict:
 def session_analysis(session_id: str) -> dict:
     """CONTRACT §7 in JSON: laps, corners, per-corner loss and the flags that explain a mistake."""
     return analysis_report(session_id)
+
+
+@app.get("/api/sessions/{session_id}/tips")
+def session_tips(session_id: str, corner: str | None = None) -> list[dict]:
+    """CONTRACT §10: the drive's top three tips (`[Tip]`, CONTRACT §8) from its stored findings.
+
+    `corner` picks one corner (its number, its contract id or its label) and answers the list with
+    that corner's one sentence — empty when the evidence there is thin. The tips are a view of the
+    drive's report, worked out on the request and never stored: the report is the stored record, so
+    a drive already read is not read again and no drive's record changes shape.
+    """
+    from analysis import tips as tips_mod
+
+    return tips_mod.tips_payload(analysis_report(session_id), corner=corner)
 
 
 
@@ -1187,10 +1284,14 @@ def _session_blocks(entries: list[dict], *, live_id: str | None,
             return html.escape(str(value), quote=True)
 
         sid = esc(entry['session_id'])
+        # whose drive this is — nothing for the owner's own drives, so their pages stay as they
+        # were; the name (or the sentence that it cannot be read) is the drive's own text, escaped
+        whose = core_driver.phrase(str(entry.get('driver') or ''))
+        whose_bit = f' · <span class="driver">{esc(whose)}</span>' if whose else ""
         blocks.append(
             f"""<section class="{css}" data-session="{sid}">
 <h2><a href="/session/{sid}" data-prefetch="drive" style="color:inherit;text-decoration:none">{esc(entry['track'] or 'unknown track')}</a> <span class="muted">{esc(entry['layout'] or '')}</span>{badge}</h2>
-<p class="muted">{esc(entry['car'])} · {esc(entry['car_class'] or 'class unknown')} · {esc(entry['game'])} ·
+<p class="muted">{esc(entry['car'])} · {esc(entry['car_class'] or 'class unknown')} · {esc(entry['game'])} ·{whose_bit}
 {esc(entry['date_utc'])} · {esc(_best_text(entry, (gaps or dict()).get(entry['session_id'])))} · {sid}</p>
 <p class="muted"><button class="export" data-session="{sid}">Export</button>
 <span class="status"></span></p>{controls or f"<table><tr><th>lap</th><th>type</th><th>time</th><th>validity</th><th>why</th></tr>{''.join(rows)}</table>"}
@@ -1211,18 +1312,19 @@ def new_best_ids(entries: list[dict]) -> dict[str, tuple[str, ...]]:
     tomorrow gives the same answer, and a drive is judged against the drives that existed when it was
     recorded, not against ones recorded after it.
 
-    Nothing is compared across cars, tracks, layouts or conditions; a drive that is the first on a
-    track is not a new best (there is nothing to beat); and a session with no usable best — nothing
-    timed, a lap nobody could have driven, a folder whose analysis failed — is never one.
+    Nothing is compared across cars, tracks, layouts, drivers or conditions; a drive that is the
+    first on a track is not a new best (there is nothing to beat); and a session with no usable best
+    — nothing timed, a lap nobody could have driven, a folder whose analysis failed — is never one.
 
     Answers `session_id -> the condition keys it beat, sorted`, and nothing at all for the rest. It
     reads only the summaries the caller already has, so no folder is opened twice for it.
     """
-    best: dict[tuple[str, str, str, str], float] = {}
+    best: dict[tuple[str, ...], float] = {}
     found: dict[str, list[str]] = {}
     for entry in sorted(entries, key=lambda item: str(item.get("session_id") or "")):
+        # the trend is the driver's own: another driver's lap is never the best this drive beat
         raced = (str(entry.get("track") or ""), str(entry.get("layout") or ""),
-                 str(entry.get("car") or ""))
+                 str(entry.get("car") or ""), str(entry.get("driver") or ""))
         for condition, time_s in (entry.get("best_by_condition") or {}).items():
             if time_s is None:
                 continue
@@ -1332,8 +1434,18 @@ def _delete_controls(entry: dict) -> str:
     total = sizes["total"]
     recording = (folder / "session.inprogress").exists()
     count = len(detail.get("laps", []))
+    # whose drive this is, editable beside Export — a friend's drive named, or a name corrected,
+    # without touching `session.json`; an empty field makes it the owner's own drive again
+    whose = str(entry.get("driver") or "")
+    shown = "" if core_driver.unreadable(whose) else whose
+    sid = html.escape(str(entry["session_id"]), quote=True)
     return (
-        "<div class='manage'><p>"
+        "<div class='manage'><p class='driverbox'>"
+        f"<label class='muted'>driver <input type='text' class='drivername' maxlength='60' "
+        f"autocomplete='off' value='{html.escape(shown, quote=True)}' "
+        "placeholder='empty: your own drive'></label> "
+        f"<button type='button' class='setdriver' data-session='{sid}'>Save name</button>"
+        "<span class='drivermsg muted'></span></p><p>"
         f"<button class='delete' data-session='{entry['session_id']}' data-bytes='{total}' "
         f"data-laps='{count}'"
         + (" disabled title='recording now'" if recording else "") + ">Delete session</button>"
@@ -1428,6 +1540,7 @@ document.querySelectorAll('button.export').forEach((b) => b.addEventListener('cl
   const button = document.getElementById('importsession');
   const input = document.getElementById('importfile');
   const out = document.getElementById('importmsg');
+  const driverBox = document.getElementById('importdriver');
   if (!button || !input || !out) return;
   button.addEventListener('click', () => input.click());
   input.addEventListener('change', async () => {{
@@ -1435,7 +1548,8 @@ document.querySelectorAll('button.export').forEach((b) => b.addEventListener('cl
     if (!file) return;
     out.textContent = ' importing ' + file.name + '…';
     try {{
-      const r = await fetch('/api/sessions/import?filename=' + encodeURIComponent(file.name),
+      const r = await fetch('/api/sessions/import?filename=' + encodeURIComponent(file.name)
+                            + '&driver=' + encodeURIComponent((driverBox && driverBox.value || '').trim()),
                             {{method: 'POST', headers: {{'content-type': 'application/zip'}}, body: file}});
       let j = {{}};
       try {{ j = await r.json(); }} catch (error) {{ j = {{}}; }}
@@ -2726,8 +2840,10 @@ def _page(body: str, script: str, *, hidden: int = 0, hide_key: str | None = Non
  button:disabled, button:disabled:hover {{ opacity: .5; cursor: default; background: var(--input); }}
  .status {{ color: var(--muted); }}
  /* G17: the Import button sits above the session cards, next to where Export writes the zips */
- .importbar {{ display: flex; gap: .5rem; align-items: center; font-size: .85rem;
+ .importbar {{ display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .85rem;
                margin: .9rem 0 .2rem; }}
+ /* a browser's own box is 20 letters wide, and cut the last letters of the hint at every window size */
+ #importdriver {{ width: 17em; max-width: 100%; box-sizing: border-box; }}
  .dot {{ display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--map); margin-right: .35rem; }}
  /* G13: Hide invalid is a view filter — it only hides rows, the analysis never changes */
  body.hide-invalid tr.bad, body.hide-invalid .laprow.bad, body.hide-invalid .lapbox.bad,
@@ -2921,9 +3037,18 @@ def _import_control() -> str:
     the first thing on `/` and on History, immediately above the cards whose Export buttons write the
     zips it reads. The file picker is the browser's own `<input type=file>`, opened by the button and
     hidden — the script never draws a native dialog (L10, G9a).
+
+    Beside it, the driver's name: recorded beside the imported drive (`core.driver`), so a
+    friend's quicker lap stays theirs and out of the owner's all-time best. Empty is the owner's own
+    drive — or, for a drive shared with the name already on it, the name it carries.
     """
     return (
-        '<p class="importbar"><button id="importsession" class="import" '
+        '<p class="importbar"><label class="muted" for="importdriver">driver</label> '
+        '<input id="importdriver" type="text" maxlength="60" autocomplete="off" '
+        'placeholder="leave empty for your own drive" '
+        'title="whose drive this is; a name keeps another driver&rsquo;s laps out of your '
+        'all-time best"> '
+        '<button id="importsession" class="import" '
         'title="add a session zip made by Export, or one somebody shared with you">Import '
         'session…</button><input type="file" id="importfile" accept=".zip,application/zip" hidden>'
         '<span id="importmsg" class="status"></span></p>'
@@ -3051,6 +3176,7 @@ def _index_page() -> str:
                  'on its own. <a href="/history">Older sessions are in History.</a></p>')
     else:
         body += f'\n<p class="muted"><a href="/history">History — {len(folders)} session(s) on disk</a></p>'
+    body += '\n<p class="muted"><a href="/career">Career</a> · <a href="/backup">Back up and restore</a></p>'
     body += _overlay_control()
     if just_set:
         body += _new_best_glow()      # the page that carries the badge carries its look and its glow
@@ -3108,7 +3234,8 @@ def hidden_lap_numbers(report: dict) -> tuple[int, ...]:
 
 
 def _report_body(report: dict, lap_number: int | None, hide_invalid: bool = False, *,
-                 pb: Any = None, vs: str = "drive", folder: Path | None = None) -> str:
+                 pb: Any = None, vs: str = "drive", folder: Path | None = None,
+                 tips: bool = True, corner: str | None = None, tips_query: str = "") -> str:
     """The session page: the laps, then where the time went on one of them (CONTRACT §7).
 
     G13: `hide_invalid` filters the **table** only — the analysis (best lap, reference, deltas,
@@ -3121,11 +3248,13 @@ def _report_body(report: dict, lap_number: int | None, hide_invalid: bool = Fals
     `off`, or with the OS asking for reduced motion, that script asks and is told no, and what the
     driver has in front of them is the page complete, at once, with the same numbers.
     """
-    return _report_html(report, lap_number, hide_invalid, pb=pb, vs=vs, folder=folder) + _report_motion()
+    return _report_html(report, lap_number, hide_invalid, pb=pb, vs=vs, folder=folder,
+                        tips=tips, corner=corner, tips_query=tips_query) + _report_motion()
 
 
 def _report_html(report: dict, lap_number: int | None, hide_invalid: bool = False, *,
-                 pb: Any = None, vs: str = "drive", folder: Path | None = None) -> str:
+                 pb: Any = None, vs: str = "drive", folder: Path | None = None,
+                 tips: bool = True, corner: str | None = None, tips_query: str = "") -> str:
     """The Report's own markup, exactly as v0.3.12 printed it — `_report_body` adds only the script."""
     laps = report.get("laps") or []
     # G16a: the laps the analysis could not open are rows too (`missing`, additive), so the table
@@ -3166,6 +3295,16 @@ def _report_html(report: dict, lap_number: int | None, hide_invalid: bool = Fals
         parts.append(
             f"<p class=\"muted\"><b>{stream.get('sentence') or ''}</b> — {stream.get('detail') or ''}. "
             f"The {len(laps)} lap(s) here come from the recorded lap list.</p>")
+
+    # the drive's main mistakes in plain words (CONTRACT §8) — the top three tips from its
+    # stored findings, each with the laps it rests on, and one sentence for a corner the driver
+    # picked (`?corner=`). The switch is `?tips=0`: the panel is new on the page, so it can be
+    # turned off. A drive whose findings clear no bar draws no panel at all (CONTRACT §13 D3).
+    toggle = "?tab=report" + (("&" + tips_query) if tips_query else "")
+    toggle += "&tips=1" if not tips else "&tips=0"
+    tips_html = _tips_section(report, corner=corner, tips=bool(tips), toggle_href=toggle)
+    if tips_html:
+        parts.append(tips_html)
 
     # G33 (d): the gap to the all-time best, beside the gap to this drive's own best. `pb` is a
     # `laps.pb.PersonalBest` or None; the numbers are `analysis.pbcompare`'s, on the same clock as
@@ -3349,8 +3488,13 @@ def _report_html(report: dict, lap_number: int | None, hide_invalid: bool = Fals
                  "<th>apex</th><th>exit</th><th>what was done differently</th></tr>")
     for corner in sorted(corners, key=lambda c: -((c.get("time_lost_s") or 0.0) + (c.get("carry_lost_s") or 0.0))):
         zones = corner.get("zones") or {}
+        # the name is a link back to this page with that corner picked — one sentence from the
+        # drive's findings for any corner the driver chooses (`?corner=`).
+        name = _corner_name(corner)
+        if corner.get("id") is not None:
+            name = f"<a href='?lap={chosen}&corner={int(corner['id'])}'>{name}</a>"
         parts.append(
-            f"<tr><td>{_corner_name(corner)}</td>"
+            f"<tr><td>{name}</td>"
             f"<td>{_fmt_m(_corner_place(corner))}</td>"
             f"<td>{_fmt_delta(corner.get('time_lost_s'))}</td>"
             f"<td>{_fmt_delta(corner.get('carry_lost_s'))}</td>"
@@ -3363,6 +3507,69 @@ def _report_html(report: dict, lap_number: int | None, hide_invalid: bool = Fals
                  "<p class=\"muted\">“—” in the brake column: no brake application of this lap inside "
                  "the best lap's braking zone — the corner was taken on a lift, or the pedal was "
                  "already down before the best lap turned in.</p></details>")
+    return "\n".join(parts)
+
+
+def _laps_text(laps: list[int]) -> str:
+    """`lap 6` / `laps 5, 6` — the laps a tip rests on, as the Report prints them."""
+    if not laps:
+        return ""
+    return ("lap " if len(laps) == 1 else "laps ") + ", ".join(str(number) for number in laps)
+
+
+def _tips_section(report: dict, *, corner: str | None = None, tips: bool = True,
+                  toggle_href: str | None = None) -> str:
+    """The drive's tips in plain words (CONTRACT §8), worked out from its stored findings.
+
+    The top three tips, each with the laps it rests on, and — when the driver picks a corner
+    (`?corner=`) — one sentence for that corner. `tips=False` is the driver's switch: the link
+    turns the panel off and on again. A drive whose findings clear no bar gets no panel at all
+    (CONTRACT §13 D3): the page says nothing rather than a sentence the evidence cannot support.
+    """
+    try:
+        from analysis import tips as tips_mod
+    except ImportError:                    # a build without /analysis: no panel, not an error
+        return ""
+    try:
+        findings = {finding.finding_id: finding for finding in tips_mod.findings_from_report(report)}
+        ranked = tips_mod.tips_for_report(report)
+        picked = tips_mod.tip_for_corner(report, corner) if corner not in (None, "") else None
+        asked = tips_mod.resolve_corner(report, corner) if corner not in (None, "") else None
+        skipped = tips_mod.unsupported_from_report(report)
+    except Exception:                      # never take the Report down for a coaching line
+        return "<p class=\"muted\">the tips could not be worked out for this drive.</p>"
+    if not ranked and picked is None and asked is None:
+        return ""                           # CONTRACT §13 D3: no panel when there is nothing to say
+    link = (f"<p class=\"muted\"><a href='{html.escape(toggle_href, quote=True)}'>"
+            + ("hide tips" if tips else "show tips") + "</a></p>") if toggle_href else ""
+    if not tips:
+        return link
+    parts: list[str] = ["<h3>Tips</h3>"]
+    if ranked:
+        rows = []
+        for tip in ranked:
+            laps = tips_mod.tip_laps(tip, findings)
+            meta = f"{tip.time_value_s:.2f} s" + (f" · {_laps_text(laps)}" if laps else "")
+            rows.append(f"<li><b>{html.escape(tip.action)}</b> "
+                        f"<span class=\"muted\">({html.escape(meta)})</span></li>")
+        parts.append("<ol class=\"tips\">" + "".join(rows) + "</ol>")
+    if corner not in (None, ""):
+        if asked is None:
+            parts.append(f"<p id=\"corner-tip\" class=\"muted\">There is no corner "
+                         f"{html.escape(str(corner))} in this drive.</p>")
+        elif picked is None:
+            parts.append(f"<p id=\"corner-tip\" class=\"muted\"><b>{html.escape(asked[1])}</b>: "
+                         "nothing clear at this corner in this drive.</p>")
+        else:
+            laps = tips_mod.tip_laps(picked, findings)
+            meta = f"{picked.time_value_s:.2f} s" + (f" · {_laps_text(laps)}" if laps else "")
+            parts.append(f"<p id=\"corner-tip\"><b>{html.escape(picked.corner_label)}:</b> "
+                         f"{html.escape(picked.action)} "
+                         f"<span class=\"muted\">({html.escape(meta)})</span></p>")
+    if skipped:
+        parts.append("<p class=\"muted\">" + html.escape("; ".join(skipped)) + "</p>")
+    if link:
+        parts.append(link)
     return "\n".join(parts)
 
 
@@ -4367,12 +4574,14 @@ def _contributors_shape(contributors: Any) -> bool:
     return True
 
 
-def _contributors_stand(contributors: Sequence[Any]) -> bool:
-    """Are every one of the laps the answer was drawn from still the file the record names?
+def _contributors_stand(contributors: Sequence[Any], driver_key: str) -> bool:
+    """Are every one of the laps the answer was drawn from still the file the record names, and still
+    the same driver's (`driver_key`, `core.driver.key` of the drive that is asked about)?
 
     One `stat` per contributing lap and no lap is read. A folder that cannot be listed, a lap that is
     gone and a lap that was rewritten all answer `False`: the answer a record holds is then not the
-    answer the theory would give now, and the sweep redoes it.
+    answer the theory would give now, and the sweep redoes it. So does a drive that was given another
+    driver's name since: its sectors are not part of this driver's ideal lap any more.
     """
     from core.session import list_session_folders
     from laps import facts as lap_facts
@@ -4383,7 +4592,7 @@ def _contributors_stand(contributors: Sequence[Any]) -> bool:
         return False
     for item in contributors:
         folder = by_name.get(str(item[0]))
-        if folder is None:
+        if folder is None or core_driver.key(folder) != driver_key:
             return False
         try:
             path = lap_facts.laps_of(folder).get(int(item[1]))
@@ -4511,7 +4720,7 @@ def stored_ideal_answer(folder: Path | str | None, *, check: bool = True) -> dic
     contributors = record.get("contributors")
     if not _contributors_shape(contributors):
         return None
-    if check and not _contributors_stand(contributors):
+    if check and not _contributors_stand(contributors, core_driver.key(folder)):
         return None
     return record
 
@@ -4672,6 +4881,23 @@ def session_ideal_route(session_id: str, lap: int | None = None, laps: str | Non
     return session_ideal_fragment(session_id, lap=lap, laps=laps)
 
 
+@app.get("/session/{session_id}/sheet", response_class=HTMLResponse)
+def session_sheet_route(session_id: str, lap: int | None = None) -> HTMLResponse:
+    """The printable A4 track sheet of one drive (`core/track_sheet.py`): one lap, one page."""
+    from core import track_sheet
+    from core.session import one_walk, stored_only
+
+    folder = _session_folder(session_id)
+    try:
+        # the same rule as the session tabs: a page answers from the stored record, never while the
+        # sweep is building one (one walk over the sessions folder for the render)
+        with one_walk(), stored_only("the track sheet"):
+            report = analysis_report(session_id)
+        return HTMLResponse(track_sheet.sheet_page(folder, report=report, lap=lap))
+    except track_sheet.SheetError as exc:
+        return HTMLResponse(track_sheet.refusal_page(session_id, str(exc)), status_code=404)
+
+
 #: LOCAL FIX L77: how long a page waits for the line from its own process. A cold line measured
 #: 9.3 s on the rig's largest drive with nothing else running; a game takes most of the machine.
 IDEAL_WORKER_WAIT_S = 120.0
@@ -4802,7 +5028,8 @@ def session_ideal_fragment(session_id: str, *, lap: int | None = None,
 @app.get("/session/{session_id}", response_class=HTMLResponse)
 def session_page_route(session_id: str, lap: int | None = None, tab: str = "report",
                        laps: str | None = None, hide: int = 0, pbc: str = "same",
-                       vs: str = "drive", withpb: int = 0, withideal: int = 0):
+                       vs: str = "drive", withpb: int = 0, withideal: int = 0,
+                       tips: int = 1, corner: str | None = None):
     """The session page, sent in **two chunks** (design §3 D, 2026-12-03).
 
     The rig measured the click the driver complains about: Lines without the ideal line 0.3–0.4 s,
@@ -4816,24 +5043,27 @@ def session_page_route(session_id: str, lap: int | None = None, tab: str = "repo
     `session_page()` joins, which is what every test and every export reads.
     """
     return StreamingResponse(session_page_parts(session_id, lap, tab, laps, hide, pbc, vs, withpb,
-                                               withideal),
+                                               withideal, tips, corner),
                              media_type="text/html")
 
 
 def session_page(session_id: str, lap: int | None = None, tab: str = "report",
                  laps: str | None = None, hide: int = 0, pbc: str = "same",
-                 vs: str = "drive", withpb: int = 0, withideal: int = 0) -> str:
+                 vs: str = "drive", withpb: int = 0, withideal: int = 0,
+                 tips: int = 1, corner: str | None = None) -> str:
     """Four tabs on one page: Report (as before), Graphs, Lines, Session (driver's layout, 2026-11-29).
 
     The whole page in one string — the two parts `session_page_route` sends joined. A test, an export
     or `test_report_memory` asks here and gets exactly what the browser gets.
     """
-    return "".join(session_page_parts(session_id, lap, tab, laps, hide, pbc, vs, withpb, withideal))
+    return "".join(session_page_parts(session_id, lap, tab, laps, hide, pbc, vs, withpb, withideal,
+                                      tips, corner))
 
 
 def session_page_parts(session_id: str, lap: int | None = None, tab: str = "report",
                        laps: str | None = None, hide: int = 0, pbc: str = "same",
-                       vs: str = "drive", withpb: int = 0, withideal: int = 0):
+                       vs: str = "drive", withpb: int = 0, withideal: int = 0,
+                       tips: int = 1, corner: str | None = None):
     """The page in two parts: the shell, then the heavy half (`None` when there is none).
 
     A generator, so the work between the two `yield`s — the ideal lap's line, and nothing else today
@@ -4856,7 +5086,8 @@ def session_page_parts(session_id: str, lap: int | None = None, tab: str = "repo
     the first half could not.
     """
     with memory.hold():
-        body = _session_page_parts(session_id, lap, tab, laps, hide, pbc, vs, withpb, withideal)
+        body = _session_page_parts(session_id, lap, tab, laps, hide, pbc, vs, withpb, withideal,
+                                   tips, corner)
         while True:
             #: **this chunk answers from what is stored** (v0.3.32): `stored_only` is taken around
             #: the build of a chunk, so the drive's record, the ideal and the reader's answers are
@@ -4872,7 +5103,8 @@ def session_page_parts(session_id: str, lap: int | None = None, tab: str = "repo
 
 def _session_page_parts(session_id: str, lap: int | None = None, tab: str = "report",
                         laps: str | None = None, hide: int = 0, pbc: str = "same",
-                        vs: str = "drive", withpb: int = 0, withideal: int = 0):
+                        vs: str = "drive", withpb: int = 0, withideal: int = 0,
+                        tips: int = 1, corner: str | None = None):
     """`session_page_parts`' body — the page itself, one ask (`memory.hold`)."""
     from core import serve_tabs
 
@@ -4920,9 +5152,19 @@ def _session_page_parts(session_id: str, lap: int | None = None, tab: str = "rep
         # G44: the ideal lap's switch travels with the tab links like the PB's, so changing tab
         # never silently drops a line the driver asked for
         extra["withideal"] = "1"
+    if not tips:
+        # the tips switch travels with the tab links, so turning the panel off is remembered
+        # across a tab change like the other choices on this page.
+        extra["tips"] = "0"
     # LOCAL FIX L87 (security review 2026-12-12, finding 2): the track and layout come from the
     # drive's own session.json — an imported zip's included — so they are text, never markup
-    header = f"<h2>{html.escape(title)}</h2>" + serve_tabs.tabs_bar(tab, session_id, lap, chosen, hide_invalid,
+    header = f"<h2>{html.escape(title)}</h2>"
+    # whose drive this is, for another driver's drive; nothing for the owner's own drives, so
+    # their pages stay byte for byte as they were
+    whose = core_driver.phrase(core_driver.key(folder))
+    if whose:
+        header += f' <p class="muted driver">{html.escape(whose, quote=True)}</p>'
+    header += serve_tabs.tabs_bar(tab, session_id, lap, chosen, hide_invalid,
                                                        extra=extra)
     if report.get("updating"):
         #: v0.3.32: one short line, and only while it is true — the page shows the stored answer
@@ -4964,7 +5206,23 @@ def _session_page_parts(session_id: str, lap: int | None = None, tab: str = "rep
     elif tab == "session":
         body = header + serve_tabs.session_body(report, str(folder), chosen, hide_invalid)
     else:
-        body = header + _report_body(report, lap, hide_invalid, pb=best, vs=vs, folder=folder)
+        # the Report's own query (beside tab=report) so the tips switch keeps the driver's
+        # other choices — lap, hide, conditions, vs, the PB and ideal ticks.
+        kept = []
+        if lap is not None:
+            kept.append(f"lap={int(lap)}")
+        if hide_invalid:
+            kept.append("hide=1")
+        if conditions == "any":
+            kept.append("pbc=any")
+        if str(vs).lower() == "pb":
+            kept.append("vs=pb")
+        if withpb:
+            kept.append("withpb=1")
+        if withideal:
+            kept.append("withideal=1")
+        body = header + _report_body(report, lap, hide_invalid, pb=best, vs=vs, folder=folder,
+                                     tips=bool(tips), corner=corner, tips_query="&".join(kept))
     # G5g: remember the ticked laps per session, so a reload or a tab change keeps them
     body += f"<script>{_laps_memory_js(laps)}</script>"
     # G13: the number the button and the note print is the session's, and the choice is remembered
@@ -5117,10 +5375,101 @@ def _history() -> str:
     if not entries:
         body += '<p class="empty">Nothing here yet: every session on disk belongs to this run.</p>'
     body += _storage_line()
-    body += '\n<p class="muted"><a href="/">← back to this run</a></p>'
+    body += '\n<p class="muted"><a href="/">← back to this run</a> · <a href="/career">Career</a> · <a href="/backup">Back up and restore</a></p>'
     body += _new_best_glow()
     body += f"<script>{_manage_js()}</script>"
     return _page(body, _script("", 0, main=False), hidden=invalid_rows)
+
+
+@app.get("/career", response_class=HTMLResponse)
+def career_page(year: int | None = None) -> str:
+    """The Career page — distance, time, laps, days driven, a calendar, top tracks and cars.
+
+    Every number comes from the stored answers (`stored_only`) and the fold and best-lap rules the
+    other pages already use (`core.career`); nothing is measured from a lap file on this path.
+    """
+    from core import career
+
+    with one_walk(), stored_only("the career page"):
+        body = career.career_body(SESSIONS_DIR, year=year)
+    return _page(body, _script("", 0, main=False))
+
+
+@app.get("/backup", response_class=HTMLResponse)
+def backup_page() -> str:
+    """The Backup page — one button to back up everything, a check, and restore."""
+    from core import backup
+
+    body = backup.page_body(SESSIONS_DIR, state.state_root(), EXPORTS_DIR, app_version=APP_VERSION)
+    return _page(body, _script("", 0, main=False))
+
+
+@app.post("/api/backup")
+def backup_create() -> JSONResponse:
+    """Write one archive of everything into the backups folder and check the copy."""
+    from core import backup
+
+    try:
+        result = backup.backup_everything(SESSIONS_DIR, state.state_root(),
+                                          exports_dir=EXPORTS_DIR, app_version=APP_VERSION,
+                                          tracks_dir=backup.tracks_folder())
+    except backup.BackupRefused as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except backup.BackupError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"the backup could not be written: {exc}") from exc
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/backup/verify")
+def backup_check(body: dict = Body(...)) -> JSONResponse:
+    """Check that a backup is complete — every file present, sized and hashed as listed."""
+    from core import backup
+
+    try:
+        path = backup.resolve_backup(body or {}, state.state_root() / backup.BACKUPS_DIR)
+        report = backup.verify_backup(path)
+    except backup.BackupError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"the backup could not be read: {exc}") from exc
+    # the check itself answered: `ok` says whether the copy is complete and `problems` says what is
+    # missing, so a damaged copy is a 200 with ok=false, never a success
+    return JSONResponse(report, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/backup/restore")
+def backup_restore(body: dict = Body(...)) -> JSONResponse:
+    """Restore a backup into this Sim Coach folder with every file's size and time exact."""
+    from core import backup, warm
+
+    payload = body or {}
+    try:
+        path = backup.resolve_backup(payload, state.state_root() / backup.BACKUPS_DIR)
+    except backup.BackupError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        claim = warm.live_claim(SESSIONS_DIR)
+    except Exception:
+        claim = None
+    if claim is not None:
+        raise HTTPException(status_code=409,
+                            detail="the background pass is still reading this folder; try the "
+                                   "restore again when it has finished")
+    try:
+        result = backup.restore_backup(path, SESSIONS_DIR, state.state_root(),
+                                       exports_dir=EXPORTS_DIR, tracks_dir=backup.tracks_folder(),
+                                       replace=bool(payload.get("replace")))
+    except backup.BackupRefused as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except backup.BackupError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"the restore failed: {exc}") from exc
+    backup.clear_caches()
+    _REPORT_CACHE.clear()
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 def storage_answer() -> dict[str, Any]:
@@ -5351,6 +5700,37 @@ def _manage_js() -> str:
                                    JSON.stringify([form.dataset.session, result.sentence || 'deleted']));
             location.reload();
           });
+    });
+  }
+  // the driver's name beside a drive — saved to `driver.json` through the app, then the page
+  // reloads so the all-time bests, progress and clean-up read the pool under the new name.
+  const named = sessionStorage.getItem('simcoach.named');
+  if (named) {
+    sessionStorage.removeItem('simcoach.named');
+    const [id, text] = JSON.parse(named);
+    const saved = document.querySelector('button.setdriver[data-session="' + id + '"]');
+    const line = saved ? saved.closest('.driverbox').querySelector('.drivermsg') : null;
+    if (line) line.textContent = ' ' + text;
+  }
+  for (const button of document.querySelectorAll('button.setdriver')) {
+    button.addEventListener('click', async () => {
+      const box = button.closest('.driverbox');
+      const field = box ? box.querySelector('input.drivername') : null;
+      const line = box ? box.querySelector('.drivermsg') : null;
+      const value = field ? field.value.trim() : '';
+      button.disabled = true;
+      if (line) { line.textContent = ' saving…'; line.style.color = ''; }
+      try {
+        const result = await post('/api/sessions/' + encodeURIComponent(button.dataset.session) +
+                                  '/driver', {driver: value});
+        // kept over the reload, or the sentence would be gone before it is read
+        sessionStorage.setItem('simcoach.named',
+                               JSON.stringify([button.dataset.session, result.sentence || 'saved']));
+        location.reload();
+      } catch (error) {
+        if (line) { line.textContent = ' not saved: ' + error.message; line.style.color = '#b00020'; }
+        button.disabled = false;
+      }
     });
   }
 })();

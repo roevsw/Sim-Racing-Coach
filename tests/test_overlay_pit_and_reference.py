@@ -277,20 +277,21 @@ def test_the_payload_carries_the_pits_and_the_reference_choices_words() -> None:
 #: (the rig's check, 2026-12-13), against the `< 2 000` this file used to assert: a limit the answer
 #: had already passed, so the test failed on the driver's PC and nowhere else.
 #:
-#: With every string at its widest the answer is **3 231 B** — the number `_widest_answer` measures here,
-#: in the repository, and what the test below re-measures: the longest corner name in `analysis/data`
-#: (`Nordschleife-Start (T13)`, 24 characters), the longest reference label (`your best lap ever on
-#: this car and track`), the longest pit sentence (81 characters: the one that names the lane and the
-#: limiter as unknown), the reference's "the game called it invalid" sentence (117 characters), the
-#: longest SimHub map file name this repository has evidence for, and a message and an error on the
-#: source block.
+#: With every string at its widest the answer is **2 613 B** — the number `_widest_answer` measures
+#: here, in the repository, and what the test below re-measures: the longest corner name in
+#: `analysis/data` (`Nordschleife-Start (T13)`, 24 characters), the longest reference label (`your best
+#: lap ever on this car and track`), the longest pit sentence (81 characters: the one that names the
+#: lane and the limiter as unknown), the reference's "the game called it invalid" sentence (117
+#: characters), the longest SimHub map file name this repository has evidence for, and a message and
+#: an error on the source block. The 18-column speed trace was removed and its block with it: the
+#: widest answer was 3 231 B with it and is 2 613 B without it.
 #:
-#: The pin is the next 1 024-byte step above that measurement, **4 096 B**; the whole answer is held
-#: to **5 120 B**, which leaves a kilobyte for the next block the overlay asks for. Both numbers are far
+#: The pin is the next 1 024-byte step above that measurement, **3 072 B**; the whole answer is held
+#: to **4 096 B**, which leaves a kilobyte for the next block the overlay asks for. Both numbers are far
 #: below the 64 kB the plugin reads on every request, and the endpoint answers four times a second on
 #: loopback.
-BASE_PAYLOAD_BUDGET = 4096
-PAYLOAD_BUDGET = 5120
+BASE_PAYLOAD_BUDGET = 3072
+PAYLOAD_BUDGET = 4096
 
 #: What the rig's own drive answered, for the sense of the two numbers above: the widest answer must
 #: not be *smaller* than a real one, or it is measuring nothing.
@@ -364,15 +365,6 @@ def _widest_answer() -> dict:
     finally:
         feed_module.map_view.projection_for = original          # the world this machine really has
     answer["pit"] = feed_module._pit_block(state, recording=True)
-    #: the strip's speed trace, in whichever of its two shapes is larger: a full window (574 B) or one
-    #: whose every column is empty (698 B, the wider). Both are built by the endpoint's own function,
-    #: so a column added to it is measured here without this test knowing how many there are.
-    full_trace = feed_module.trace_block(plan, live, feed_module.SpeedHistory())
-    empty_plan = feed_module.Plan()
-    empty_plan.where = dict(plan.where)
-    empty_trace = feed_module.trace_block(empty_plan, live, feed_module.SpeedHistory())
-    answer["trace"] = max((full_trace, empty_trace),
-                          key=lambda block: len(json.dumps(block).encode("utf-8")))
     answer.update({"age_s": 0.123, "stale": True, "refresh_hz": 2.0,
                    "health": {"refreshes": 999999, "last_ms": 12.34, "last_build_ms": 34.56,
                               "error": "TypeError: expected a string, got NoneType",
@@ -386,7 +378,7 @@ def _widest_answer() -> dict:
 #: The top-level blocks this measurement is about. A block added to the answer later is not part of it:
 #: it has its own size to answer for, and the kilobyte below is where the next block comes from.
 ANSWERED_BLOCKS = frozenset({"schema", "ready", "now_s", "source", "where", "lap", "reference", "last",
-                            "pit", "corner", "next", "car", "session", "note", "map", "trace",
+                            "pit", "corner", "next", "car", "session", "note", "map",
                             "age_s", "stale", "refresh_hz", "health"})
 
 
