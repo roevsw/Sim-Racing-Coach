@@ -15,10 +15,13 @@ the Nordschleife 24h layout, Monza, Imola, Sebring and Laguna Seca.
 
 ## See it move
 
-**Two laps, driven again side by side.** The Lines tab replays any two laps on the track map at 1×, 2×
-or 4×: one dot per lap, each on its own clock, so you watch the slower lap fall behind and see where
-it happens. This is the Nordschleife 24h layout: the best lap, 7:15.037 (blue), against a lap 7.571 s
-slower (red). The clip is sped up to 16× so the seven-minute lap fits in half a minute:
+**Two laps through one corner, on the aerial picture, at real speed.** The best lap (blue) against a lap
+7.571 s slower (red) through Steilstrecke on the Nordschleife: one dot per lap, each on its own clock.
+
+<p align="center"><img src="docs/media/lines-replay.webp" width="760" alt="Two dots, one per lap, driving through a Nordschleife corner on an aerial picture with both racing lines drawn on it"></p>
+
+**The whole lap.** The same two laps round the Nordschleife 24h layout. The replay runs at 1×, 2× or 4×; this
+clip is sped up to 16×, so the seven-minute lap fits in half a minute.
 
 <p align="center"><img src="docs/media/replay-nordschleife.gif" width="616" alt="Replay of two Nordschleife laps on the track map, two dots moving round the circuit"></p>
 
@@ -59,13 +62,13 @@ click on a corner's name gives one sentence for that corner. The tips come from 
 recorded laps: the same drive always gives the same sentences, and a drive with no clear mistake gets none. The ideal lap — your best
 sector of every 200 m, in the same conditions — is quoted on every Report page.
 
-<p align="center"><img src="docs/media/report.png" width="760" alt="Report tab"></p>
+<p align="center"><img src="docs/media/report.png" width="760" alt="Report tab: three tips, the lap table and where the time went"></p>
 
 **Graphs** — any laps against each other along one distance axis: the time gap, speed, brake, throttle,
 gear, rpm and steering, with the corner names along the axis. A zoom bar with a button for every named
 part of the track, corner bars that add up to the lap, and a hover that reads every lap at the cursor.
 
-<p align="center"><img src="docs/media/graphs.png" width="760" alt="Graphs tab"></p>
+<p align="center"><img src="docs/media/graphs.png" width="760" alt="Graphs tab: time gap, speed, brake, gear, rpm and steering of two laps, and the time lost per corner"></p>
 
 **Lines** — the racing line of each ticked lap from the recorded positions, each in its own colour, with
 small marks where that lap braked, turned in, hit the apex and got back on the power. It opens on the
@@ -74,25 +77,52 @@ metres. The **ideal line** is drawn too: where it changes from one lap's sector 
 is made where the two lines meet, and since v0.3.36 the remaining gap is spread over a smooth curve
 (quintic, or cubic where the quintic would turn more than the road does there) instead of a step.
 Below the map, the same track is coloured by where one lap gained or lost time against the other, and
-the **replay** shown above plays the two laps round it. A real picture can lie under the line: a **satellite**
-picture for any track that OpenStreetMap has mapped and your lap fits, a sharp **aerial** one for the Nürburgring,
-Imola, Laguna Seca and Sebring, or a picture of your own with three places marked on it. Each is downloaded once, when you press
-its button, and can be dimmed or switched off.
+the **replay** shown above plays the two laps round it.
+
+<p align="center"><img src="docs/media/lines.webp" width="760" alt="Lines tab: two racing lines on a sharp aerial picture of the Nordschleife, with the corner and the time lost there"></p>
+
+**A real picture under the line.** Choose it above the map, for each track:
+
+| Picture | Where | How sharp |
+| --- | --- | --- |
+| **Aerial** | where a free aerial service allows a copy: today the Nürburgring, Imola, Laguna Seca and Sebring | you can see the kerbs: 0.2 m a dot at the Nürburgring and Imola |
+| **Satellite** | every track in the world that OpenStreetMap has mapped: Sim Coach finds its place from your lap | about 10 m a dot: good for the whole lap, soft in a corner |
+| **Your picture** | any track | your own picture, with three places marked on it |
+| **None** | | the plain map |
+
+Aerial pictures are made by each country or region, and not all of them allow a copy (for Monza nobody does), so the list grows
+track by track. The line finds its own place on the picture. A picture is downloaded once, when you press its button, and works
+offline from then on. The **dim** slider fades it as far as you like, so the lines stay easy to read:
+
+<p align="center"><img src="docs/media/lines-dim.webp" width="760" alt="The dim slider fading the aerial picture under the racing lines at Imola from bright to dark and back"></p>
+
+<p align="center"><sub>Aerial pictures in these images: Nürburgring ©GeoBasis-DE / LVermGeoRP (2026), <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>,
+<a href="http://www.lvermgeo.rlp.de">www.lvermgeo.rlp.de</a> [data changed] · Imola: Ortofoto RER 2022 © Regione Emilia-Romagna, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, dimmed and with lines drawn on it.</sub></p>
 
 **A friend's lap as the reference** — on Graphs, Lines and the overlay you can measure yourself against a lap
 of a drive somebody shared with their name on it. Your own best laps and ideal lap do not change.
 
-<p align="center"><img src="docs/media/lines.png" width="760" alt="Lines tab"></p>
+**Session** — everything about one drive that is not a single corner. The lap times, with the reason on every
+greyed row, and a **sector grid**: one cell every 200 m of every lap, purple fastest, green faster than your best
+lap, yellow slower.
 
-**Session** — lap times over the session with the reason on every greyed row, a sector grid every 200 m
-(purple fastest, green faster than your best, yellow slower), the grip circle, the rpm you actually
-shifted at in each gear, and tyre temperatures per lap. A table and a chart show your best lap in every
-drive on that track and car, with dry and wet kept apart.
+<p align="center"><img src="docs/media/session-sectors.png" width="760" alt="Sector grid: one row of coloured cells for each lap"></p>
 
-<p align="center"><img src="docs/media/session.png" width="760" alt="Session tab"></p>
+**Your progress** on this track and car: a chart of your best lap in every drive, with dry and wet kept apart. The
+list of those drives is folded and opens with a click.
 
-**Track sheet** — a page to print from any drive: the map, every corner's brake point, gear and lowest
-speed, and the full-throttle stretches. Most tracks fit one A4 page; the Nordschleife takes two.
+<p align="center"><img src="docs/media/session-list.webp" width="760" alt="The folded list of drives opens with a click and closes again; the progress chart is below it"></p>
+
+Under it, the **grip circle** (how much of the car you use in braking, turning and both at once), the rpm you
+actually shifted at in each gear, and the tyre temperatures per lap.
+
+<p align="center"><img src="docs/media/session-grip.png" width="760" alt="Grip circle of the best lap and the table of shift points"></p>
+
+**Track sheet** — a page to print and put beside the wheel, from any drive: the map with its corners numbered,
+every corner's braking point, gear and lowest speed, and the full-throttle stretches. Most tracks fit one A4 page;
+the Nordschleife takes two.
+
+<p align="center"><img src="docs/media/track-sheet.png" width="760" alt="The two printed pages of the Nordschleife track sheet: map, full-throttle stretches and corner table"></p>
 
 **History** — every drive, newest first, with its all-time best per track and car; export a drive as a
 zip, import one back, delete a drive or single laps (it asks on the page, says how much space is freed,
@@ -101,18 +131,56 @@ exports take on the disk, and how much is free. Old drives lose their invalid la
 older than six months, or older than 7 days once the drives take 5 GB. Put a **driver's name** on a drive
 somebody shared and it stays out of your best laps, ideal lap and progress.
 
-<p align="center"><img src="docs/media/history.png" width="760" alt="History page"></p>
+<p align="center"><img src="docs/media/history.png" width="760" alt="History page: the all-time best lap on every track and car"></p>
 
-**Career** — distance, time, laps and days driven, a calendar of the year, and your top tracks and cars, with
-three pictures from your own laps: every lap as a small drawing of the track, your best lap as a mountain of
-height and speed, and your records as a staircase. Each can be saved as a picture, and the page printed.
+### Career
 
-**Leaderboard and badges** — one table per car, track and layout with each driver on this PC, and badges from
-your own laps. **Duels by file** — send one lap as one file; the other driver's Sim Coach shows the gap to their own laps and
-where the time differs. **Driver profiles** — several people on one PC, each with their own History, Career and best laps.
+Distance, time, laps and days driven, a calendar of the year, your top tracks and cars — and three pictures made
+from your own laps. Each can be saved as a picture, and the page can be printed.
 
-**Spoken cues** — off by default: Windows' own voice says your lap time, its gap and your target after each lap, in a
-quiet moment, offline.
+**The collection** is every lap you drove on a track, the quicker the stronger, with your best in blue. **The
+mountain** is your best lap as a landscape: the height of the road, shaded by your speed.
+
+<p align="center"><img src="docs/media/career.png" width="760" alt="Career page: 97 small drawings of the Nordschleife, one for each lap, and the best lap as a mountain of height and speed"></p>
+
+**The staircase** goes one step down each time you beat your own record:
+
+<p align="center"><img src="docs/media/career-records.png" width="760" alt="The staircase: from 7:39.203 on 29 November to 7:15.037 on 7 December"></p>
+
+### More than one driver
+
+**Driver profiles** — several people on one PC, each with their own History, Career, best laps and ideal lap. One
+click at the top of the page switches. Off until you turn it on at **Driver profiles** in the footer.
+
+<p align="center"><img src="docs/media/profiles.webp" width="760" alt="Switching from the owner to Alex, to Sam and back: the Career page changes with the driver"></p>
+
+**Leaderboard and badges** — one table per car, track and layout with each driver on this PC, and badges for what
+your own laps have earned.
+
+<p align="center"><img src="docs/media/leaderboard.png" width="760" alt="Leaderboard for the Nordschleife: three drivers with their best lap and the gap"></p>
+
+<p align="center"><img src="docs/media/badges.png" width="760" alt="Badges: first counted lap, 10 counted laps, first clean lap on a track, PB beaten"></p>
+
+**Duels by file** — send one lap as one file; the other driver's Sim Coach shows the gap to their own laps and
+where the time differs. No server and no account.
+
+<p align="center"><sub>The names Alex and Sam in these pictures are made up.</sub></p>
+
+### Voice while driving
+
+Windows' own voice tells you your lap time and its gap right after the line, so you need not look away from the road:
+
+> *“seven twenty point seven, five point six slower”*<br>
+> *“one fifty point nine, first timed lap”*<br>
+> *“out of the pits”*
+
+It compares with the lap you chose for the overlay, or with your target lap time when you have set one. It waits for a
+quiet moment, stops when you brake or turn hard, and works offline. It is off until you press **Turn the voice on**;
+**Hear the voice now** lets you set the volume before you drive.
+
+<p align="center"><img src="docs/media/voice.png" width="760" alt="The voice settings: turn on, volume, speed, hear it now, and what it says"></p>
+
+### Share, keep, set up
 
 **One file to share or to ask for help with** — **Save this report as one file** writes a drive's report as a
 page that opens anywhere, offline. **Problem report** writes a text file about the app's state that you read
@@ -125,17 +193,21 @@ each file's exact time, so a restore on a new PC has nothing to work out again.
 changes; one click brings the laps back), and a motion switch for the page animations (full, calm or
 off). Wheel zoom, drag-box zoom, pan, pinch and double-tap on a tablet.
 
-### Second screen
+### On your phone or tablet
 
-A read-only live page for a tablet, a phone or a second monitor on the rig: lap, last, best, the delta
-to your ideal lap, your **target lap time** and the gap to it, the sector, speed, and whether the recorder is writing. Pair a tablet by scanning the
-QR code on the app's page; it answers only devices on your own home network that hold the pairing
-token, over https, and asks the tablet to keep its screen on. From your first timed lap the delta is measured
-against the ideal lap of your stored history for that car and track.
+Scan the QR code on the app's page with a phone or a tablet on your own Wi-Fi.
 
-On the same address a phone shows the **report of a finished drive** (its laps, the ideal lap, the corners
-that cost most, and speed, throttle and brake of the best lap) and its **tips**. On Android and iPhone the
-page can be put on the home screen like an app.
+<p align="center"><img src="docs/media/phone.webp" width="760" alt="Three phones: the drive report, its corners and best-lap chart, and the live page counting during a lap at Monza"></p>
+
+**The report of a finished drive** — best lap and ideal lap, the tips, every lap, the corners that cost most, and speed,
+throttle and brake of the best lap. It works with the game closed. The **tips** have a page of their own.
+
+**Live while you drive** — lap, last, best, the delta to your ideal lap, your **target lap time** and the gap to it,
+the sector, speed, and whether the recorder is writing. You choose which of them it shows. From your first timed lap
+the delta is measured against the ideal lap of your stored history for that car and track.
+
+Both are read-only, answer only devices on your own home network that hold the pairing token, over https
+once the device trusts this PC's certificate, and the live page asks the tablet to keep its screen on. On Android and iPhone they can be put on the home screen like an app.
 
 ### In-game overlay
 
@@ -150,10 +222,10 @@ friend's lap — and a target lap time on the app's page, and you place and size
 
 ## How it fits together
 
-<p align="center"><img src="docs/media/architecture.svg" width="700" alt="Sources feed the recorder; drives are kept on disk; analysis and the ideal lap feed the pages, the second screen and the in-game overlay"></p>
+<p align="center"><img src="docs/media/architecture.svg" width="700" alt="Sources feed the recorder; drives are kept on disk; analysis and the ideal lap feed the pages, the second screen, the in-game overlay and the voice"></p>
 
 The app never talks to a game directly: each source is turned into one frame format, and everything
-after the recorder works only on that format. A recorded drive can be replayed at real speed with no
+after the recorder works only on that format. A drive's raw stream can be replayed at real speed with no
 game running, and it goes through exactly the same path as a live one.
 
 ---
@@ -178,7 +250,8 @@ page and in `sessions\`. To record through SimHub as well, run a second window:
 simcoach.bat --source simhub --port 8767 --no-browser
 ```
 
-Replay a recording with no game running (a replay re-records into a new folder):
+Replay a drive that has its raw stream, the file `raw.csv.gz`, with no game running (a replay re-records into a new
+folder). Drives recorded since version 0.3.24 keep their laps in a smaller form and have no such file:
 
 ```
 simcoach.bat --replay sessions\<session folder> --speed 4
@@ -189,11 +262,11 @@ The other batch files, run from the project folder:
 ```
 check.bat <folder>       # the first-recording report (drag a session folder onto it)
 recover.bat <folder>     # rebuild laps after a crash
-replay.bat <folder>      # replay a session at 4x
+replay.bat <folder>      # replay a drive that has a raw.csv.gz, at 4x
 dump.bat [out.bin]       # capture 5 s of raw AMS2 shared memory
 ```
 
-**Tests** — no game needed; about 13,900 tests:
+**Tests** — no game needed; about 14,200 tests:
 
 ```
 .venv\Scripts\python.exe -m pytest -n 6 --dist loadfile -m "not load"
@@ -218,7 +291,7 @@ dump.bat [out.bin]       # capture 5 s of raw AMS2 shared memory
 ## Security
 
 Your drives stay on your PC: the app sends nothing to the internet while it runs (installing, a
-picture of the track you ask for and two optional helper tools are the exceptions, listed in `SECURITY.md`), its server answers only your own
+picture of a track you ask for and two optional helper tools are the exceptions, listed in `SECURITY.md`), its server answers only your own
 computer, and only its own page can delete or import anything. The second screen is
 read-only and needs its pairing token. Installs use exact package versions with checksums
 (`requirements.lock`). Details, and how to report a problem privately, are in

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" role="img" aria-label="How Sim Coach fits together: game sources into the recorder, drives on disk, analysis and the ideal lap, then the pages, the second screen and the in-game overlay">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" role="img" aria-label="How Sim Coach fits together: game sources into the recorder, drives on disk, analysis and the ideal lap, then the pages, the second screen, the in-game overlay and the voice">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0 0L10 5L0 10z" fill="#8a8f98"/>
@@ -28,7 +28,7 @@
     <rect x="105" y="218" width="300" height="56" rx="8"/>
     <rect x="20" y="326" width="260" height="56" rx="8"/>
     <rect x="300" y="326" width="200" height="56" rx="8"/>
-    <rect x="520" y="326" width="220" height="56" rx="8" stroke-dasharray="5 4"/>
+    <rect x="520" y="326" width="220" height="56" rx="8"/>
   </g>
   <rect x="105" y="118" width="300" height="56" rx="8" fill="#0969da" fill-opacity="0.08" stroke="#0969da" stroke-width="2"/>
   <g text-anchor="middle" fill="#1f2328" font-weight="600">
@@ -41,7 +41,7 @@
     <text x="624" y="242">Ideal lap</text>
     <text x="150" y="350">Pages</text>
     <text x="400" y="350">Second screen · overlay</text>
-    <text x="630" y="350" fill="#57606a">Coach · voice</text>
+    <text x="630" y="350">Voice</text>
   </g>
   <g text-anchor="middle" fill="#57606a" font-size="11.5">
     <text x="130" y="62">any game SimHub reads</text>
@@ -51,9 +51,9 @@
     <text x="624" y="160">one folder per drive</text>
     <text x="255" y="260">corners, time lost, mistakes, verdicts</text>
     <text x="624" y="260">best sectors, smooth joins</text>
-    <text x="150" y="368">Report · Graphs · Lines · Session · History</text>
-    <text x="400" y="368">tablet, monitor, in-game</text>
-    <text x="630" y="368">planned</text>
+    <text x="150" y="368">a drive's four tabs, History, Career</text>
+    <text x="400" y="368">phone, tablet, monitor, in-game</text>
+    <text x="630" y="368">lap time and gap, offline</text>
   </g>
   <g fill="#57606a" font-size="11.5">
     <text x="512" y="91" text-anchor="middle">replayed</text>
