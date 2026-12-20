@@ -91,8 +91,44 @@ def _delta(lap, reference, grid: list[float]) -> list[float | None]:
     return out
 
 
-def _lateral(ref_x, ref_z, grid, heading, distance: float, x: float, z: float) -> float:
-    """Signed lateral offset of a point from the reference line at the same distance."""
+def _headings(xs, zs) -> list[float]:
+    """The way the line runs at each of its points, from the recorded points on either side.
+
+    A point with no position is passed over, never read as the map's origin: the direction beside a
+    hole in the recording is the one between the points that are there. 0 where there is none at all.
+    """
+    count = len(xs)
+    known = [x is not None and z is not None for x, z in zip(xs, zs)]
+    before: list[int | None] = []
+    last: int | None = None
+    for index in range(count):
+        before.append(last)
+        if known[index]:
+            last = index
+    after: list[int | None] = [None] * count
+    following: int | None = None
+    for index in range(count - 1, -1, -1):
+        after[index] = following
+        if known[index]:
+            following = index
+    out: list[float] = []
+    for index in range(count):
+        own = index if known[index] else None
+        a = before[index] if before[index] is not None else own
+        b = after[index] if after[index] is not None else own
+        if a is None or b is None or a == b:
+            out.append(0.0)
+            continue
+        out.append(math.atan2(zs[b] - zs[a], xs[b] - xs[a]))
+    return out
+
+
+def _lateral(ref_x, ref_z, grid, heading, distance: float, x: float, z: float) -> float | None:
+    """Signed lateral offset of a point from the reference line at the same distance.
+
+    `None` where the reference has no position to measure from: a missing one is not a zero, and the
+    last point of a reference that ends early is not the road 400 m further on.
+    """
     import bisect
 
     index = bisect.bisect_left(grid, distance)
@@ -100,8 +136,16 @@ def _lateral(ref_x, ref_z, grid, heading, distance: float, x: float, z: float) -
     lo, hi = index - 1, index
     span = grid[hi] - grid[lo] or 1.0
     w = (distance - grid[lo]) / span
-    rx = (ref_x[lo] or 0.0) * (1 - w) + (ref_x[hi] or 0.0) * w
-    rz = (ref_z[lo] or 0.0) * (1 - w) + (ref_z[hi] or 0.0) * w
+    if w > 2.0 or w < -1.0:               # beyond the reference's own ends by more than a step
+        return None
+    if w >= 1.0:                          # on the point itself, or just past the last one
+        lo, w = hi, 0.0
+    elif w <= 0.0:
+        hi, w = lo, 0.0
+    if ref_x[lo] is None or ref_z[lo] is None or ref_x[hi] is None or ref_z[hi] is None:
+        return None
+    rx = ref_x[lo] * (1 - w) + ref_x[hi] * w
+    rz = ref_z[lo] * (1 - w) + ref_z[hi] * w
     angle = heading[index]
     dx, dz = x - rx, z - rz
     return -dx * math.sin(angle) + dz * math.cos(angle)
@@ -201,13 +245,7 @@ def lines(folder: str | Path, lap_numbers: list[int], *, reference_trace=None) -
     ref_x = _channel_at(reference, "x_m", _grid(reference))
     ref_z = _channel_at(reference, "z_m", _grid(reference))
     grid = _grid(reference)
-    heading = []
-    for index in range(len(grid)):
-        a = max(0, index - 1)
-        b = min(len(grid) - 1, index + 1)
-        dx = (ref_x[b] or 0.0) - (ref_x[a] or 0.0)
-        dz = (ref_z[b] or 0.0) - (ref_z[a] or 0.0)
-        heading.append(math.atan2(dz, dx))
+    heading = _headings(ref_x, ref_z)
     has_line = any(value is not None for value in ref_x) and any(value is not None for value in ref_z)
     out = []
     for number in lap_numbers:
@@ -219,8 +257,9 @@ def lines(folder: str | Path, lap_numbers: list[int], *, reference_trace=None) -
         zs = _channel_at(trace, "z_m", own)
         offsets: list[float | None] = []
         for distance, x, z in zip(own, xs, zs):
-            offsets.append(round(_lateral(ref_x, ref_z, grid, heading, distance, x, z), 2)
-                           if (has_line and x is not None and z is not None) else None)
+            offset = (_lateral(ref_x, ref_z, grid, heading, distance, x, z)
+                      if (has_line and x is not None and z is not None) else None)
+            offsets.append(None if offset is None else round(offset, 2))
         out.append({"number": number,
                     "x_m": [round(v, 1) if v is not None else None for v in xs],
                     "z_m": [round(v, 1) if v is not None else None for v in zs],

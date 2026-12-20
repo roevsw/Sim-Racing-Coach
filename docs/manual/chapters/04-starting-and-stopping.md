@@ -47,7 +47,7 @@ The window prints one short line for each thing it did, every line starting with
 A start with three earlier drives looks like this:
 
 ```
-[Sim Coach] 0.4.8 · contract 1.9
+[Sim Coach] 0.4.9 · contract 1.9
 [Sim Coach] source: AMS2 shared memory
 [Sim Coach] second screen: http://192.168.1.20:8787/live?t=<token>
 [Sim Coach]   read-only; on the private network only, and the token above is the key. The page's footer shows the same address as a QR code, and the token is kept on disk so a paired tablet survives a restart.
@@ -72,8 +72,8 @@ The second is one of two. The block above has the one for a second screen with n
 
 Reading the lines in order:
 
-* **`0.4.8 · contract 1.9`** — the version of Sim Coach, and the version of the data format it
-  writes. Every page shows the version beside its title (`v0.4.8`) and the data format in its
+* **`0.4.9 · contract 1.9`** — the version of Sim Coach, and the version of the data format it
+  writes. Every page shows the version beside its title (`v0.4.9`) and the data format in its
   footer (`contract 1.9 · lap files v1`).
 * **`source:`** — which source this window records: `AMS2 shared memory` for the game itself,
   `SimHub bridge on 127.0.0.1:8766` for the SimHub bridge, or `replay (given on the command
@@ -349,7 +349,7 @@ The picture below is the page as it looks while a drive is being recorded.
 Five things, in this order:
 
 1. The console window titled **Sim Coach** is open and has printed its `open` line.
-2. The browser shows the Sim Coach page with `v0.4.8` beside the title, and the footer
+2. The browser shows the Sim Coach page with `v0.4.9` beside the title, and the footer
    `contract 1.9 · lap files v1`.
 3. Under the title the live line does not say `checking…` for ever. Until the game is running it
    says `the game is not running` in a native window, or the source's own sentence in a SimHub

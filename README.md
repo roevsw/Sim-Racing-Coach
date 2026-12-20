@@ -8,7 +8,7 @@ It reads Automobilista 2 directly and any game SimHub supports through a small S
 drive stays on your own PC: no account, no cloud, no network beyond your own machine (and, if you
 want one, a tablet on your home Wi-Fi as a second screen).
 
-**Version 0.4.8** (2026-12-20). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
+**Version 0.4.9** (2026-12-20). Developed and measured on one rig: AMS2, the Formula HiTech Gen1, on
 the Nordschleife 24h layout, Monza, Imola, Sebring and Laguna Seca.
 
 ---

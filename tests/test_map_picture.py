@@ -309,7 +309,7 @@ def test_download_keeps_the_picture_under_the_state_root_with_its_licence(real_c
     # the Lines page now carries the picture in its payload, the controls, and no download button
     page = real_client.get(f"/session/{REAL.name}", params={"tab": "lines"}).text
     picture = _lines_payload(page)["picture"]
-    assert picture["url"].endswith("/map-picture/image")
+    assert ("/map-picture/image?v=" in picture["url"])
     assert picture["width"] == 3999 and picture["height"] == 4096
     assert len(picture["matrix"]) == 6
     assert "dl-de/by-2-0" in picture["attribution"]
@@ -454,7 +454,7 @@ def test_upload_marks_fit_and_remove_lifecycle(client, small):
     # the Lines page now draws it, and the image route serves the driver's bytes
     page = client.get(f"/session/{small.name}", params={"tab": "lines"}).text
     picture = _lines_payload(page)["picture"]
-    assert picture["url"].endswith("/map-picture/image") and picture["kind"] == "driver"
+    assert ("/map-picture/image?v=" in picture["url"]) and picture["kind"] == "driver"
     assert picture["width"] == width and picture["height"] == height
     assert picture["matrix"] == pytest.approx(matrix_expected)
     assert "id='satpictureon'" in page and "Show the picture under the line" in page
@@ -632,7 +632,7 @@ def test_the_lines_script_draws_the_picture_and_the_switch_turns_it_off(client, 
 
     first = drawn()
     assert first["images"] == 1
-    assert first["href"].endswith("/map-picture/image")
+    assert ("/map-picture/image?v=" in first["href"])
     assert abs(first["opacity"] - 0.60) < 1e-6, "the picture opens dimmed at 40 %"
     assert first["transform"].startswith("matrix(")
     assert first["attribution"] is None, "your own picture has no source note to draw"

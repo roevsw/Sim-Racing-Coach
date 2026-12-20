@@ -192,9 +192,9 @@ Four places show the version.
 
 | Place | What it reads |
 | --- | --- |
-| The page's title line | `Sim Coach v0.4.8` |
+| The page's title line | `Sim Coach v0.4.9` |
 | The footer of every page | `contract 1.9 · lap files v1` |
-| The console window, at every start | `[Sim Coach] 0.4.8 · contract 1.9` |
+| The console window, at every start | `[Sim Coach] 0.4.9 · contract 1.9` |
 | `/api/health` | `app_version`, `contract_version`, `format_version` |
 
 So a screenshot of the page's title line, or the console's version line, always names the version you are running.

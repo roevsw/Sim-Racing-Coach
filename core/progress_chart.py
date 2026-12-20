@@ -338,7 +338,8 @@ def _svg(dated: Sequence[Row]) -> str:
     label_x = min(max(fx, LEFT + 42.0), LEFT + PLOT_W - 42.0)
     label_y = fy - 12.0 if fy - 12.0 >= TOP + 12.0 else fy + 22.0
     parts.append(f"<text x='{label_x:.1f}' y='{label_y:.1f}' text-anchor='middle' "
-                 "style='font-size:11px;font-family:system-ui,sans-serif;fill:var(--fg)'>"
+                 "style='font-size:11px;font-family:system-ui,sans-serif;fill:var(--fg);"
+                 "paint-order:stroke;stroke:var(--panel);stroke-width:4;stroke-linejoin:round'>"
                  f"★ {_esc(_clock(fastest.time_s))}</text>")
     parts.append("</svg>")
     return "".join(parts)
@@ -388,8 +389,12 @@ def panel(data: Mapping[str, Any] | None) -> str:
         extra += ("<p class='muted' style='font-size:.78rem;margin:.25rem 0'>"
                   f"{len(undated)} drive(s) have no readable date and are in the table only: "
                   f"{_esc(', '.join(undated))}.</p>")
-    for note in notes:
-        extra += f"<p class='muted' style='font-size:.78rem;margin:.25rem 0'>{_esc(note)}</p>"
+    if notes:
+        # one line for nearly every drive on a PC with SimHub: folded, as on the Career page
+        extra += ("<details class='progressnotes'><summary class='muted' style='font-size:.78rem'>"
+                  f"how the drives were counted ({len(notes)})</summary>"
+                  + "".join(f"<p class='muted' style='font-size:.78rem;margin:.25rem 0'>{_esc(note)}</p>"
+                            for note in notes) + "</details>")
     script = (
         "(function () {"
         f" var KEY = '{SWITCH_KEY}';"

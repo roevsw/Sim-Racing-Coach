@@ -292,6 +292,63 @@ def _image_problem(key: str, meta: Mapping[str, Any]) -> str | None:
     return None
 
 
+def kept_directory(key: str) -> Path:
+    """Where a downloaded picture waits after it was taken off the map."""
+    return store_directory() / "kept" / key
+
+
+def fingerprint(meta: Mapping[str, Any] | None) -> str:
+    """A short mark of the picture's bytes, for its address; "" when the record has none."""
+    image = (meta or {}).get("image")
+    return str(image.get("sha256") or "")[:16] if isinstance(image, Mapping) else ""
+
+
+def _kept(key: str) -> dict[str, Any] | None:
+    """The record of a downloaded picture kept for this track, when the picture is whole."""
+    try:
+        doc = json.loads((kept_directory(key) / "meta.json").read_text(encoding="utf-8"))
+        image = doc["image"]
+        name = str(image["file"])
+        whole = (doc.get("schema") == SCHEMA and doc.get("kind") == "wms" and Path(name).name == name
+                 and (kept_directory(key) / name).stat().st_size == int(image["bytes"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return doc if whole else None
+
+
+def _keep_download(key: str) -> bool:
+    """Set a downloaded picture aside, so that it never has to be downloaded a second time."""
+    meta, problem = read_meta(key)
+    try:
+        if meta is None or problem or meta.get("kind") != "wms" or _image_problem(key, meta):
+            return False
+    except (TypeError, ValueError, AttributeError):
+        return False
+    target = kept_directory(key)
+    if target.exists():
+        shutil.rmtree(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(picture_directory(key), target,
+                    ignore=shutil.ignore_patterns("*.tmp", "*.old"))
+    return True
+
+
+def _put_back(key: str, source: Source) -> dict[str, Any] | None:
+    """The kept picture of this very source, under the line again; None when there is none."""
+    meta = _kept(key)
+    if meta is None or (meta.get("source") or {}).get("url") != source.url \
+            or (meta.get("source") or {}).get("layer") != source.layer:
+        return None
+    folder = kept_directory(key)
+    name = str(meta["image"]["file"])
+    write_picture(key, (folder / name).read_bytes(), meta, filename=name)
+    try:
+        shutil.rmtree(folder)
+    except OSError:                          # a second copy that stays costs some disk, nothing else
+        pass
+    return meta
+
+
 def placeable(game: object, track: object, layout: object = None) -> bool:
     """Can a downloaded picture be put under the line of this layout? Only where the fit is measured."""
     from analysis import names as names_mod
@@ -323,7 +380,8 @@ def picture_state(game: object, track: object, layout: object = None) -> dict[st
     if problem is not None:
         meta = None
     return {"key": key, "game": game, "track": track, "layout": layout, "source": source,
-            "has_source": source is not None, "unplaced": unplaced, "present": meta is not None, "meta": meta,
+            "has_source": source is not None, "unplaced": unplaced,
+            "kept": meta is None and source is not None and _kept(key) is not None, "present": meta is not None, "meta": meta,
             "problem": problem}
 
 
@@ -375,7 +433,11 @@ def write_picture(key: str, data: bytes, meta: dict[str, Any], *, filename: str)
 
 
 def remove_picture(game: object, track: object, layout: object = None) -> bool:
-    """Remove this track's picture and record. Only its own folder under the store is touched."""
+    """Take this track's picture off the map. Only its own folder under the store is touched.
+
+    A downloaded picture is set aside (`kept/`), so putting it back asks the map service nothing. A
+    picture of the driver's own is deleted with its marks: the file it came from is theirs.
+    """
     key = track_key(game, track, layout)
     directory = picture_directory(key)
     store = store_directory()
@@ -384,6 +446,7 @@ def remove_picture(game: object, track: object, layout: object = None) -> bool:
             return False
     except OSError:
         return False
+    _keep_download(key)
     shutil.rmtree(directory)
     return True
 
@@ -945,6 +1008,9 @@ def download(game: object, track: object, layout: object, folder: str | Path, *,
     if source is None:
         raise PictureError("Sim Coach has no free aerial picture listed for this track; load your "
                            "own picture and mark three places on it instead")
+    back = _put_back(track_key(game, track, layout), source)
+    if back is not None:
+        return {**back, "was_kept": True}
     number, xs, zs, ds = _lap_line(Path(folder), lap)
     placed = fit_map(game, track, layout, xs, zs, ds, track_length_m=track_length_m, lap=number,
                      source=source)
@@ -1045,6 +1111,7 @@ def store_upload(game: object, track: object, layout: object, data: bytes,
         "marks": [],
         "fit": None,
     }
+    _keep_download(key)                      # the downloaded picture it replaces stays on this PC
     write_picture(key, data, meta, filename=filename)
     return meta
 
@@ -1225,12 +1292,16 @@ def panel_html(session_id: str, state_of: Mapping[str, Any], *, lap: int | None 
         url = f"{base}/download" + (f"?lap={int(lap)}" if lap else "")
         parts.append(
             "<span class='muted'>No picture under the line yet.</span>"
-            f"<button id='satdownload' data-url='{_esc(url)}'>Download the aerial picture for "
-            "this track</button>"
+            + (f"<button id='satdownload' data-kept='1' data-url='{_esc(url)}'>Put the aerial picture "
+               "back</button><span class='muted satnote'>It is still on this PC: nothing is "
+               "downloaded.</span><span id='satmsg' class='msg muted' role='status'></span>"
+               if state_of.get("kept") else
+               f"<button id='satdownload' data-url='{_esc(url)}'>Download the aerial picture for "
+               "this track</button>"
             f"<span class='muted satnote'>{_esc(source.name)}, licence "
             f"{_esc(source.licence)}; the source is named on the picture. 4.8 MB on the 24 h "
             "layout, 1.65 m of ground a dot, kept on this PC and used offline.</span>"
-            "<span id='satmsg' class='msg muted' role='status'></span>")
+            "<span id='satmsg' class='msg muted' role='status'></span>"))
     elif problem:
         parts.append("<span class='muted'>No picture under the line yet — the picture could not "
                      "be used.</span>")
@@ -1261,7 +1332,9 @@ def payload(session_id: str, state_of: Mapping[str, Any]) -> dict[str, Any] | No
     except (KeyError, TypeError, ValueError):
         return None
     session = quote(str(session_id), safe="")
-    return {"url": f"/session/{session}/map-picture/image", "width": width, "height": height,
+    mark = fingerprint(meta)
+    return {"url": f"/session/{session}/map-picture/image" + (f"?v={mark}" if mark else ""),
+            "width": width, "height": height,
             "matrix": numbers, "attribution": str(meta.get("attribution") or ""),
             "kind": str(meta.get("kind") or ""), "dim": 40}
 
@@ -1317,7 +1390,8 @@ def controls_js() -> str:
     button.addEventListener('click', function () {
       var msg = document.getElementById('satmsg');
       button.disabled = true;
-      if (msg) msg.textContent = 'downloading the picture\u2026 (one request, up to 2 minutes)';
+      if (msg) msg.textContent = button.getAttribute('data-kept') ? 'putting it back\u2026'
+        : 'downloading the picture\u2026 (one request, up to 2 minutes)';
       fetch(button.getAttribute('data-url'), {method: 'POST', cache: 'no-store'}).then(
         function (answer) {
           return answer.json().catch(function () { return {}; }).then(
@@ -1530,7 +1604,9 @@ def mark_page_html(folder: str | Path, report: Mapping[str, Any], *,
                        + (f" {_esc(attribution)}" if attribution else "") + "</p>")
         if fit_sentence:
             current.append(f"<p class=\"muted note\">{_esc(fit_sentence)}</p>")
-        current.append("<p class=\"acts\"><button id=\"remove\">Remove the picture</button>"
+        current.append("<p class=\"acts\"><button id=\"remove\""
+                       + (" data-kept=\"1\">Take it off the map" if meta.get("kind") == "wms"
+                          else ">Remove the picture") + "</button>"
                        "<span id=\"removemsg\" class=\"msg muted\" role=\"status\"></span></p>")
     else:
         if state_of.get("problem"):
@@ -1540,7 +1616,9 @@ def mark_page_html(folder: str | Path, report: Mapping[str, Any], *,
             url = f"{base}/download" + f"?lap={int(lap_number)}"
             current.append(
                 "<p class=\"acts\"><button id=\"download\" "
-                f"data-url=\"{_esc(url)}\">Download the aerial picture for this track</button>"
+                f"data-url=\"{_esc(url)}\">"
+                + ("Put the aerial picture back (it is still on this PC)" if state_of.get("kept")
+                   else "Download the aerial picture for this track") + "</button>"
                 f"<span class=\"msg muted\" id=\"downloadmsg\" role=\"status\"></span></p>"
                 f"<p class=\"muted note\">One download from the {_esc(source.name)} ("
                 f"licence {_esc(source.licence)}), kept on this PC and used offline "
@@ -1660,7 +1738,7 @@ _MARKS_JS = r"""
   var remove = document.getElementById('remove');
   if (remove) {
     remove.addEventListener('click', function () {
-      if (!remove.getAttribute('data-sure')) {
+      if (!remove.getAttribute('data-kept') && !remove.getAttribute('data-sure')) {
         remove.setAttribute('data-sure', '1');
         remove.textContent = 'Yes, remove it';
         show('removemsg', 'The picture and the places marked on it are deleted from this PC. Press '

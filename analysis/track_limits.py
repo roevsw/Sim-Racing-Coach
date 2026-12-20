@@ -658,13 +658,7 @@ def _measure(folder: Path, numbers: list[int], reference: int) -> Band | None:
     zs = _sample(ref, "z_m", grid)
     if not any(value is not None for value in xs) or not any(value is not None for value in zs):
         return None
-    heading: list[float] = []
-    for index in range(len(grid)):
-        a = max(0, index - 1)
-        b = min(len(grid) - 1, index + 1)
-        dx = (xs[b] or 0.0) - (xs[a] or 0.0)
-        dz = (zs[b] or 0.0) - (zs[a] or 0.0)
-        heading.append(math.atan2(dz, dx))
+    heading = charts._headings(xs, zs)
     lows: list[float | None] = [None] * len(grid)
     highs: list[float | None] = [None] * len(grid)
     used: list[int] = []
@@ -708,6 +702,8 @@ def _measure(folder: Path, numbers: list[int], reference: int) -> Band | None:
         for row, (distance, x, z, ok) in enumerate(zip(own, own_x, own_z, on_road)):
             if not ok or x is None or z is None:
                 continue
+            if float(distance) > grid[-1] + ROW_GAP_M:
+                break                     # the reference lap ends here: it has no station further on
             if int(number) == int(reference):
                 at = float(distance)          # the reference's own distance *is* its station
             else:
@@ -715,7 +711,11 @@ def _measure(folder: Path, numbers: list[int], reference: int) -> Band | None:
                 if found is None:
                     continue
                 at = float(found)
+                if abs(at - float(distance)) > BAND_SEARCH_M:
+                    continue              # past the end of a shorter reference lap: not its station
             offset = charts._lateral(xs, zs, grid, heading, at, x, z)
+            if offset is None:            # the reference has no position there: nothing to file
+                continue
             index = bisect.bisect_left(grid, at)
             index = min(max(index, 0), len(grid) - 1)
             if lows[index] is None or offset < lows[index]:

@@ -36,7 +36,7 @@ You see that sentence on a fresh installation, and you see it when every drive o
 
 ## What every page of Sim Coach carries
 
-The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.4.8`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
+The top of History is the same as the top of every other page: the name with the version beside it, `Sim Coach v0.4.9`; the line that says what the recorder is doing, which starts as `checking…` and then says what the source sees (chapter 04); the `End session` button and the `Hide invalid` button; the three colour squares at the right; and the motion switch. Chapter 07 describes all of them once, and chapter 04 explains `End session`.
 
 The body of History starts with the `Import session…` button, which the front page carries as well. What `Hide invalid` does on this page, and what `Import session…` does, are described below.
 

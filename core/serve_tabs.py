@@ -201,7 +201,7 @@ def tabs_bar(active: str, session_id: str, lap: int | None,
     # the printable A4 track sheet of the lap in view (`core/track_sheet.py`), one click from
     # the page the driver is reading. Its own class, so the four tab links stay the four tabs.
     lap_query = f"?lap={int(lap)}" if lap is not None else ""
-    items.append(f"<a class='sheetlink' style='margin-left:auto;padding:.35rem .5rem' "
+    items.append(f"<a class='sheetlink' "
                  f"href='/session/{_esc(session_id)}/sheet{lap_query}' "
                  f"title='printable A4 track sheet of this lap'>Track sheet</a>")
     return "<nav class='tabs'>" + "".join(items) + "</nav>"
@@ -3713,12 +3713,12 @@ function render() {
     }
     if (!path) return;
     if (withPicture) {
-      // a casing in the page's own background colour under each coloured line, so the line and
-      // its marks stay readable over a photograph as well as over the plain panel
+      // a white casing under each coloured line, in every colour mode: the picture is the same dark
+      // one in all three, so what keeps the line readable on it is too
       const casing = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       casing.setAttribute('d', path);
       casing.setAttribute('fill', 'none');
-      casing.setAttribute('stroke', css('--bg', '#fff'));
+      casing.setAttribute('stroke', '#ffffff');
       casing.setAttribute('stroke-width', 3.8);
       casing.setAttribute('stroke-linejoin', 'round');
       casing.setAttribute('stroke-linecap', 'round');
@@ -3740,7 +3740,9 @@ function render() {
   if (LINES.focus && VIEWZoomed()) {
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     text.setAttribute('x', 14); text.setAttribute('y', 22);
-    text.setAttribute('fill', css('--fg', '#111')); text.setAttribute('font-size', '13');
+    text.setAttribute('fill', withPicture ? '#ffffff' : css('--fg', '#111'));
+    text.setAttribute('font-size', '13');
+    if (withPicture) text.setAttribute('style', 'paint-order:stroke;stroke:#101114;stroke-width:3');
     text.textContent = LINES.focus.label + ' — ' + LINES.focus.lost.toFixed(2) + ' s lost here';
     map.appendChild(text);
   }
@@ -3767,7 +3769,18 @@ function drawPicture(picture, ox, oy, scale, vx, vz, dim) {
   const m = picture.matrix;
   const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   group.setAttribute('class', 'satpicture');
-  const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+  // dimming lets what is behind the picture through: a dark ground of its own, or a white page would
+  // wash the picture out instead of dimming it
+  const ground = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  ground.setAttribute('x', '0'); ground.setAttribute('y', '0');
+  ground.setAttribute('width', '980'); ground.setAttribute('height', '520');
+  ground.setAttribute('fill', '#101114');
+  group.appendChild(ground);
+  // one picture for the life of the page: a zoom or a tick moves it, and never reads it again
+  const held = window.simcoachPicture;
+  const image = held && held.url === picture.url ? held.image
+                : document.createElementNS('http://www.w3.org/2000/svg', 'image');
+  window.simcoachPicture = {url: picture.url, image: image};
   image.setAttribute('x', '0'); image.setAttribute('y', '0');
   image.setAttribute('width', String(picture.width));
   image.setAttribute('height', String(picture.height));
@@ -3861,7 +3874,7 @@ function drawMarks(lap, index, ox, oy, scale, vx, vz, withPicture) {
     if (withPicture) {
       // a small halo behind each mark in the page's own background colour, so a red brake square
       // or a coloured apex dot is not lost on a bright roof or a dark patch of trees
-      const halo = css('--bg', '#fff');
+      const halo = '#ffffff';
       let back = null;
       if (mark.kind === 'apex') {
         back = document.createElementNS(ns, 'circle');
@@ -4822,13 +4835,13 @@ if (grip) {
       line.setAttribute('y1', box[1]); line.setAttribute('y2', box[1] + box[3]); }
     else { line.setAttribute('y1', py(0)); line.setAttribute('y2', py(0));
       line.setAttribute('x1', box[0]); line.setAttribute('x2', box[0] + box[2]); }
-    line.setAttribute('stroke', '#e6e6ea');
+    line.setAttribute('style', 'stroke:var(--zero)');       // the page's own colours, in every mode
     grip.appendChild(line);
   }
   for (const [lat, lon] of GRIP) {
     const dot = document.createElementNS(ns, 'circle');
     dot.setAttribute('cx', px(lat)); dot.setAttribute('cy', py(lon)); dot.setAttribute('r', 1.3);
-    dot.setAttribute('fill', '#1d4ed8'); dot.setAttribute('opacity', 0.35);
+    dot.setAttribute('style', 'fill:var(--sel)'); dot.setAttribute('opacity', 0.45);
     grip.appendChild(dot);
   }
   // G5e: the acceleration under the cursor, so the circle answers a question

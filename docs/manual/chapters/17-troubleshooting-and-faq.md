@@ -265,7 +265,7 @@ sentence whether Sim Coach is answering, and the lines under it say what is miss
 
 ## The aerial picture under the line
 
-**Download the aerial picture for this track** (Lines tab, chapter 10) asks the Rheinland-Pfalz survey office's service once. If the button answers with a sentence instead of the picture — the service cannot be reached, the licence permits no picture for this track, or your PC is offline — the map stays the plain drawing and nothing is saved: the sentence says which, and pressing the button again tries again. The picture is kept in `.cache\satellite` in the app folder; **Remove the picture** on the picture page deletes it, and downloading again fetches a fresh copy. For a track that has no free picture, load a picture of your own on `/session/<drive>/map-picture` and mark at least three places on it and on the line.
+**Download the aerial picture for this track** (Lines tab, chapter 10) asks the Rheinland-Pfalz survey office's service once. If the button answers with a sentence instead of the picture — the service cannot be reached, the licence permits no picture for this track, or your PC is offline — the map stays the plain drawing and nothing is saved: the sentence says which, and pressing the button again tries again. The picture is kept in `.cache\satellite` in the app folder; **Take it off the map** on the picture page sets it aside in `.cache\satellite\kept`, and **Put the aerial picture back** shows it again without a download. To free the disk space, or to fetch a fresh copy, delete that folder with Sim Coach closed. For a track that has no free picture, load a picture of your own on `/session/<drive>/map-picture` and mark at least three places on it and on the line.
 
 ## A drive will not open
 
@@ -344,7 +344,7 @@ Inside `sessions\` in the folder Sim Coach was unzipped into. Chapter 15 has the
 Yes. Every page works from what was recorded, so you can open a drive with AMS2 closed.
 
 **Which version do I have?**
-The page's title line reads `Sim Coach v0.4.8`, the console prints `[Sim Coach] 0.4.8 · contract 1.9` at every start (followed by the `source:` line), and the footer of every page reads `contract 1.9 · lap files v1`.
+The page's title line reads `Sim Coach v0.4.9`, the console prints `[Sim Coach] 0.4.9 · contract 1.9` at every start (followed by the `source:` line), and the footer of every page reads `contract 1.9 · lap files v1`.
 
 **Why does the time on the page differ from the time the game showed?**
 The game's own time is kept with every lap. It becomes the lap's time — the one every page shows — only when it agrees with the app's own measurement to within 0.5 s. When it does not, the app's measurement is used and the game's number is kept beside it. Chapter 05 explains when that happens.

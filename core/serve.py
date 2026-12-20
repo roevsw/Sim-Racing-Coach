@@ -33,7 +33,7 @@ from core.session import (forget_stored_answer, is_invalid_lap, list_session_fol
                           summary)
 from laps import factstore
 
-APP_VERSION = "0.4.8"
+APP_VERSION = "0.4.9"
 DEFAULT_PORT = 8765
 REPLAY_PORT = 8766          # A5: a replay is a second instance by nature; it never wants the live port
 ROOT = Path(__file__).resolve().parent.parent
@@ -2909,7 +2909,11 @@ def _page(body: str, script: str, *, hidden: int = 0, hide_key: str | None = Non
    --map: #4a4b53; --shadow: rgba(0,0,0,.55); --sector-none: #33343a; --dot-bg: #1f2024;
    --s-purple: #a78bfa; --s-green: #34d399; --s-yellow: #fbbf24; --s-bad: #ff8a80; --s-good: #6dd58c;
  }}
- body {{ font: 15px/1.5 system-ui, sans-serif; margin: 2.5rem auto; max-width: 62rem;
+ /* a browser's own link blue is nearly black on the dark page; `:where` weighs nothing, so a link with
+   a colour of its own (a tab, a button, a lap) keeps it */
+:where(html.theme-dark) a {{ color: var(--sel); }}
+:where(html.theme-dark) a:visited {{ color: #b7a4f5; }}
+body {{ font: 15px/1.5 system-ui, sans-serif; margin: 2.5rem auto; max-width: 62rem;
          color: var(--fg); background: var(--bg); transition: background .15s; }}
  /* the three squares, top right on every page */
  .themes {{ position: fixed; top: .8rem; right: .9rem; display: flex; gap: .35rem; z-index: 50; }}
@@ -2966,6 +2970,10 @@ def _page(body: str, script: str, *, hidden: int = 0, hide_key: str | None = Non
  nav.tabs a.tab {{ padding: .35rem .9rem; border: 1px solid var(--border); border-bottom: none;
                   border-radius: 8px 8px 0 0; color: var(--fg); text-decoration: none; background: var(--input); }}
  nav.tabs a.tab.on {{ background: var(--tab-on); font-weight: 600; }}
+ nav.tabs a.sheetlink {{ margin-left: auto; padding: .35rem .5rem; white-space: nowrap; }}
+ /* a phone: the four tabs fill the row, so the sheet's link stands above them instead of past the edge */
+ @media (max-width: 600px) {{ nav.tabs {{ flex-wrap: wrap; }} nav.tabs a.tab {{ padding: .35rem .6rem; }}
+   nav.tabs a.sheetlink {{ order: -1; flex: 1 0 100%; text-align: right; padding: 0 .2rem .2rem; }} }}
  .tabbody {{ max-width: 100%; }}
  .bars button.bar {{ background: none; border: none; padding: 0; cursor: pointer; font: inherit;
                      color: inherit; }}
@@ -4427,7 +4435,9 @@ _IDEAL_CHUNK_DIRECTORY: Path | None = None
 #: LOCAL FIX L86 (2026-12-12, the driver's word: "yes, build it"): 2 — a join whose two lines touch is
 #: drawn as a smooth spread (quintic, else cubic) instead of a step, so every kept chunk and kept answer
 #: is drawn again once. Measured on a copy of the rig's pool: 38 drawn lines, 86 s of drawing.
-IDEAL_RULES_GENERATION = 2
+#: 3 (0.4.9): a hole in the reference lap's positions is no longer read as the map's origin, which had
+#: widened the band the line may use by up to 30 m at such holes, so the kept lines are drawn once more.
+IDEAL_RULES_GENERATION = 3
 _IDEAL_CHUNK_FROZEN: list[Any] = [["core/ideal_overlay.py", 98812, "c84ecc19ffdccab5b0a82b861012b4534067055d"], ["core/ideal_joins.py", 80631, "fe9453ac650d629ed7690b668894919956c7188c"], ["core/serve_tabs.py", 246411, "8a9dc7b49a46c10cc6f6a1079d0916d7978a393d"], ["analysis/timeloss.py", 115768, "e1648a9af5fcc56e1274c7298464e5365715f32d"], ["analysis/track_limits.py", 31844, "2033d59cda6b7bc6600218722009496f196b2abd"], ["analysis/drivable.py", 32009, "d33bceb1dceed284ba21d04d259aba4c08043327"], ["analysis/series.py", 95498, "60ccbf40ac58a3449fcb1549ec6a6d371d299868"], ["analysis/theory.py", 81982, "1b11d9c6b108ec42e0cc7c5f31fe30502b29cc34"], ["analysis/charts.py", 22606, "3210ad2fa7247746d263062eb2e0a5260db718f2"], ["laps/facts.py", 122095, "419d40099f59ee1bc9a09014133d0cc57fc0d5f0"], ["core/ideal_reason.py", 8981, "d7cc304d2db802702773d5d5a2d229899ee72747"]]
 _IDEAL_ANSWER_FROZEN: list[Any] = [["core/ideal_overlay.py", 98812, "c84ecc19ffdccab5b0a82b861012b4534067055d"], ["core/ideal_joins.py", 80631, "fe9453ac650d629ed7690b668894919956c7188c"], ["core/serve_tabs.py", 246411, "8a9dc7b49a46c10cc6f6a1079d0916d7978a393d"], ["analysis/timeloss.py", 115768, "e1648a9af5fcc56e1274c7298464e5365715f32d"], ["analysis/track_limits.py", 31844, "2033d59cda6b7bc6600218722009496f196b2abd"], ["analysis/drivable.py", 32009, "d33bceb1dceed284ba21d04d259aba4c08043327"], ["analysis/series.py", 95498, "60ccbf40ac58a3449fcb1549ec6a6d371d299868"], ["analysis/theory.py", 81982, "1b11d9c6b108ec42e0cc7c5f31fe30502b29cc34"], ["analysis/charts.py", 22606, "3210ad2fa7247746d263062eb2e0a5260db718f2"], ["laps/facts.py", 122095, "419d40099f59ee1bc9a09014133d0cc57fc0d5f0"], ["core/ideal_reason.py", 8981, "d7cc304d2db802702773d5d5a2d229899ee72747"], ["laps/pb.py", 91102, "0ce9424f395a3bbae0aafd19d45d2eb225abf1bf"]]
 
@@ -5192,8 +5202,12 @@ def session_map_picture_route(session_id: str) -> HTMLResponse:
 
 
 @app.get("/session/{session_id}/map-picture/image")
-def session_map_picture_image(session_id: str) -> Response:
-    """The picture's own bytes, from the cache under the state root. Never a made-up image."""
+def session_map_picture_image(session_id: str, v: str = "") -> Response:
+    """The picture's own bytes, from the cache under the state root. Never a made-up image.
+
+    `v` is the picture's own fingerprint: with it the browser may keep the picture, so coming back to
+    the page does not read megabytes again. Another picture has another address.
+    """
     from core import satellite
 
     folder = _session_folder(session_id)
@@ -5213,8 +5227,11 @@ def session_map_picture_image(session_id: str) -> Response:
                         status_code=404, media_type="text/plain; charset=utf-8")
     # what the bytes are, not what the record says they are
     media = "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
+    keep = bool(v) and v == satellite.fingerprint(meta)
     return Response(content=data, media_type=media,
-                    headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+                    headers={"Cache-Control": ("private, max-age=31536000, immutable" if keep
+                                               else "no-store"),
+                             "X-Content-Type-Options": "nosniff"})
 
 
 @app.post("/session/{session_id}/map-picture/download")
@@ -5237,7 +5254,9 @@ def map_picture_download(session_id: str, lap: int | None = None) -> JSONRespons
                                        f"{exc.strerror or exc}; nothing was saved"},
                             status_code=500, headers={"Cache-Control": "no-store"})
     return JSONResponse(
-        {"ok": True, "sentence": "the picture was downloaded and is now under the line",
+        {"ok": True, "sentence": ("the picture is back under the line; it was still on this PC, so "
+                                  "nothing was downloaded" if meta.get("was_kept") else
+                                  "the picture was downloaded and is now under the line"),
          "attribution": meta.get("attribution"), "bytes": meta["image"]["bytes"],
          "width": meta["image"]["width"], "height": meta["image"]["height"],
          "fit": meta["fit"]["residual_m"]},

@@ -22,7 +22,7 @@ Sim Coach draws one frame around every page it shows — the front page, History
 
 ### The title
 
-The title line reads `Sim Coach` beside the logo, with `v0.4.8` after it in grey. The title is also a link: click it to go back to the front page.
+The title line reads `Sim Coach` beside the logo, with `v0.4.9` after it in grey. The title is also a link: click it to go back to the front page.
 
 ### The live line
 

@@ -271,17 +271,12 @@ def _offsets_against(reference_folder: str | Path, trace) -> list[float | None]:
         # no reference line to be "N m outside" of, so there is no number — never the 0 the heading
         # below would fall back to (which measured the offset from the world origin).
         return [None] * len(own)
-    heading = []
-    for index in range(len(grid)):
-        a = max(0, index - 1)
-        b = min(len(grid) - 1, index + 1)
-        dx = (ref_x[b] or 0.0) - (ref_x[a] or 0.0)
-        dz = (ref_z[b] or 0.0) - (ref_z[a] or 0.0)
-        heading.append(math.atan2(dz, dx))
+    heading = charts._headings(ref_x, ref_z)
     out: list[float | None] = []
     for distance, x, z in zip(own, xs, zs):
-        out.append(round(charts._lateral(ref_x, ref_z, grid, heading, distance, x, z), 2)
-                   if x is not None and z is not None else None)
+        offset = (charts._lateral(ref_x, ref_z, grid, heading, distance, x, z)
+                  if x is not None and z is not None else None)
+        out.append(None if offset is None else round(offset, 2))
     return out
 
 

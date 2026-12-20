@@ -294,14 +294,7 @@ def _frame(folder: str | Path | None) -> tuple[list[float], list[Any], list[Any]
     zs = charts._channel_at(reference, "z_m", grid)
     if not any(value is not None for value in xs) or not any(value is not None for value in zs):
         return None
-    heading: list[float] = []
-    for index in range(len(grid)):
-        before = max(0, index - 1)
-        after = min(len(grid) - 1, index + 1)
-        dx = (xs[after] or 0.0) - (xs[before] or 0.0)
-        dz = (zs[after] or 0.0) - (zs[before] or 0.0)
-        heading.append(math.atan2(dz, dx))
-    return grid, xs, zs, heading
+    return grid, xs, zs, charts._headings(xs, zs)
 
 
 def _band(folder: str | Path, cache: dict[str, Any]) -> Any:
@@ -1533,7 +1526,8 @@ def _offset(frame: tuple[list[float], list[Any], list[Any], list[float]] | None,
     if frame is None:
         return None
     grid, ref_x, ref_z, heading = frame
-    return round(charts._lateral(ref_x, ref_z, grid, heading, distance, x, z), 2)
+    offset = charts._lateral(ref_x, ref_z, grid, heading, distance, x, z)
+    return None if offset is None else round(offset, 2)
 
 
 # ----------------------------------------------------------------------------------------- the payload
